@@ -1,0 +1,59 @@
+// Test dell'app: carica aggiorna.js + extra.js + lo script principale di www/index.html in un finto browser,
+// rende tutte le viste in diversi momenti della giornata e cerca undefined / NaN / errori.
+// Uso: node tools/run_tests.js
+const fs = require('fs'), path = require('path'), assert = require('assert');
+const www = path.join(__dirname, '..', 'www');
+const html = fs.readFileSync(path.join(www, 'index.html'), 'utf8');
+const main = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).sort((a, b) => b.length - a.length)[0];
+const pre = ['version.js', 'aggiorna.js', 'extra.js'].map(f => fs.readFileSync(path.join(www, f), 'utf8')).join('\n;\n');
+const LU = JSON.parse(fs.readFileSync(path.join(__dirname, 'formazioni_g12.json'), 'utf8'));
+let fail = 0;
+
+// 1. funzioni pure di aggiorna.js
+{
+  const A = require(path.join(www, 'aggiorna.js'));
+  const now = Date.parse('2026-12-10T12:00:00+01:00');
+  assert.strictEqual(A.romeISO(A.parseItDate('venerdì 11 dicembre, 20:45', now)), '2026-12-11T20:45:00+01:00');
+  assert.strictEqual(A.romeISO(A.parseItDate('sabato 2 gennaio, 15:00', now)), '2027-01-02T15:00:00+01:00');
+  assert.strictEqual(A.romeISO(Date.parse('2027-04-10T13:00:00Z')), '2027-04-10T15:00:00+02:00');
+  assert.strictEqual(A.stagione(now), '2026-27');
+  assert.strictEqual(A.canonTeam('Hellas Verona', ['Verona', 'Inter']), 'Verona');
+  assert.strictEqual(A.canonTeam('Inter Milan', ['Verona', 'Inter']), 'Inter');
+  const up = A.matchLegaf([['Martinez Jo.', 'Inter', 'P', 1, -1, 0, 6, 6, [6]], ['Zè Pedro', 'Cagliari', 'D', 1, 0, 0, 6, 6, [6]]], 'Cagliari',
+    [{ full: 'Zé Pedro', gk: false, pres: 14, gol: 1, ass: 0, mv: 6.1, fm: 6.3, ult: [6, 7, 6.5] }]);
+  assert.deepStrictEqual(Object.keys(up), ['1']); assert.strictEqual(up[1][3], 14);
+  console.log('== funzioni di aggiornamento OK');
+}
+
+// 2. viste dell'app
+function run(label, { now, mem = {} }) {
+  const RealNow = Date.now; if (now) Date.now = () => now;
+  const store = {}; const el = k => store[k] || (store[k] = { _h: '', set innerHTML(v) { this._h = v }, get innerHTML() { return this._h }, set textContent(v) { this._t = v }, classList: { add() {}, remove() {} }, querySelector: () => ({ focus() {}, onclick: null }), setAttribute() {}, appendChild() {}, remove() {}, addEventListener() {} });
+  global.localStorage = { getItem: k => mem[k] ?? null, setItem: (k, v) => mem[k] = v, removeItem: k => delete mem[k], key: i => Object.keys(mem)[i], clear() { for (const k in mem) delete mem[k] }, get length() { return Object.keys(mem).length } };
+  global.document = { querySelector: el, querySelectorAll: () => [], getElementById: el, addEventListener() {}, body: { appendChild() {} }, createElement: () => el(Math.random()), head: { appendChild() {} }, hidden: false };
+  global.window = { addEventListener() {}, open() {} }; global.scrollTo = () => 0; global.navigator = { clipboard: { writeText: () => Promise.resolve() }, onLine: true };
+  global.fetch = () => Promise.reject(new Error('offline nei test'));
+  const errs = []; const chk = (n, s) => { if (typeof s != 'string') { errs.push(n + ': not string'); return } const m = s.match(/.{40}(undefined|NaN|\[object Object\]|null<).{20}/); if (m) errs.push(n + ': ' + m[0]) };
+  try {
+    eval(pre + '\n;\n' + main + `;recalc();
+    chk('oggi',vOggi());chk('merc',vMerc());chk('class',vClass());for(const d of ['p','r','t','l']){det=d;chk('det-'+d,vDet())}
+    if(Date.now()<DEADLINE)chk('match',vMatch());
+    P.forEach(p=>{openP(p.i);chk('openP '+p.n,store['#sh']._h)});openUpd();chk('upd',store['#sh']._h);editLU('op');chk('editLU',store['#sh']._h);editLU('me');chk('editLUme',store['#sh']._h);
+    openRis();chk('ris',store['#sh']._h);chk('ready',readyRow());
+    globalThis.__r={me:partial(ME.xi,ME.bench),op:partial(OP.xi,OP.bench),sim:sim&&[sim.w,sim.d,sim.l,sim.pr.w].map(x=>+x.toFixed(3)),seas:season(0).find(o=>o.t==MY),ready:readyCheck().map(x=>x.t)}`)
+  } catch (e) { errs.push('THROW ' + e.stack.split('\n').slice(0, 3).join(' | ')) }
+  Date.now = RealNow; if (errs.length) fail++;
+  const r = globalThis.__r || {}; globalThis.__r = null;
+  console.log('==', label, errs.length ? errs.slice(0, 8) : 'OK', JSON.stringify({ sim: r.sim, win: r.seas && +r.seas.win.toFixed(3), top3: r.seas && +r.seas.top3.toFixed(3), last: r.seas && +r.seas.last.toFixed(3), ready: r.ready }).slice(0, 500));
+}
+const D = s => new Date(s).getTime(), lux = { lux_g12: JSON.stringify(LU) };
+run('prima della chiusura', { now: D('2026-12-10T12:00:00+01:00') });
+run('live', { now: D('2026-12-13T16:00:00+01:00') });
+run('giornata finita', { now: D('2026-12-15T10:00:00+01:00') });
+run('live + formazioni vere', { now: D('2026-12-13T16:00:00+01:00'), mem: lux });
+run('prima + formazione mia', { now: D('2026-12-10T12:00:00+01:00'), mem: { xi_g12: JSON.stringify(LU.me.xi) } });
+// dati scaricati: giornata nuova + risultati inseriti a mano
+run('dati aggiornati (G13)', { now: D('2026-12-16T12:00:00+01:00'), mem: { dati_app: JSON.stringify({ ts: D('2026-12-16T11:00:00+01:00'),
+  g: { CURG: 13, DLS: '2026-12-19T14:55:00+01:00', ENDS: '2026-12-21T22:45:00+01:00', NEXTDLS: '2026-12-26T14:55:00+01:00', SF: [['Genoa', 'Udinese', '2026-12-19T15:00:00+01:00'], ['Inter', 'Lazio', '2026-12-20T20:45:00+01:00']] },
+  PCT: { g: 13, v: { Caprile: 90, Malen: 85 } }, INJN: { Ostigard: 'infortunato' }, CALR: [{ g: 12, h: 'Chiavo Verona', a: 'Paris Saint Madottain', hs: 74, as: 69.5, res: '2-1' }] }) } });
+if (fail) { console.error(fail + ' scenari con errori'); process.exit(1) }

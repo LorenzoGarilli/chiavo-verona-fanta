@@ -1,0 +1,110 @@
+# Chiavo Verona · Fanta — pacchetto di passaggio
+
+App di supporto al fantacalcio per la squadra **Chiavo Verona**, lega **Fantanta roba 2.0** su Leghe Fantacalcio (10 squadre). Rispondi sempre in **italiano**, in modo semplice: l'utente vuole poche informazioni chiare, grafica da app (stile chiaro e minimal, tipo Apple) e consigli che abbiano senso calcistico.
+
+Aggiornato al 9 dicembre 2026, giornata di lega 12 (chiusura formazione ven 11/12 ore 20:40).
+
+## Dove vive oggi
+
+- Un unico file `index.html` (HTML + CSS + JS, ~220 KB), pubblicato come artifact su claude.ai:
+  - link: https://claude.ai/artifact/2EzFrgYYCi5Tgnij1wnXA2
+  - slug: `0a0d17d0-7aa6-450b-9dd9-86257ef176ab`
+  - capability dichiarate: `{"sample":{"images":true},"db":{"rules":[{"path":"","read":"view","write":"owner"}]}}`
+- Il file in questa cartella è la copia live al 9/12 sera (versione `1796843515-4b05`). **Le attività automatiche ripubblicano i dati ogni giorno**: prima di modificare la versione online rileggila (read_artifact / get_artifact) e pubblica con `edit_version` usando come ancore pezzi di codice, non i dati.
+- Il CSP dell'artifact blocca fetch verso altri siti e immagini remote: per questo i dati sono costanti dentro lo script e li aggiornano le attività automatiche (Claude che cerca sul web).
+
+## Regole della lega (importanti per i calcoli)
+
+- Leghe Fantacalcio classico. Gol: prima soglia 66, poi ogni 6 (`RULES.first=66, step=6`).
+- **5 cambi** a partita, solo nello stesso ruolo (niente cambio modulo). `RULES.subs=5` (migrazione `RULES.v5`).
+- **Modificatore difesa della lega**: si applica schierando almeno 4 difensori; media del voto puro (senza bonus) di portiere + 3 migliori difensori: da 6 → +1, da 6,25 → +2, da 6,5 → +3, da 6,75 → +4, da 7 → +5 (`MODS`). Nel codice serve il portiere a voto e almeno 3 difensori a voto.
+- Bonus: gol +3, assist +1, amm. −0,5, esp. −1, rigore sbagliato −3, rigore parato +3, gol subito −1 (portiere).
+- Moduli: `FORM` (3-4-3, 3-5-2, 4-3-3, 4-4-2, 4-5-1, 5-3-2, 5-4-1). Preferenza utente salvata in `modPref`.
+
+## Vincoli di progetto (dall'utente, valgono sempre)
+
+- Non promettere API private/non documentate di Leghe Fantacalcio.
+- Mai presentare dati stimati come dati reali verificati: le stime vanno dette come stime.
+- Nessuna credenziale in chiaro nel codice (le chiavi API vanno nelle attività automatiche o nelle impostazioni del dispositivo, mai nel file).
+- Conferma esplicita prima di qualunque invio definitivo della formazione; c'è sempre un fallback manuale (copia formazione).
+- Varela è "sempre titolare" (lista `MUST`, modificabile dalla scheda giocatore): si toglie solo se infortunato o squalificato.
+
+## Struttura del codice (tutto in `<script>` di index.html)
+
+### Dati (costanti aggiornate dalle attività automatiche)
+- `CURG` giornata di lega, `DLS` chiusura formazione, `ENDS` fine giornata, `NEXTDLS`
+- `RO` rose delle 10 squadre `{squadra:[[nome, costo, ruolo]]}`; `MY='Chiavo Verona'`
+- `CAL` calendario di lega (h, a, g, sa = giornata di Serie A, ok/hs/as/res), `HIST` storico punteggi
+- `SF` partite di Serie A della giornata, `FX` derivato (squadra → avversario, casa, orario)
+- `LG` statistiche LEGAF: `[nome, squadra, ruolo, presenze, gol (portieri: subiti negativi), assist, mv, fm, [ultimi fantavoti]]`
+  - attenzione: per i portieri `fm` NON sottrae i gol subiti → si usa `FMR()` per mostrarla corretta
+- `LGX` giocatori che LEGAF non ha ancora (stesso formato, aggiunti in coda a LG; oggi Diego Carlos)
+- `LMAP` nome in rosa → indice LG; `XGD` indice LG → [minuti, xG] (statz.ai); `XS` xG di squadra (StatMuse)
+- `PCT` % titolarità fantacalcio.it; `INJ`, `INJN` (stato: infortunato/dubbio/ballottaggio/titolare/squalificato), `NOTE`, `INFO`
+- `VOTES` voti di giornata `{nome:{v,fv,s,n}}`, `VUPD`, `DUPD`; `LUD`
+- `LIVE=true`: dopo `DEADLINE` la home diventa il live con voti ufficiali
+
+### Modello
+- `tech(r,lg,li,t,fx)` → valore atteso del giocatore (`xp`): fantamedia "ristretta" verso la media di ruolo (6 partite fittizie), forma (`fa`, peso 0,25), correzione xG (`luck`, già scalata per non contare due volte la regressione), effetto avversario (`fix`, ammorbidito del 30%), casa/fuori (`hm`). Per i portieri: gol attesi subiti `lam` e porta inviolata.
+- Probabilità di giocare `pv`: PCT > OVR (scelta manuale) > INJN > INFO > presenze (riserve: max(0,02, 0,8·pres/14)); dubbio con poche presenze = 0,15.
+- `evPar/evt`: simulazione a eventi per giocatore (gol, assist, cartellini, rigori; portieri con gol subiti Poisson e rigore parato).
+- `vmod()`: voto per il modificatore schiacciato verso il 6 (i voti puri sono molto meno dispersi delle fantamedie).
+- `side(xi,n,rng,bench)`: Monte Carlo di una squadra con panchina (primo dello stesso ruolo in ordine di panchina che gioca, max 5 cambi, altrimenti 0) e modificatore.
+- `runSim()`: partita (6.000 simulazioni) + metà peso dallo storico in lega prima della chiusura (`sim.w` = mescolata, `sim.pr` = solo partita, `sim.ph` = storico).
+- `best(o,cus,NN)`: formazione migliore per xfp (= xp·pv), con intoccabili (`isMust`), panchina bilanciata.
+- `opN()`: modulo stimato dell'avversario = il suo più forte (indipendente dal nostro) finché non c'è la sua formazione vera (`LUX.op`).
+- `modRank()`: tutti i moduli simulati (6.000) con la loro panchina; `w` mescolata, `ws` solo partita; a parità (<0,05 punti attesi) sceglie il modulo con più attaccanti.
+- `balPairs()`: ballottaggi simulati (4.000, stessi numeri casuali) titolare↔riserva stesso ruolo e scambi tra ruoli che cambiano modulo; mostra fino a 4.
+- `season()`, `alarms()` (svincolati), `bestMove()` (mercato), `partial()` (parziale live), `review()`.
+
+### Viste (tab in basso)
+- `g` Formazione (`vOggi` → `vPre2` prima della chiusura, `vLive2` dopo): campo, modulo consigliato/da evitare + "Tutti i moduli", ballottaggi, giocatori in dubbio, copia formazione.
+- `p` Partita (`vMatch`, solo prima della chiusura): pronostico con doppia percentuale, reparto per reparto, pericolosi, assenti, sua formazione + caricamento screenshot, mister (`vCoach`).
+- `m` Mercato (`vMerc`), `c` Classifica (`vClass`), `x` Altro (`vDet2`: Rosa `vS`, Statistiche `vT`, Lega `vL`).
+- Scheda giocatore `openP(i)`: disponibilità manuale (`setOvr`), ★ Sempre titolare (`togMust`).
+
+### Persistenza
+- localStorage (`LS.get/LS.set`): `xi_g<CURG>`, `modPref`, `rules`, `ovr`, `must`, `lux_g<CURG>`, `ro_up`, `tab`, `det`.
+- DB dell'artifact (`claude.use('db')`): `sync/lux` = `{g, ts, op:{xi,bench}, me:{xi,bench}}` (formazioni caricate da screenshot), `sync/rose` = `{ts, name, RO}`. Le attività automatiche li leggono con db_get.
+- Screenshot formazione: `claude.use('sample')` con immagini (`shotLU`).
+
+## Attività automatiche (scheduled tasks su claude.ai, fuso Europe/Rome)
+
+Vedi `attivita_automatiche.md` per il testo completo dei prompt.
+1. **Prepara la giornata Fanta Dashboard** (`trig_01MNpEnye5VEwwk2NYutu3wu`) ogni giorno 9:40: cambio giornata, calendario, LG/LGX/XS/XGD, PCT, infortuni, messaggio riassuntivo.
+2. **Voti Fanta Dashboard dopo le partite** (`trig_01CsTi12Xxri65fq7aAS9U8A`) 9:35, 15:35, 18:35, 21:35, 23:35: voti ufficiali in VOTES.
+3. **Aggiorna Fanta Dashboard Chiavo Verona** (`trig_01VJrx9kVsLu4RUxKkHMdLn1`) 23:10: voti, infortuni, probabili formazioni.
+
+Se cambi nomi di funzioni o costanti usate nei prompt (modRank, balPairs, winPlan, chk, alarms, season, partial, runSim, review, VOTES, PCT, INJN, LGX…), aggiorna anche i prompt.
+
+## Test
+
+```bash
+python3 tools/ext.py index.html rev.js   # estrae lo script principale
+node --check rev.js
+node tools/rev_test.js                   # rende tutte le viste in 5 stati (prima/dopo chiusura, live, formazione avversaria, formazione personalizzata) e cerca undefined/NaN
+node tools/probe_giocatori.js            # tabella dei valori attesi giocatore per giocatore, tua squadra vs avversario
+```
+`rev_test.js` ha date e nomi della giornata 11 scritti a mano: aggiornali (giornata 12, chiusura 11/12 20:40, formazioni in `tools/formazioni_g12.json`).
+
+## Stato della giornata 12 (per controllo)
+- Avversario: **Paris Saint Madottain**, 3-5-2 caricato (Maignan; Mangas, Jimenez A., Di Lorenzo; Isaksen, Frattesi, Mastantuono, Alajbegovic, Cambiaghi; Berardi, Ramos G.).
+- Formazione utente 4-4-2: Caprile; Hermoso, Diego Carlos, Zè Pedro, Cambiaso; Paz N., Calò, Konè M., Koopmeiners; Malen, Varela G. Panchina: Falcone, Bleve, Gallo, Correia T., Dodò, Ostigard, Pasalic, Gaetano, Cancellieri, Baldanzi, Adams C., Kevin Carlos, Vitinha O., Santos A.
+- Simulazione: 71,8 vs 71,4 punti attesi; solo partita 40% V / 26% P / 34% S; con lo storico ~50%.
+
+## Prossimo obiettivo: APK Android
+
+Richiesta dell'utente: un'app installabile sul telefono che con "Aggiorna" si prende da sola i dati, senza claude.ai.
+Piano proposto (da confermare con l'utente):
+1. Repository GitHub con il codice diviso in moduli (dati, modello, viste) e test automatici.
+2. Guscio **Capacitor** (riusa HTML/JS) con `CapacitorHttp` per leggere i siti senza limiti CORS.
+3. Build dell'APK con **GitHub Actions** (lì ci sono già gli strumenti Android; da questo ambiente dl.google.com/maven.google.com/gradle sono bloccati).
+4. "Aggiorna" nell'app: probabili formazioni e % titolarità (fantacalcio.it), voti (fantacalcio.it / SOS Fanta), statistiche (LEGAF), xG (statz.ai). Parser fragili: se un sito cambia, va sistemato.
+5. Infortuni/notizie e lettura screenshot: facoltativi con chiave API Anthropic inserita dall'utente nelle impostazioni dell'app (mai nel codice); altrimenti disponibilità manuale.
+6. Rose e calendario Leghe: niente API pubblica → import da screenshot/Excel (c'è già `loadXLSX`/`parseRose`) o a mano.
+7. Tenere le attività automatiche attive finché l'app non è affidabile.
+
+## Cose aperte
+- API-Football: serviva che l'utente consentisse il dominio `v3.football.api-sports.io` e fornisse una chiave gratuita (mai fatto).
+- Taratura del modificatore: confrontare con i modificatori reali presi nelle ultime giornate.
+- I voti dei giocatori nella simulazione sono indipendenti tra loro (niente correlazione tra compagni di squadra).

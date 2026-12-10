@@ -1,0 +1,9 @@
+﻿node_modules/
+android/
+_pacchetto/
+*.keystore
+*.jks
+*.p12
+rev.js
+
+_firma/

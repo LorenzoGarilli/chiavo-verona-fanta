@@ -1,0 +1,13 @@
+{
+  "appId": "it.chiavoverona.fanta",
+  "appName": "Chiavo Fanta",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false,
+    "adjustMarginsForEdgeToEdge": "auto"
+  },
+  "plugins": {
+    "CapacitorHttp": { "enabled": true },
+    "LocalNotifications": { "iconColor": "#123E85" }
+  }
+}

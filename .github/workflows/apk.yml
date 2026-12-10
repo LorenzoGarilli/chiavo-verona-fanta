@@ -1,0 +1,77 @@
+name: Crea APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Dipendenze
+        run: npm ci
+
+      - name: Test dell'app
+        run: node tools/run_tests.js
+
+      - name: Numero di versione
+        run: |
+          echo "VERSION=1.0.${{ github.run_number }}" >> $GITHUB_ENV
+          printf "window.APP_VERSION = '1.0.%s';\nwindow.APP_REPO = '%s';\n" "${{ github.run_number }}" "${{ github.repository }}" > www/version.js
+
+      - name: Progetto Android
+        run: |
+          npm run vendor
+          npx cap add android
+          npx cap sync android
+          sed -i "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"$VERSION\"/" android/app/build.gradle
+
+      - name: Compila e firma
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          cd android
+          chmod +x gradlew
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > $RUNNER_TEMP/keystore.p12
+            ./gradlew assembleRelease --no-daemon \
+              -Pandroid.injected.signing.store.file=$RUNNER_TEMP/keystore.p12 \
+              -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
+              -Pandroid.injected.signing.key.alias=chiavo \
+              -Pandroid.injected.signing.key.password="$KEYSTORE_PASSWORD"
+            cp app/build/outputs/apk/release/app-release.apk ../chiavo-fanta-$VERSION.apk
+          else
+            ./gradlew assembleDebug --no-daemon
+            cp app/build/outputs/apk/debug/app-debug.apk ../chiavo-fanta-$VERSION.apk
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chiavo-fanta-${{ env.VERSION }}
+          path: chiavo-fanta-${{ env.VERSION }}.apk
+
+      - name: Pubblica la release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VERSION }}
+          name: Chiavo Fanta ${{ env.VERSION }}
+          body: "Scarica il file .apk dal telefono e aprilo per installarlo (anche sopra alla versione precedente: i dati restano)."
+          files: chiavo-fanta-${{ env.VERSION }}.apk
+          make_latest: true

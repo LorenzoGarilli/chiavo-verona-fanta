@@ -1,0 +1,159 @@
+/* extra.js — funzioni dell'app Android:
+   1. promemoria prima della chiusura e avviso se un titolare non è sicuro di giocare
+   2. aggiornamento automatico all'apertura (dati più vecchi di 3 ore)
+   3. controllo "formazione pronta"
+   4. backup / ripristino dei dati salvati sul telefono
+   5. avviso quando su GitHub c'è un APK più nuovo
+   + inserimento a mano dei risultati di lega (Leghe Fantacalcio non ha un'API pubblica). */
+
+const isNative = () => !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
+const plug = n => window.Capacitor && Capacitor.Plugins ? Capacitor.Plugins[n] : null;
+const xesc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const xget = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch (e) { return d } };
+const xset = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+const T0 = Date.now();
+
+(function css() {
+  const s = document.createElement('style');
+  s.textContent = `
+.rdy{background:var(--surf);border-radius:22px;padding:14px 18px;margin-top:12px}
+.rdy h3{display:flex;align-items:center;gap:10px;font-size:19px;margin:0 0 6px}
+.rdy h3 i{width:12px;height:12px;border-radius:50%;background:#30A46C;flex:none}
+.rdy.ko h3 i{background:#E5484D}.rdy.mid h3 i{background:#F5A524}
+.rdy ul{margin:0;padding-left:20px;color:var(--mut);font-size:14px}.rdy li{margin:3px 0}
+.xset{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.xset small{display:block;color:var(--mut)}
+.xsw{appearance:none;width:46px;height:28px;border-radius:14px;background:var(--line);position:relative;flex:none;cursor:pointer;transition:.2s}
+.xsw:checked{background:var(--acc,#123E85)}.xsw::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s}
+.xsw:checked::after{left:21px}
+.xnew{display:block;background:#FFC62933;border-radius:16px;padding:12px 14px;margin:0 0 16px;color:var(--ink);text-decoration:none}
+.ris{display:grid;grid-template-columns:1fr 64px 12px 64px 1fr;gap:6px;align-items:center;margin:8px 0}
+.ris input{width:64px;font:600 16px Inter,sans-serif;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--surf);color:var(--ink);text-align:center}
+.ris span:last-child{text-align:right}.ris span{font-size:14px;overflow-wrap:anywhere}
+.ris b{text-align:center;color:var(--mut)}
+.xtoast{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:99;background:var(--ink);color:var(--surf);border-radius:16px;padding:12px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;box-shadow:0 6px 24px #0004;font-size:14px}
+.xtoast button{background:var(--surf);color:var(--ink);border:0;border-radius:10px;padding:8px 12px;font-weight:600;flex:none}`;
+  document.head.appendChild(s) })();
+
+function xtoast(text, btn, fn, ms) {
+  document.querySelectorAll('.xtoast').forEach(e => e.remove());
+  const e = document.createElement('div'); e.className = 'xtoast'; e.setAttribute('role', 'status');
+  e.innerHTML = `<span>${xesc(text)}</span>${btn ? `<button>${xesc(btn)}</button>` : ''}`;
+  if (btn) e.querySelector('button').onclick = () => { e.remove(); fn && fn() };
+  document.body.appendChild(e); setTimeout(() => e.remove(), ms || 9000) }
+
+/* ---------- 3. formazione pronta ---------- */
+function readyCheck() {
+  const out = [], xi = ME.xi, bench = ME.bench, ko0 = SF.length ? Math.min(...SF.map(m => new Date(m[2]).getTime())) : 0;
+  xi.forEach(p => {
+    if (p.st == 'infortunato' || p.st == 'squalificato') out.push({ k: 2, t: `${sn(p.n)} è ${p.st}: toglilo` });
+    else if (p.pv < .75) out.push({ k: p.pv < .5 ? 2 : 1, t: `${sn(p.n)} gioca al ${Math.round(p.pv * 100)}%${MUST.includes(p.n) ? ' (l’hai messo come sempre titolare)' : ''}` }) });
+  for (const r of ['P', 'D', 'C', 'A']) {
+    if (!xi.some(p => p.r == r)) continue;
+    if (!bench.some(q => q.r == r && q.pv >= .6)) out.push({ k: 1, t: `In panchina manca un ${{ P: 'portiere', D: 'difensore', C: 'centrocampista', A: 'attaccante' }[r]} sicuro di giocare` }) }
+  const koN = SF.length ? Math.max(...SF.map(m => new Date(m[2]).getTime())) : 0;
+  const late = xi.filter(p => p.ko && koN - ko0 > 48 * 3600e3 && new Date(p.ko).getTime() > koN - 24 * 3600e3 && p.pv < .9);
+  if (late.length) out.push({ k: 1, t: `Giocano nei posticipi, le notizie arrivano tardi: ${late.map(p => sn(p.n)).join(', ')}. Tieni pronta una riserva dello stesso ruolo` });
+  return out }
+function readyRow() {
+  try {
+    const c = readyCheck(), k = c.reduce((m, x) => Math.max(m, x.k), 0);
+    return `<div class="rdy ${k == 2 ? 'ko' : k == 1 ? 'mid' : ''}"><h3><i></i>${k == 2 ? 'Formazione da sistemare' : k == 1 ? 'Formazione quasi pronta' : 'Formazione pronta'}</h3>${c.length ? `<ul>${c.map(x => `<li>${xesc(x.t)}</li>`).join('')}</ul>` : '<div class="mut">Tutti i titolari sono sicuri di giocare e la panchina copre ogni ruolo.</div>'}</div>`
+  } catch (e) { return '' } }
+
+/* ---------- 1. promemoria e avvisi ---------- */
+const NOTIF = () => xget('notif_on', true);
+async function notifPerm() { const L = plug('LocalNotifications'); if (!L) return false;
+  try { let p = await L.checkPermissions(); if (p.display != 'granted') p = await L.requestPermissions(); return p.display == 'granted' } catch (e) { return false } }
+async function scheduleReminders() {
+  const L = plug('LocalNotifications'); if (!L || !isNative()) return;
+  try { await L.cancel({ notifications: [{ id: 1 }, { id: 2 }] }) } catch (e) {}
+  if (!NOTIF() || !(await notifPerm())) return;
+  const dl = DEADLINE.getTime(), c = readyCheck(), bad = c.filter(x => x.k == 2).length, hh = kofT(DEADLINE), list = [];
+  const body = bad ? `Da sistemare: ${c.filter(x => x.k == 2).map(x => x.t).join('; ')}` : c.length ? `Da controllare: ${c[0].t}` : 'La formazione consigliata è pronta: copiala su Leghe Fantacalcio.';
+  if (dl - 3600e3 > Date.now() + 60e3) list.push({ id: 1, title: `Formazione: chiude alle ${hh}`, body, schedule: { at: new Date(dl - 3600e3), allowWhileIdle: true } });
+  if (dl - 15 * 60e3 > Date.now() + 60e3) list.push({ id: 2, title: `Ultimi 15 minuti per la formazione`, body: 'Hai inserito la formazione su Leghe Fantacalcio?', schedule: { at: new Date(dl - 15 * 60e3), allowWhileIdle: true } });
+  if (list.length) try { await L.schedule({ notifications: list }) } catch (e) { console.warn(e) } }
+const kofT = d => d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+/* dopo un aggiornamento: avvisa se un titolare è diventato incerto */
+async function lineupAlert() {
+  if (Date.now() >= DEADLINE.getTime()) return;
+  const bad = ME.xi.filter(p => p.st == 'infortunato' || p.st == 'squalificato' || p.pv < .6);
+  const key = CURG + ':' + bad.map(p => p.n).sort().join(','), seen = xget('alert_last', '');
+  if (!bad.length || key == seen) { xset('alert_last', key); return }
+  xset('alert_last', key);
+  const t = bad.map(p => { const alt = ME.bench.find(q => q.r == p.r && q.pv >= .6); return `${sn(p.n)} ${p.st == 'infortunato' || p.st == 'squalificato' ? p.st : 'in dubbio (' + Math.round(p.pv * 100) + '%)'}${alt ? ', entra ' + sn(alt.n) : ''}` }).join('; ');
+  xtoast(t, 'Vedi', () => { tab = 'g'; draw() }, 12000);
+  const L = plug('LocalNotifications');
+  if (L && isNative() && NOTIF() && document.hidden) try { await L.schedule({ notifications: [{ id: 3, title: 'Cambia la formazione', body: t, schedule: { at: new Date(Date.now() + 2000) } }] }) } catch (e) {} }
+async function setNotif(on) { xset('notif_on', !!on); if (on && !(await notifPerm())) { xtoast('Le notifiche sono bloccate: attivale dalle impostazioni di Android.'); } await scheduleReminders() }
+
+/* ---------- 4. backup ---------- */
+function backupData() { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); o[k] = localStorage.getItem(k) } return { app: 'chiavo-verona-fanta', v: window.APP_VERSION, ts: Date.now(), data: o } }
+async function exportBackup() {
+  const txt = JSON.stringify(backupData()), name = 'chiavo-fanta-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+  const F = plug('Filesystem'), S = plug('Share');
+  if (isNative() && F && S) {
+    try { const r = await F.writeFile({ path: name, data: txt, directory: 'CACHE', encoding: 'utf8' }); await S.share({ title: 'Backup Chiavo Fanta', files: [r.uri] }); return } catch (e) { if (String(e && e.message).match(/cancel/i)) return; xtoast('Backup non riuscito: ' + (e.message || e)); return } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' })); a.download = name; document.body.appendChild(a); a.click(); a.remove() }
+async function importBackup(inp) {
+  const fl = inp.files && inp.files[0]; if (!fl) return;
+  try { const j = JSON.parse(await fl.text()); if (j.app != 'chiavo-verona-fanta' || !j.data) throw new Error('non è un backup di questa app');
+    if (!confirm(`Ripristino il backup del ${new Date(j.ts).toLocaleString('it-IT')}? I dati attuali su questo telefono verranno sostituiti.`)) return;
+    localStorage.clear(); for (const k in j.data) localStorage.setItem(k, j.data[k]); location.reload() }
+  catch (e) { xtoast('Ripristino non riuscito: ' + (e.message || e)) } }
+
+/* ---------- 5. nuova versione ---------- */
+const vnum = s => String(s || '').replace(/^v/, '').split('.').map(n => parseInt(n) || 0);
+const vnewer = (a, b) => { const x = vnum(a), y = vnum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) != (y[i] || 0)) return (x[i] || 0) > (y[i] || 0) } return false };
+async function checkVersion(force) {
+  const last = xget('ver_chk', null); if (!force && last && Date.now() - last.ts < 12 * 3600e3) return last.rel;
+  try { const r = await fetch(`https://api.github.com/repos/${window.APP_REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } }); if (!r.ok) return null;
+    const j = await r.json(), apk = (j.assets || []).find(a => /\.apk$/i.test(a.name)), rel = { tag: j.tag_name, url: apk ? apk.browser_download_url : j.html_url, page: j.html_url };
+    xset('ver_chk', { ts: Date.now(), rel }); return rel } catch (e) { return null } }
+function openUrl(u) { window.open(u, '_system') }
+function newVerBanner() { const c = xget('ver_chk', null); if (!c || !c.rel || !vnewer(c.rel.tag, window.APP_VERSION)) return '';
+  return `<a class="xnew" href="#" onclick="openUrl('${xesc(c.rel.url)}');return false"><b>Nuova versione ${xesc(c.rel.tag)} disponibile</b><br><span class="mut">Tocca per scaricare l’APK e installalo sopra a questa: i tuoi dati restano.</span></a>` }
+
+/* ---------- risultati di lega a mano ---------- */
+const golOf = t => Math.max(0, Math.floor((t - RULES.first) / RULES.step) + 1);
+function openRis(g) {
+  const open = CAL.filter(m => !m.ok && m.g <= CURG).map(m => m.g), gs = [...new Set(open)];
+  g = g || gs[0] || CURG; const M = CAL.filter(m => m.g == g);
+  $('#sh').innerHTML = `<button class="x" onclick="closeSheet()" aria-label="Chiudi">×</button><h2>Risultati giornata ${g}</h2>
+  <p class="mut" style="margin-top:0">Scrivi i fantapunti di ogni squadra come li vedi su Leghe Fantacalcio. I gol li calcolo io (${RULES.first} il primo, poi ogni ${RULES.step}).</p>
+  ${gs.length > 1 ? `<div class="seg">${gs.map(x => `<button class="${x == g ? 'on' : ''}" onclick="openRis(${x})">G${x}</button>`).join('')}</div>` : ''}
+  ${M.map((m, i) => `<div class="ris"><span>${xesc(m.h)}</span><input id="rh${i}" type="number" inputmode="decimal" step="0.5" value="${m.ok ? m.hs : ''}" aria-label="Punti ${xesc(m.h)}"><b>–</b><input id="ra${i}" type="number" inputmode="decimal" step="0.5" value="${m.ok ? m.as : ''}" aria-label="Punti ${xesc(m.a)}"><span>${xesc(m.a)}</span></div>`).join('')}
+  <button class="btn wide" style="margin-top:12px" onclick="saveRis(${g})">Salva i risultati</button><p id="rismsg" class="mut" role="status"></p>`;
+  $('#sheet').classList.add('on') }
+function saveRis(g) {
+  const M = CAL.filter(m => m.g == g), D = datiGet() || {}, R = (D.CALR || []).filter(r => r.g != g); let n = 0;
+  M.forEach((m, i) => { const h = num(document.getElementById('rh' + i).value), a = num(document.getElementById('ra' + i).value);
+    if (h == null || a == null) return; R.push({ g, h: m.h, a: m.a, hs: h, as: a, res: golOf(h) + '-' + golOf(a) }); n++ });
+  if (!n) { document.getElementById('rismsg').textContent = 'Scrivi almeno una partita.'; return }
+  D.CALR = R; datiSet(D); LS.set('upd_req', { k: 'ris', ts: Date.now() }); location.reload() }
+
+/* ---------- pannello Aggiorna: impostazioni in più ---------- */
+function updExtra() {
+  return `${newVerBanner()}
+  <h3>Risultati di lega</h3><p class="mut" style="margin-top:0">Leghe Fantacalcio non li condivide con altre app: inseriscili tu a fine giornata, servono per classifica e probabilità.</p>
+  <button class="btn wide" onclick="openRis()" style="margin-bottom:18px">Inserisci i risultati</button>
+  <h3>Promemoria</h3>
+  <label class="xset"><span>Avvisami prima della chiusura<small>1 ora e 15 minuti prima, e se un tuo titolare diventa incerto</small></span><input class="xsw" type="checkbox" ${NOTIF() ? 'checked' : ''} onchange="setNotif(this.checked)"></label>
+  <h3 style="margin-top:18px">Backup</h3><p class="mut" style="margin-top:0">Formazioni, “sempre titolare”, rose caricate e risultati sono salvati solo su questo telefono.</p>
+  <div style="display:flex;gap:8px;margin-bottom:18px"><button class="btn" style="flex:1" onclick="exportBackup()">Esporta</button><label class="btn" style="flex:1;display:flex;justify-content:center">Importa<input type="file" accept="application/json,.json" onchange="importBackup(this)" style="display:none"></label></div>
+  <p class="mut">Versione ${xesc(window.APP_VERSION)} · <a href="#" onclick="checkVersion(true).then(()=>openUpd());return false">controlla aggiornamenti</a></p>` }
+
+/* ---------- 2. avvio ---------- */
+async function appReady() {
+  scheduleReminders(); lineupAlert();
+  checkVersion(false).then(rel => { if (rel && vnewer(rel.tag, window.APP_VERSION) && !xget('ver_seen_' + rel.tag, false)) { xset('ver_seen_' + rel.tag, true); xtoast(`C’è la versione ${rel.tag} dell’app`, 'Scarica', () => openUrl(rel.url), 12000) } });
+  const D = datiGet();
+  if (isNative() && navigator.onLine !== false && (!D || !D.ts || Date.now() - D.ts > 3 * 3600e3)) {
+    xtoast('Aggiorno i dati…', null, null, 60000);
+    try { const r = await aggiornaTutto(() => {});
+      const quiet = Date.now() - T0 < 20000 && !document.querySelector('#sheet.on');
+      if (quiet) { LS.set('upd_req', { k: 'dati', ts: Date.now(), v: VUPD, d: DUPD, warn: r.warn }); location.reload() }
+      else xtoast('Dati aggiornati', 'Mostra', () => location.reload(), 15000) }
+    catch (e) { xtoast('Aggiornamento automatico non riuscito: riprova da ↻') } } }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && typeof DEADLINE != 'undefined') { const D = datiGet(); if (isNative() && D && Date.now() - D.ts > 3 * 3600e3) appReady() } });
