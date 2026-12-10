@@ -132,6 +132,10 @@ function applyDati() {
     if (D.INJN) repl(INJN, D.INJN);
     if (D.NOTE) Object.assign(NOTE, D.NOTE);
     if (D.INJ) { INJ.length = 0; D.INJ.forEach(x => INJ.push(x)) }
+    /* infortuni lunghi: tolgo chi è tornato, aggiungo i nuovi */
+    if (D.INJN && typeof LONG != 'undefined') {
+      for (let i = LONG.length - 1; i >= 0; i--) if (D.INJN[LONG[i]] != 'infortunato') LONG.splice(i, 1);
+      (D.INJ || []).forEach(x => { if (x.lv == 'lungo' && !LONG.includes(x.n)) LONG.push(x.n) }) }
     if (D.DUPD) DUPD = D.DUPD;
     if (D.VOTES && D.VOTES.g == CURG) { repl(VOTES, D.VOTES.v); VUPD = D.VUPD || VUPD }
     if (D.LG) for (const i in D.LG) if (LG[i] && LG[i][0] == D.LG[i][0]) LG[i] = D.LG[i];

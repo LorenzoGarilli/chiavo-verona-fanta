@@ -6,6 +6,7 @@
 <script src="version.js"></script>
 <script src="aggiorna.js"></script>
 <script src="extra.js"></script>
+<script src="ds.js"></script>
 <style>
 /* VOICE: un'app sportiva calma, per decidere in un minuto
    IDEA: la distinta che l'allenatore porta in panchina: campo, avversario, pronostico
@@ -340,11 +341,11 @@ tr.me td{background:#FFC62926;font-weight:600}
 .seg{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
 .seg button{border:1px solid var(--line);background:var(--surf);border-radius:20px;padding:6px 12px;cursor:pointer;min-height:36px}
 .seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.rk{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.rk{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}div.rkg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:auto;font-size:inherit;color:inherit}div.rkg span{display:block;font-size:12px}
 .rk div{background:var(--bg);border-radius:12px;padding:10px;text-align:center}.rk b{display:block;font:700 26px/1 "Barlow Condensed",sans-serif}
 .sw{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin-bottom:6px}
 .sw .ar{font:700 20px "Barlow Condensed",sans-serif;color:var(--mut)}
-@media(max-width:600px){.rk{grid-template-columns:repeat(2,1fr)}.kv{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:600px){.rk,div.rkg{grid-template-columns:repeat(2,1fr)}.kv{grid-template-columns:repeat(3,1fr)}}
 </style>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" onclick="if(event.target===this)closeSheet()"><div class="sh" id="sh"></div></div>
 
@@ -513,7 +514,7 @@ function vS(){const K={P:1,D:4,C:4,A:3},val=p=>p.base*Math.min(1,p.pres/11)*(LON
  ${buy.map(x=>`<div class="li"><span class="g"><b>${x.n}</b> <span class="mut">${x.t} · ${x.r}</span><br><span class="mut">${x.g} gol con ${f(x.xg)} xG${x.x90!=null?', '+f(x.x90,2)+' xG/90':''}</span></span><span class="mut">${x.o?'di '+x.o:'svincolato'}</span></div>`).join('')||'<p class="mut">Nessuno.</p>'}
  <p class="mut">Fonte xG e minuti: statz.ai (primi 60 per xG in Serie A, 13-14 giornate). I giocatori fuori da questa lista non hanno la correzione xG.</p></div>`;
  MK={prop,why,myx,vx,buy,injMe};
- return`<div class="card"><h2>Come sta la rosa</h2><p class="mut" style="margin-top:-4px">Posizione tra le 10 squadre della lega, sui migliori per reparto.</p><div class="rk">${['P','D','C','A'].map(r=>`<div><b>${rank(r)}°</b><span class="mut">${RN[r]}</span></div>`).join('')}</div></div>
+ return`<div class="card"><h2>Come sta la rosa</h2><p class="mut" style="margin-top:-4px">Posizione tra le 10 squadre della lega, sui migliori per reparto.</p><div class="rk rkg">${['P','D','C','A'].map(r=>`<div><b>${rank(r)}°</b><span class="mut">${RN[r]}</span></div>`).join('')}</div></div>
  ${tcard}<div class="grid" style="margin-top:16px"><div class="stack"><div class="card"><h2>Mercato: chi prendere</h2>${prop.length?prop.map(({p,x})=>`<div class="blk"><div class="sw"><span><span class="mut">Lascia</span><br><b>${p.n}</b><br><span class="mut">${why(p)}</span></span><span class="ar">→</span><span><span class="mut">Prendi</span><br><b>${x.n}</b> <span class="mut">${x.t}</span><br><span class="mut">fantamedia ${f(FMR(x.lg),2)} in ${x.lg[3]} pres.${x.r=='P'?'':', '+x.lg[4]+' gol, '+x.lg[5]+' assist'}${x.T.X?', '+f(x.T.X[1])+' xG':''}<br>valore tecnico ${f(x.T.neu,2)} contro ${f(p.base,2)}</span></span></div></div>`).join(''):'<p>Nessuno scambio conveniente.</p>'}
  <p class="mut">Restano ${500-RO[MY].reduce((s,x)=>s+x[1],0)} crediti. Svincolati: giocatori con almeno 4 presenze che non sono nelle 10 rose del tuo file. Verifica ruolo su Leghe e regole degli svincoli della lega.</p></div>
  <div class="card"><h2>Infortunati</h2>${injMe.length?injMe.map(x=>`<div class="blk"><b>${x.n}</b> <span class="pill ${x.lv=='lieve'?'k-warn':'k-bad'}">${x.lv}</span><div class="mut">${x.p}</div><div>Rientro: <b>${x.ret}</b></div></div>`).join(''):'<p>Nessuno.</p>'}<p class="mut">Stime dei giornali, 2-6 dicembre.</p></div></div>
@@ -746,8 +747,8 @@ function setOvr(i,v){const p=P[i],o=LS.get('ovr',{});o[p.n]=v||'';LS.set('ovr',o
 const stOf0=(n,lg)=>{const s=OVR[n];OVR[n]=undefined;const r=stOf(n,lg);OVR[n]=s;return r};
 function ovrRow(p){const cur=OVR[p.n]||'',B=[['titolare','Gioca'],['ballottaggio','Ballottaggio'],['dubbio','In dubbio'],['infortunato','Fuori']];
  return`<button class="mustb ${MUST.includes(p.n)?'on':''}" onclick="togMust(${p.i})" aria-pressed="${MUST.includes(p.n)}"><b>${MUST.includes(p.n)?'★ Sempre titolare':'☆ Sempre titolare'}</b><small>${MUST.includes(p.n)?'Gioca sempre, tranne se infortunato o squalificato':'Tocca per non toglierlo mai dalla formazione'}</small></button><div class="ovr"><span class="mut">Disponibilità${cur?' (impostata da te)':''}</span><div class="seg">${B.map(([k,l])=>`<button class="${cur==k?'on':''}" onclick="setOvr(${p.i},'${k}')">${l}</button>`).join('')}${cur?`<button onclick="setOvr(${p.i},'')">Automatica</button>`:''}</div></div>`}
-function season(adj,n){n=n||2000;const r=rng(21),S=standings(),T=TEAMS,ix={};T.forEach((t,i)=>ix[t]=i);
- const base=T.map(t=>{const s=S.find(x=>x.t==t);return[s.pt,s.fp]}),LM=T.reduce((s,t)=>s+MS(H[t])[0],0)/T.length,RS=T.map(rosterStr),RM=RS.reduce((a,b)=>a+b,0)/T.length||1,par=T.map((t,i)=>{const[m,s]=MS(H[t]);return[.5*(LM+.5*(m-LM))+.5*(RS[i]*LM/RM)+(t==MY?adj:0),Math.max(5,Math.min(s,10))]});
+function season(adj,n,am){n=n||2000;const r=rng(21),S=standings(),T=TEAMS,ix={};T.forEach((t,i)=>ix[t]=i);
+ const base=T.map(t=>{const s=S.find(x=>x.t==t);return[s.pt,s.fp]}),LM=T.reduce((s,t)=>s+MS(H[t])[0],0)/T.length,RS=T.map(rosterStr),RM=RS.reduce((a,b)=>a+b,0)/T.length||1,par=T.map((t,i)=>{const[m,s]=MS(H[t]);return[.5*(LM+.5*(m-LM))+.5*(RS[i]*LM/RM)+(t==MY?adj:0)+(am&&am[t]||0),Math.max(5,Math.min(s,10))]});
  const rem=CAL.filter(m=>!m.ok).map(m=>[ix[m.h],ix[m.a]]),g=t=>Math.max(0,Math.floor((t-RULES.first)/RULES.step)+1),pos=T.map(()=>new Float64Array(T.length));
  /* incertezza sulla forza vera di ogni squadra (infortuni, mercato, cali di forma): senza questa la stagione sembrava già decisa */
  const SU=2.5,rl=rem.length?Math.min(1,rem.length/(5*T.length/2)):0;
@@ -783,7 +784,7 @@ const ini2=s=>{const w=String(s).split(/\s+/).filter(x=>/^[A-Za-zÀ-ú]/.test(x)
 let SHOWOPP=false;
 function pitch2(xi,live){return`<div class="p2">${['A','C','D','P'].map(r=>`<div class="p2r">${xi.filter(p=>p.r==r).map(p=>{const x=live?vt(p):null,pl=x&&x.fv!=null,sv=x&&x.v==null,pend=live&&!x;let cls='',val;
  if(live){if(pl){val=f(x.fv);cls=x.fv>=7?' hi':x.fv<5?' lo':''}else if(sv){val='–';cls=' sv'}else{val=p.ko&&stateOf(p.ko)!='done'?new Date(p.ko).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Rome'}):'…';cls=' pend'}}
- else{val=f(p.xp);if(p.pv<.75)cls=p.pv>0?' dub':' out'}
+ else{val=f(p.xp);if(p.pv<.75)cls=p.pv>0?' dub':' out';if(isMust(p))cls+=' must'}
  return`<button class="p2p" onclick="openP(${p.i})" aria-label="${p.n}"><span class="p2c${cls}">${val}</span><span class="p2n">${sn(p.n)}</span>${mtch(p)}</button>`}).join('')}</div>`).join('')}</div>`}
 function vLive2(){if(!sim)runSim();const me=partial(ME.xi,ME.bench),op=partial(OP.xi,OP.bench),end=Date.now()>END.getTime();
  const W=Math.round(sim.w*100),D=Math.round(sim.d*100),L=Math.max(0,100-W-D);
@@ -837,8 +838,13 @@ function balRow(x){const{p,q,mk,de}=x,kk=LIVE&&Date.now()>=DEADLINE?1:.5,pc=v=>M
  ps=v=>kk<1?` (partita ${v>0?'+':'−'}${f(Math.round(Math.abs(v)*1000)/10,1)}%)`:'',t=de>=.015?`Metti ${sn(q.n)}: +${f(pc(de),1)}% di vittoria${ps(de)}${mk?' · passi al '+mk:''}`:de<=-.015?`Tieni ${sn(p.n)}: con ${sn(q.n)} −${f(pc(de),1)}%${ps(de)}`:`Testa a testa: cambia meno dell'1% di vittoria`;
  return`<div class="bal2"><div class="bh"><b>${sn(p.n)} o ${sn(q.n)}?</b></div><div class="bp">${balSide(p,1)}${balSide(q,0)}</div>
  <div class="bv ${v}"><span>${t}</span><button class="sw2" onclick="balApply(${p.i},${q.i},${mk?`'${mk}'`:'null'})">${de>=.015?'Scambia':'Scambia comunque'}</button></div></div>`}
+function mband(){const de=document.documentElement;if(de&&de.dataset&&!de.dataset.stile)return'';const s=sim,W=Math.round(s.w*100),D=Math.round(s.d*100),L=Math.max(0,100-W-D);
+ return`<button class="mband" onclick="tab='p';LS.set('tab','p');draw();scrollTo(0,0)" style="display:block;width:100%;text-align:left;font:inherit;cursor:pointer"><div class="mt"><span>${esc2(MY)}</span><i>vs</i><span>${esc2(opn)}</span></div>
+ <div class="mw"><b>${W}%</b><small>di vincere<br>${f(s.ma,0)} – ${f(s.mo,0)} punti attesi</small></div>
+ <div class="mb"><i class="w" style="width:${W}%"></i><i class="d" style="width:${D}%"></i><i class="l" style="flex:1"></i></div>
+ <div class="ml"><span>vinci ${W}%</span><span>pari ${D}%</span><span>perdi ${L}%</span></div></button>`}
 function vPre2(){const C=chk(),W=winPlan();if(!sim)runSim();const t=W.top;
- return ttl(UP('Chiude '+kof(DEADLINE)),'Formazione')+
+ return ttl(UP('Chiude '+kof(DEADLINE)),'Formazione')+mband()+
  `<div class="hero pre"><div class="ph"><label class="ms">${mod}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><select aria-label="Modulo" onchange="setMod(this.value)">${(()=>{const M=modRank();return Object.keys(FORM).map(k=>{const x=M.find(y=>y.k==k);return`<option value="${k}" ${k==mod?'selected':''}>${k}${x?' · vinci '+Math.round(x.w*100)+'% (partita '+Math.round(x.ws*100)+'%)':''}</option>`}).join('')})()}</select></label><span class="mut2">Vinci <b>${Math.round(sim.w*100)}%</b>${sim.lv?'':`<small class="pm"> · partita ${Math.round(sim.pr.w*100)}%</small>`}</span></div>${pitch2(ME.xi,false)}</div>
  ${modRow()}
  ${(()=>{const B=balPairs();return B.length?`<div class="sh2">Ballottaggi</div>${B.map(balRow).join('')}<p class="balh">Ogni scambio è simulato 4.000 volte contro ${esc2(opn)}, con chi entra dalla panchina e il modificatore. In evidenza chi è in formazione ora.</p>`:''})()}
@@ -893,7 +899,7 @@ function vDet2(){return ttl('ANALISI E DATI','Altro')+vDetOld()}
 ICO.g='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg>';
 ICO.c='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 20V12M12 20V5M18 20v-6"/></svg>';
 ICO.x='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>';
-const TABS=Date.now()<DEADLINE?[['g','Formazione'],['p','Partita'],['m','Mercato'],['c','Classifica'],['x','Altro']]:[['g','Partita'],['m','Mercato'],['c','Classifica'],['x','Altro']],VIEW={g:vOggi,p:vMatch,m:vMerc,c:vClass,x:vDet2};if(tab=='p'&&Date.now()>=DEADLINE)tab='g';if(!VIEW[tab]){det={s:'r',t:'t',l:'l'}[tab]||det;tab='x'}
+const MKL=typeof vDS=='function'?'DS':'Mercato',TABS=Date.now()<DEADLINE?[['g','Formazione'],['p','Partita'],['m',MKL],['c','Classifica'],['x','Altro']]:[['g','Partita'],['m',MKL],['c','Classifica'],['x','Altro']],VIEW={g:vOggi,p:vMatch,m:typeof vDS=='function'?vDS:vMerc,c:vClass,x:vDet2};if(tab=='p'&&Date.now()>=DEADLINE)tab='g';if(!VIEW[tab]){det={s:'r',t:'t',l:'l'}[tab]||det;tab='x'}
 function head(){if(!sim)runSim();$('#gday').textContent=`Giornata ${NXT?NXT.g:''} · ${NXT?NXT.sa+'ª Serie A':''}${typeof updAge=='function'?' · '+updAge():''}`}
 function draw(){head();$('#tabs').innerHTML=TABS.map(([k,l])=>`<button class="${k==tab?'on':''}" ${k==tab?'aria-current="page"':''} onclick="tab='${k}';LS.set('tab',tab);draw();scrollTo(0,0)">${ICO[k]||''}<span>${l}</span></button>`).join('');$('#view').innerHTML=(VIEW[tab]||vOggi)();const ca=$('#coachA');if(ca)ca.textContent=COACHA}
 async function reqUpd(b){if(b){b.disabled=true;b.textContent='Aggiorno…'}const msg=document.getElementById('updmsg');

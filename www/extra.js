@@ -13,6 +13,17 @@ const xget = (k, d) => { try { const v = localStorage.getItem(k); return v == nu
 const xset = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 const T0 = Date.now();
 
+/* ---------- stile grafico: a = Chiaro gialloblù, b = Notte da stadio, o = originale ---------- */
+const STILI = [['a', 'Chiaro gialloblù'], ['b', 'Notte da stadio'], ['o', 'Originale']];
+function applyStile(s) {
+  const h = document.documentElement;
+  if (s == 'o') { delete h.dataset.stile; delete h.dataset.theme } else { h.dataset.stile = s; h.dataset.theme = s == 'b' ? 'dark' : 'light' }
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = s == 'b' ? '#0A1020' : s == 'a' ? '#F2F4F8' : m.content }
+function setStile(s) { xset('stile', s); applyStile(s); if (typeof draw == 'function') draw(); if (document.getElementById('stsel')) document.querySelectorAll('#stsel button').forEach(b => b.classList.toggle('on', b.dataset.s == s)) }
+try { applyStile(xget('stile', 'a')) } catch (e) { }
+try { (function () { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'stile.css';
+  document.addEventListener('DOMContentLoaded', () => document.body.appendChild(l)) })() } catch (e) { }
+
 (function css() {
   const s = document.createElement('style');
   s.textContent = `
@@ -135,7 +146,9 @@ function saveRis(g) {
 
 /* ---------- pannello Aggiorna: impostazioni in più ---------- */
 function updExtra() {
+  const st = xget('stile', 'a');
   return `${newVerBanner()}
+  <h3>Stile</h3><div class="seg" id="stsel" style="display:flex;margin-bottom:18px">${STILI.map(([k, n]) => `<button data-s="${k}" class="${k == st ? 'on' : ''}" onclick="setStile('${k}')">${n}</button>`).join('')}</div>
   <h3>Risultati di lega</h3><p class="mut" style="margin-top:0">Leghe Fantacalcio non li condivide con altre app: inseriscili tu a fine giornata, servono per classifica e probabilità.</p>
   <button class="btn wide" onclick="openRis()" style="margin-bottom:18px">Inserisci i risultati</button>
   <h3>Promemoria</h3>
