@@ -29,7 +29,7 @@ const T0 = Date.now();
 .xnew{display:block;background:#FFC62933;border-radius:16px;padding:12px 14px;margin:0 0 16px;color:var(--ink);text-decoration:none}
 .ris{display:grid;grid-template-columns:1fr 64px 12px 64px 1fr;gap:6px;align-items:center;margin:8px 0}
 .ris input{width:64px;font:600 16px Inter,sans-serif;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--surf);color:var(--ink);text-align:center}
-.ris span:last-child{text-align:right}.ris span{font-size:14px;overflow-wrap:anywhere}
+.ris span:last-child{text-align:right}.ris span{font-size:13px;line-height:1.25;overflow-wrap:break-word;hyphens:auto}
 .ris b{text-align:center;color:var(--mut)}
 .xtoast{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:99;background:var(--ink);color:var(--surf);border-radius:16px;padding:12px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;box-shadow:0 6px 24px #0004;font-size:14px}
 .xtoast button{background:var(--surf);color:var(--ink);border:0;border-radius:10px;padding:8px 12px;font-weight:600;flex:none}`;

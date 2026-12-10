@@ -92,7 +92,18 @@ node tools/probe_giocatori.js            # tabella dei valori attesi giocatore p
 - Formazione utente 4-4-2: Caprile; Hermoso, Diego Carlos, Zè Pedro, Cambiaso; Paz N., Calò, Konè M., Koopmeiners; Malen, Varela G. Panchina: Falcone, Bleve, Gallo, Correia T., Dodò, Ostigard, Pasalic, Gaetano, Cancellieri, Baldanzi, Adams C., Kevin Carlos, Vitinha O., Santos A.
 - Simulazione: 71,8 vs 71,4 punti attesi; solo partita 40% V / 26% P / 34% S; con lo storico ~50%.
 
-## Prossimo obiettivo: APK Android
+## App Android (dal 10 dicembre 2026)
+
+Repository pubblico: https://github.com/LorenzoGarilli/chiavo-verona-fanta — ogni push su `main` esegue i test, compila l'APK firmato e lo pubblica nelle Release (`v1.0.<numero build>`). L'utente lo scarica dal telefono e lo installa sopra la versione precedente.
+- `www/index.html`: l'app (stesso codice dell'artifact, con le correzioni sotto). `CURG/DLS/ENDS/NEXTDLS`, `VUPD`, `DUPD`, `VOTES` ora sono `let`; dopo le costanti chiama `applyDati()` e prima di LGX `applyLGX()`.
+- `www/aggiorna.js`: "Aggiorna". fantacalcio.it (probabili formazioni → PCT, INJN, NOTE, INJ, SF/DLS/ENDS e cambio giornata; voti `/voti-fantacalcio-serie-a/<stagione>/<giornata Serie A>` → VOTES) e legaf.it (`/serie-a/<slug>` → righe di LG aggiornate senza cambiare l'ordine, quindi LMAP/XGD restano validi). Tutto finisce in `localStorage.dati_app`. xG/XS non vengono aggiornati.
+- `www/extra.js`: promemoria (LocalNotifications, 1 h e 15 min prima di DLS), avviso titolare incerto dopo un aggiornamento, aggiornamento automatico all'apertura (> 3 h), "Formazione pronta" (`readyRow`), backup/ripristino di tutto il localStorage, avviso nuova versione (GitHub Releases API), risultati di lega a mano (`openRis` → `dati_app.CALR`).
+- Correzioni del modello: `runSim` 80% partita / 20% storico (prima 50/50); `season()` con incertezza sulla forza delle squadre (SU=2,5); guadagno del mercato smorzato (`season(m.g*.6)`); classifica vera nella scheda Classifica.
+- Nell'APK non ci sono `claude.use('db')` e `claude.use('sample')`: niente mister IA e niente lettura screenshot (formazioni a mano).
+- Firma: chiave in `_firma/` (fuori dal repository, da conservare) e nei segreti GitHub `KEYSTORE_B64`, `KEYSTORE_PASSWORD`. Se si perde, gli aggiornamenti non si installano sopra.
+- Test: `npm test` (scenari giornata 12 + funzioni di Aggiorna). Caratteri e libreria Excel sono in `www/fonts` e `www/vendor` (`npm run vendor`).
+
+## Piano originale dell'APK (storico)
 
 Richiesta dell'utente: un'app installabile sul telefono che con "Aggiorna" si prende da sola i dati, senza claude.ai.
 Piano proposto (da confermare con l'utente):

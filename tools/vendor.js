@@ -8,12 +8,12 @@ const faces = [];
 for (const w of [400, 500, 600, 700]) {
   const f = `inter-latin-${w}-normal.woff2`;
   cp(path.join(nm, '@fontsource/inter/files', f), path.join(www, 'fonts', f));
-  faces.push(`@font-face{font-family:Inter;font-style:normal;font-weight:${w};font-display:swap;src:url(fonts/${f}) format('woff2')}`);
+  faces.push(`@font-face{font-family:Inter;font-style:normal;font-weight:${w};font-display:swap;src:url(${f}) format('woff2')}`);
 }
 for (const w of [600, 700]) {
   const f = `barlow-condensed-latin-${w}-normal.woff2`;
   cp(path.join(nm, '@fontsource/barlow-condensed/files', f), path.join(www, 'fonts', f));
-  faces.push(`@font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:${w};font-display:swap;src:url(fonts/${f}) format('woff2')}`);
+  faces.push(`@font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:${w};font-display:swap;src:url(${f}) format('woff2')}`);
 }
 fs.writeFileSync(path.join(www, 'fonts/fonts.css'), faces.join('\n') + '\n');
 console.log('vendor ok');
