@@ -11,20 +11,21 @@ const DS_RP = { P: 'Porta', D: 'Difesa', C: 'Centrocampo', A: 'Attacco' };
 let DSR = null;                  /* risultato in cache: si ricalcola quando cambiano i dati */
 
 /* valore stagionale di un giocatore in rosa */
-/* disponibilità per il resto della stagione: conta soprattutto se gioca ADESSO (% titolarità / stato),
-   un po' quanto ha giocato finora (chi ha saltato partite a inizio stagione ma ora è titolare non va punito) */
-const dsGP = () => Math.max(1, ...LG.map(r => r[3] || 0)) * .8;
-const dsAvail = (now, pres) => .85 * now + .15 * Math.min(1, (pres || 0) / dsGP());
-/* stessa misura per TUTTE le squadre: lo stato del giocatore (le % di fantacalcio.it ci sono solo per te e l'avversario della giornata) */
-const DS_ST = { titolare: 1, ballottaggio: .6, dubbio: .6, riserva: .3, squalificato: .85, infortunato: .5 };
-const dsNowN = (n, st, pres) => DS_ST[st] != null ? DS_ST[st] : .8 * Math.min(1, (pres || 0) / dsGP());
-const dsNow = q => dsNowN(q.n, q.st, q.pres);
+/* disponibilità per il RESTO DELLA STAGIONE (stessa misura per tutte le squadre).
+   Base: quanto ha giocato finora. Gli stati di questa settimana (dubbio, ballottaggio, squalifica) NON contano:
+   valgono una giornata, non la stagione. Le % di fantacalcio.it qui non si usano: ci sono solo per te e l'avversario.
+   - titolare: almeno 0,9 (chi ha saltato partite a inizio stagione ma ora gioca non va punito)
+   - riserva: metà delle sue presenze · infortunato (non lungo): 0,7 delle presenze · infortunio lungo: 0 */
+const dsGP = () => Math.max(1, ...LG.map(r => r[3] || 0)) * .9;
+const dsPR = pres => Math.min(1, (pres || 0) / dsGP());
+const dsAvN = (n, st, pres) => LONG.includes(n) ? 0 : st == 'titolare' ? Math.max(.9, dsPR(pres)) : st == 'riserva' ? .5 * dsPR(pres) : st == 'infortunato' ? .7 * dsPR(pres) : dsPR(pres);
+const dsAv = q => dsAvN(q.n, q.st, q.pres);
 /* equilibrio di uno scambio: quanto vale ciò che dai rispetto a ciò che chiedi (1 = alla pari). Un altro allenatore guarda anche questo, non solo i suoi punti. */
 const dsFM = xs => xs.reduce((s, x) => s + (x.p && x.p.lg ? FMR(x.p.lg) : 6), 0) / xs.length;
 /* mai cedere chi ha una fantamedia chiaramente più alta di chi arriva */
 const dsFMok = (gv, rc) => dsFM(rc) >= dsFM(gv) - .15;
 const dsFair = (gv, rc) => gv.reduce((s, x) => s + x.v, 0) / Math.max(.01, rc.reduce((s, x) => s + x.v, 0));
-const dsV = q => LONG.includes(q.n) ? 0 : q.base * dsAvail(dsNow(q), q.pres);
+const dsV = q => q.base * dsAv(q);
 /* valore di una rosa: miglior modulo possibile + un po' di peso alle riserve */
 function dsTeamVal(list) {
   const by = { P: [], D: [], C: [], A: [] }; list.forEach(x => by[x.r] && by[x.r].push(Math.max(0, x.v)));
@@ -56,7 +57,7 @@ function dsBuild() {
   /* --- 2. svincolati utili --- */
   const free = LG.map((p, i) => ({ i, p })).filter(x => !USED.has(x.i) && x.p[3] >= 3 && !LONG.includes(x.p[0]) && !outNews(x.p) && (INJN[x.p[0]] != 'infortunato' && INJN[x.p[0]] != 'squalificato'))
     .map(x => { const p = x.p, Tq = tech(p[2], p, x.i, p[1], null), l = (p[8] || []).slice(-3), fo = l.length >= 2 ? l.reduce((s, v) => s + Math.min(v, 12), 0) / l.length : null;
-      return { n: p[0], t: p[1], r: p[2], v: Tq.neu * dsAvail(dsNowN(p[0], INJN[p[0]], p[3]), p[3]), lg: p, fo, fm: FMR(p), pres: p[3], pct: PCT[p[0]] } });
+      return { n: p[0], t: p[1], r: p[2], v: Tq.neu * dsAvN(p[0], INJN[p[0]], p[3]), lg: p, fo, fm: FMR(p), pres: p[3], pct: PCT[p[0]] } });
   const fa = [];
   free.forEach(x => {
     let best = null;
@@ -100,7 +101,7 @@ function dsBuild() {
   /* mai i titolari veri: chi è nella tua formazione e gioca sicuro, o è titolare in Serie A e rende */
   const xiN = new Set((typeof ME != 'undefined' && ME.xi || []).map(p => p.n));
   const sell = mine.filter(x => !MUST.includes(x.n) && x.p.lg && !LONG.includes(x.n)).map(x => {
-    const marg = V0 - dsTeamVal(mine.filter(z => z !== x)), l = (x.p.lg[8] || []).slice(-3), fo = l.length >= 2 ? l.reduce((s, v) => s + v, 0) / l.length : null, fm = FMR(x.p.lg), now = dsNow(x.p);
+    const marg = V0 - dsTeamVal(mine.filter(z => z !== x)), l = (x.p.lg[8] || []).slice(-3), fo = l.length >= 2 ? l.reduce((s, v) => s + v, 0) / l.length : null, fm = FMR(x.p.lg), now = dsAv(x.p);
     const starter = now >= .7 && (xiN.has(x.n) || fm >= 6.5);
     const xg = XGD[x.p.li], over = xg && x.p.lg[4] - xg[1] >= 2.5;
     const why = [];
