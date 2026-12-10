@@ -100,6 +100,8 @@ Repository pubblico: https://github.com/LorenzoGarilli/chiavo-verona-fanta — o
 - `www/extra.js`: promemoria (LocalNotifications, 1 h e 15 min prima di DLS), avviso titolare incerto dopo un aggiornamento, aggiornamento automatico all'apertura (> 3 h), "Formazione pronta" (`readyRow`), backup/ripristino di tutto il localStorage, avviso nuova versione (GitHub Releases API), risultati di lega a mano (`openRis` → `dati_app.CALR`).
 - Correzioni del modello: `runSim` 80% partita / 20% storico (prima 50/50); `season()` con incertezza sulla forza delle squadre (SU=2,5); guadagno del mercato smorzato (`season(m.g*.6)`); classifica vera nella scheda Classifica.
 - `www/ds.js`: scheda **DS** (Direttore sportivo) al posto di Mercato (`vDS`, `dsBuild`, `dsPlan`): diagnosi per reparto, svincolati utili, scambi 1×1 e 2×2 stesso ruolo vantaggiosi per entrambi, merce di scambio, piano della settimana. `season(adj,n,am)` accetta il guadagno delle altre squadre (`am`).
+  - Valore DS di un giocatore = base × disponibilità; disponibilità = 0,85 × stato (`DS_ST`: titolare 1, ballottaggio/dubbio 0,6, riserva 0,3…) + 0,15 × presenze. **Non usare PCT nel DS**: c'è solo per la tua squadra e l'avversario, e falsava il confronto tra squadre. Scambi mostrati solo se equilibrati (`dsFair` ≥ 0,9, fantamedia non peggiore di 0,15) e accettabili (`acc ≥ 2`); svincolati ordinati dando precedenza ai reparti deboli (6° posto o peggio).
+- `www/pagella.js`: **Pagella** in Altro (al posto di Lega). `pgSave()` (chiamata da `draw`) salva prima della chiusura la previsione e dopo la chiusura i voti veri in `localStorage.pagella`; `vPag()` confronta punti, esito, modificatore e giocatori. Parte dalla giornata 12: non ci sono previsioni salvate per le giornate precedenti.
 - `www/stile.css` + `applyStile/setStile` in extra.js: stili **a** Chiaro gialloblù (predefinito), **b** Notte da stadio, **o** Originale; si sceglie in ↻ Aggiorna → Stile (`localStorage.stile`). Testata partita `mband()` in cima a Formazione.
 - Nell'APK non ci sono `claude.use('db')` e `claude.use('sample')`: niente mister IA e niente lettura screenshot (formazioni a mano).
 - Firma: chiave in `_firma/` (fuori dal repository, da conservare) e nei segreti GitHub `KEYSTORE_B64`, `KEYSTORE_PASSWORD`. Se si perde, gli aggiornamenti non si installano sopra.
@@ -118,6 +120,7 @@ Piano proposto (da confermare con l'utente):
 7. Tenere le attività automatiche attive finché l'app non è affidabile.
 
 ## Cose aperte
+- **Screenshot nell'APK** (rimandato dall'utente il 10/12): leggere da screenshot la formazione avversaria e i risultati di giornata delle altre squadre, lasciando sempre anche l'inserimento a mano. Due strade proposte, da scegliere: chiave API Anthropic inserita dall'utente nelle impostazioni (solo sul telefono, esclusa dal backup, ~1 centesimo a screenshot) oppure lettura del testo sul telefono (gratis, meno affidabile).
 - API-Football: serviva che l'utente consentisse il dominio `v3.football.api-sports.io` e fornisse una chiave gratuita (mai fatto).
 - Taratura del modificatore: confrontare con i modificatori reali presi nelle ultime giornate.
 - I voti dei giocatori nella simulazione sono indipendenti tra loro (niente correlazione tra compagni di squadra).

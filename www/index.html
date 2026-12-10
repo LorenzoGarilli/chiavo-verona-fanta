@@ -7,6 +7,7 @@
 <script src="aggiorna.js"></script>
 <script src="extra.js"></script>
 <script src="ds.js"></script>
+<script src="pagella.js"></script>
 <style>
 /* VOICE: un'app sportiva calma, per decidere in un minuto
    IDEA: la distinta che l'allenatore porta in panchina: campo, avversario, pronostico
@@ -615,8 +616,8 @@ function vMercB(){vS();const{prop,why,myx,vx,buy,injMe}=MK,sell=myx.filter(x=>x.
  <div class="card" style="margin-top:16px"><h2>Da cercare negli scambi</h2>${buy.slice(0,3).map(x=>row(x.n,`${x.t} · ${x.g} gol con ${f(x.xg)} xG: i gol arriveranno`,x.o?'di '+x.o:'Svincolato','k-mut')).join('')||'<p>Nessuno.</p>'}</div>
  ${injMe.length?`<div class="card" style="margin-top:16px"><h2>Infermeria</h2>${injMe.map(x=>row(x.n,'Rientro: '+x.ret.toLowerCase(),x.lv,x.lv=='lieve'?'k-warn':'k-bad')).join('')}</div>`:''}
  <button class="more" onclick="go('x','r')">Analisi completa della rosa <span>→</span></button>`}
-function vDet(){const D=[['r','Rosa'],['t','Statistiche'],['l','Lega']];if(!D.some(x=>x[0]==det))det='r';
- const body=det=='t'?vT():det=='l'?vL():vS();
+function vDet(){const D=[['r','Rosa'],['t','Statistiche'],typeof vPag=='function'?['g','Pagella']:['l','Lega']];if(!D.some(x=>x[0]==det))det='r';
+ const body=det=='t'?vT():det=='g'&&typeof vPag=='function'?vPag():det=='l'?vL():vS();
  return`<div class="seg" style="margin-bottom:12px">${D.map(([k,l])=>`<button class="${det==k?'on':''}" onclick="go('x','${k}')">${l}</button>`).join('')}</div>${body}`}
 /* ---------- giocare per vincere, classifica prevista, allarme svincolati ---------- */
 P.forEach(p=>{const v=p.lg?p.lg[8]:[];if(v.length>=3){const c=v.map(x=>Math.min(x,14)),m=c.reduce((s,x)=>s+x,0)/c.length,s2=c.reduce((s,x)=>s+(x-m)**2,0)/(c.length-1);p.sd=Math.sqrt((4*SD[p.r]**2+(c.length-1)*s2)/(4+c.length-1))}});
@@ -901,7 +902,7 @@ ICO.c='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="
 ICO.x='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>';
 const MKL=typeof vDS=='function'?'DS':'Mercato',TABS=Date.now()<DEADLINE?[['g','Formazione'],['p','Partita'],['m',MKL],['c','Classifica'],['x','Altro']]:[['g','Partita'],['m',MKL],['c','Classifica'],['x','Altro']],VIEW={g:vOggi,p:vMatch,m:typeof vDS=='function'?vDS:vMerc,c:vClass,x:vDet2};if(tab=='p'&&Date.now()>=DEADLINE)tab='g';if(!VIEW[tab]){det={s:'r',t:'t',l:'l'}[tab]||det;tab='x'}
 function head(){if(!sim)runSim();$('#gday').textContent=`Giornata ${NXT?NXT.g:''} · ${NXT?NXT.sa+'ª Serie A':''}${typeof updAge=='function'?' · '+updAge():''}`}
-function draw(){head();$('#tabs').innerHTML=TABS.map(([k,l])=>`<button class="${k==tab?'on':''}" ${k==tab?'aria-current="page"':''} onclick="tab='${k}';LS.set('tab',tab);draw();scrollTo(0,0)">${ICO[k]||''}<span>${l}</span></button>`).join('');$('#view').innerHTML=(VIEW[tab]||vOggi)();const ca=$('#coachA');if(ca)ca.textContent=COACHA}
+function draw(){head();if(typeof pgSave=='function')pgSave();$('#tabs').innerHTML=TABS.map(([k,l])=>`<button class="${k==tab?'on':''}" ${k==tab?'aria-current="page"':''} onclick="tab='${k}';LS.set('tab',tab);draw();scrollTo(0,0)">${ICO[k]||''}<span>${l}</span></button>`).join('');$('#view').innerHTML=(VIEW[tab]||vOggi)();const ca=$('#coachA');if(ca)ca.textContent=COACHA}
 async function reqUpd(b){if(b){b.disabled=true;b.textContent='Aggiorno…'}const msg=document.getElementById('updmsg');
  let r=null;try{r=await aggiornaTutto(t=>{if(msg)msg.textContent=t})}catch(e){if(msg)msg.textContent='Non riesco ad aggiornare: '+(e&&e.message||e)+'. Controlla la connessione e riprova.';if(b){b.disabled=false;b.textContent='↻ Riprova'}return}
  LS.set('upd_req',{k:'dati',ts:Date.now(),v:VUPD,d:DUPD,warn:r&&r.warn||[]});setTimeout(()=>location.reload(),200)}

@@ -14,8 +14,11 @@ let DSR = null;                  /* risultato in cache: si ricalcola quando camb
 /* disponibilità per il resto della stagione: conta soprattutto se gioca ADESSO (% titolarità / stato),
    un po' quanto ha giocato finora (chi ha saltato partite a inizio stagione ma ora è titolare non va punito) */
 const dsGP = () => Math.max(1, ...LG.map(r => r[3] || 0)) * .8;
-const dsAvail = (now, pres) => .85 * Math.min(1, now / .9) + .15 * Math.min(1, (pres || 0) / dsGP()); /* titolare al 90% o al 100% = titolare */
-const dsNow = q => q.st == 'squalificato' ? .85 : q.pv; /* la squalifica è di una giornata */
+const dsAvail = (now, pres) => .85 * now + .15 * Math.min(1, (pres || 0) / dsGP());
+/* stessa misura per TUTTE le squadre: lo stato del giocatore (le % di fantacalcio.it ci sono solo per te e l'avversario della giornata) */
+const DS_ST = { titolare: 1, ballottaggio: .6, dubbio: .6, riserva: .3, squalificato: .85, infortunato: .5 };
+const dsNowN = (n, st, pres) => DS_ST[st] != null ? DS_ST[st] : .8 * Math.min(1, (pres || 0) / dsGP());
+const dsNow = q => dsNowN(q.n, q.st, q.pres);
 /* equilibrio di uno scambio: quanto vale ciò che dai rispetto a ciò che chiedi (1 = alla pari). Un altro allenatore guarda anche questo, non solo i suoi punti. */
 const dsFM = xs => xs.reduce((s, x) => s + (x.p && x.p.lg ? FMR(x.p.lg) : 6), 0) / xs.length;
 /* mai cedere chi ha una fantamedia chiaramente più alta di chi arriva */
@@ -53,14 +56,17 @@ function dsBuild() {
   /* --- 2. svincolati utili --- */
   const free = LG.map((p, i) => ({ i, p })).filter(x => !USED.has(x.i) && x.p[3] >= 3 && !LONG.includes(x.p[0]) && !outNews(x.p) && (INJN[x.p[0]] != 'infortunato' && INJN[x.p[0]] != 'squalificato'))
     .map(x => { const p = x.p, Tq = tech(p[2], p, x.i, p[1], null), l = (p[8] || []).slice(-3), fo = l.length >= 2 ? l.reduce((s, v) => s + Math.min(v, 12), 0) / l.length : null;
-      return { n: p[0], t: p[1], r: p[2], v: Tq.neu * dsAvail(PCT[p[0]] != null ? PCT[p[0]] / 100 : .8 * Math.min(1, p[3] / dsGP()), p[3]), lg: p, fo, fm: FMR(p), pres: p[3], pct: PCT[p[0]] } });
+      return { n: p[0], t: p[1], r: p[2], v: Tq.neu * dsAvail(dsNowN(p[0], INJN[p[0]], p[3]), p[3]), lg: p, fo, fm: FMR(p), pres: p[3], pct: PCT[p[0]] } });
   const fa = [];
   free.forEach(x => {
     let best = null;
     mine.filter(y => y.r == x.r && !MUST.includes(y.n)).forEach(y => {
       const g = dsTeamVal(mine.filter(z => z !== y).concat([x])) - V0; if (!best || g > best.g) best = { g, out: y } });
     if (best && best.g >= .12) fa.push({ x, out: best.out, g: best.g, kind: x.fo != null && x.fo - x.fm >= .5 && x.fo >= 7 ? 'in forma' : x.pres >= 8 && x.fm >= 6.4 ? 'solido' : 'utile' }) });
-  fa.sort((a, b) => b.g - a.g);
+  /* prima i reparti deboli: chi copre un buco vale di più di un'altra alternativa dove sei già forte */
+  const rkMy = {}; ['P', 'D', 'C', 'A'].forEach(r => rkMy[r] = rank(MY, r));
+  fa.forEach(m => { const k = rkMy[m.x.r]; m.sc = m.g * (k >= 6 ? 1.3 : k <= 2 ? .75 : 1); m.weak = k >= 6 });
+  fa.sort((a, b) => b.sc - a.sc);
   const faTop = []; const usedOut = new Set();
   for (const m of fa) { if (faTop.length >= 5) break; if (usedOut.has(m.out.n) && faTop.length >= 3) continue; faTop.push(m); usedOut.add(m.out.n) }
 
@@ -88,7 +94,7 @@ function dsBuild() {
   trades.forEach(x => { x.fair = dsFair(x.give, x.get); x.acc = x.gt >= .2 && x.fair >= 1 ? 3 : x.gt >= 0 && x.fair >= .97 ? 2 : 1; x.riv = rival(x.t) && x.gt > .2; x.sc = x.gm + .5 * Math.min(x.gt, .5) - (x.riv ? .3 : 0) - (x.acc == 1 ? .3 : 0) });
   trades.sort((a, b) => b.sc - a.sc);
   const trTop = [], seenT = {}, seenP = new Set();
-  for (const x of trades) { if (trTop.length >= 4) break; if (x.get.some(g => seenP.has(g.n)) || (seenT[x.t] || 0) >= 2) continue; x.get.forEach(g => seenP.add(g.n)); seenT[x.t] = (seenT[x.t] || 0) + 1; trTop.push(x) }
+  for (const x of trades) { if (trTop.length >= 4) break; if (x.acc < 2) continue; if (x.get.some(g => seenP.has(g.n)) || (seenT[x.t] || 0) >= 2) continue; x.get.forEach(g => seenP.add(g.n)); seenT[x.t] = (seenT[x.t] || 0) + 1; trTop.push(x) }
 
   /* --- 4. chi vendere / usare come merce di scambio --- */
   /* mai i titolari veri: chi è nella tua formazione e gioca sicuro, o è titolare in Serie A e rende */
@@ -131,17 +137,17 @@ async function dsShare(i) {
 function vDS() {
   const R = DSR && DSR.k == dsKey() ? DSR : Object.assign(dsBuild(), { k: dsKey() }), pl = dsPlan(R), ro = LS.get('ro_up', null);
   const bar = r => `<span class="dsrk"><u style="width:${Math.round((11 - r.rk) / 10 * 100)}%"></u></span>`;
-  const head = ttl('PUNTI ATTESI A GIORNATA: ' + f(R.V0, 1), 'Direttore sportivo');
+  const head = ttl('LA ROSA PER IL RESTO DELLA STAGIONE', 'Direttore sportivo');
   const plan = pl ? `<div class="lbl">IL PIANO DEL DS</div><div class="dk"><div class="dsplan">${[
       pl.fa ? `Prendi ${dsN(pl.fa.x)} dagli svincolati al posto di ${dsN(pl.fa.out)}` : '',
       pl.tr ? `${pl.fa ? 'e proponi' : 'Proponi'} a <b>${xesc(pl.tr.t)}</b>: ${pl.tr.give.map(dsN).join(' + ')} per ${pl.tr.get.map(dsN).join(' + ')}` : ''].filter(Boolean).join(' ')}.</div>
       <div class="dsnum"><div><small>Punti a giornata</small><b>+${f(pl.gm, 1)}</b></div><div><small>Podio</small><b>${dsPc(pl.base.top3)} → <span style="color:var(--acc2,#4C8DFF)">${dsPc(pl.s.top3)}</span></b></div></div></div>` : '';
   const diag = `<div class="lbl">LA TUA ROSA, REPARTO PER REPARTO</div><div class="card2 lst">${R.diag.map(d => `<div class="dsd"><div class="dsh"><b>${DS_RP[d.r]}</b><span class="pill ${d.lv == 'forte' ? 'k-ok' : d.lv == 'debole' ? 'k-bad' : 'k-mut'}">${d.rk}ª su ${TEAMS.length}</span></div>${bar(d)}${d.notes.length ? `<small>${xesc(d.notes.join(' · '))}</small>` : ''}</div>`).join('')}</div>`;
-  const faH = `<div class="lbl">SVINCOLATI CHE TI SERVONO</div>${R.faTop.length ? `<div class="card2 lst">${R.faTop.map(m => `<div class="dsm"><span class="rl">${m.x.r}</span><div class="dmain"><b>${xesc(m.x.n)}</b> <span class="mut">${xesc(m.x.t)}</span><small>Al posto di ${xesc(sn(m.out.n))} · ${m.kind == 'in forma' ? 'in forma: ultimi voti ' + f(m.x.fo, 1) : m.kind == 'solido' ? 'solido: fantamedia ' + f(m.x.fm, 2) + ' in ' + m.x.pres + ' partite' : 'fantamedia ' + f(m.x.fm, 2)}${m.x.pct != null ? ' · titolare al ' + m.x.pct + '%' : ''}</small></div><span class="dg">+${f(m.g, 1)}</span></div>`).join('')}</div><div class="hint">+ = punti attesi a giornata in più per la tua squadra.</div>` : '<div class="card2"><p class="mut" style="margin:0 8px">Nessuno svincolato migliora davvero la tua rosa adesso.</p></div>'}`;
+  const faH = `<div class="lbl">SVINCOLATI CHE TI SERVONO</div>${R.faTop.length ? `<div class="card2 lst">${R.faTop.map(m => `<div class="dsm"><span class="rl">${m.x.r}</span><div class="dmain"><b>${xesc(m.x.n)}</b> <span class="mut">${xesc(m.x.t)}</span><small>${m.weak ? '<b style="color:var(--acc)">Rinforza un tuo reparto debole</b> · ' : ''}Al posto di ${xesc(sn(m.out.n))} · ${m.kind == 'in forma' ? 'in forma: ultimi voti ' + f(m.x.fo, 1) : m.kind == 'solido' ? 'solido: fantamedia ' + f(m.x.fm, 2) + ' in ' + m.x.pres + ' partite' : 'fantamedia ' + f(m.x.fm, 2)}${m.x.pct != null ? ' · titolare al ' + m.x.pct + '%' : ''}</small></div><span class="dg">+${f(m.g, 1)}</span></div>`).join('')}</div><div class="hint">+ = punti attesi a giornata in più per la tua squadra.</div>` : '<div class="card2"><p class="mut" style="margin:0 8px">Nessuno svincolato migliora davvero la tua rosa adesso.</p></div>'}`;
   const trH = `<div class="lbl">SCAMBI DA PROPORRE</div>${R.trTop.length ? R.trTop.map((x, i) => `<div class="card2 dst"><div class="dsh"><b>${xesc(x.t)}</b><span class="pill ${x.acc == 3 ? 'k-ok' : x.acc == 2 ? 'k-mut' : 'k-warn'}">${x.acc == 3 ? 'conviene anche a lui' : x.acc == 2 ? 'alla pari per lui' : 'difficile che accetti'}</span></div>
       <div class="dsx"><div><small>DAI</small>${x.give.map(g => `<div>${dsN(g)} <span class="mut">${g.r}</span></div>`).join('')}</div><span class="ar">→</span><div><small>RICEVI</small>${x.get.map(g => `<div>${dsN(g)} <span class="mut">${g.r}</span></div>`).join('')}</div></div>
-      <div class="mut dsmeta">Tu ${sg(x.gm)} punti a giornata · lui ${sg(x.gt)}${x.riv ? ' · <b style="color:#E5484D">attenzione: è una tua rivale in classifica</b>' : ''}</div>
-      <button class="btn wide" style="margin-top:10px" onclick="dsShare(${i})">Proponi su WhatsApp</button></div>`).join('') : '<div class="card2"><p class="mut" style="margin:0 8px">Non trovo scambi che convengano a te senza svantaggiare troppo l’altro.</p></div>'}`;
+      <div class="mut dsmeta">Tu ${sg(x.gm)} punti a giornata · lui ${Math.abs(x.gt) < .05 ? 'pari' : sg(x.gt)}${x.riv ? ' · <b style="color:#E5484D">attenzione: è una tua rivale in classifica</b>' : ''}</div>
+      <button class="btn wide" style="margin-top:10px" onclick="dsShare(${i})">Proponi su WhatsApp</button></div>`).join('') : '<div class="card2"><p class="mut" style="margin:0 8px">Questa settimana non trovo scambi che convengano a te e che l’altro avrebbe motivo di accettare.</p></div>'}`;
   const seH = R.sell.length ? `<div class="lbl">DA USARE COME MERCE DI SCAMBIO</div><div class="card2 lst">${R.sell.map(s => `<div class="dsm"><span class="rl">${s.x.r}</span><div class="dmain"><b>${xesc(s.x.n)}</b><small>${xesc(s.why.join(' · '))}</small></div></div>`).join('')}</div>` : '';
   const foot = `<div class="hint" style="margin-top:16px">Sono stime sulle rose ${ro ? 'caricate il ' + new Date(ro.ts).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) : 'del file iniziale'}. Dopo un acquisto o uno scambio vero carica l’Excel delle rose da ↻ Aggiorna, altrimenti il DS ragiona su rose vecchie. Svincolati e scambi si fanno quando la tua lega apre il mercato.</div>
     <button class="lk ctr" onclick="go('x','r')">Tutte le analisi della rosa</button>`;
