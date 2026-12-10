@@ -11,7 +11,17 @@ const DS_RP = { P: 'Porta', D: 'Difesa', C: 'Centrocampo', A: 'Attacco' };
 let DSR = null;                  /* risultato in cache: si ricalcola quando cambiano i dati */
 
 /* valore stagionale di un giocatore in rosa */
-const dsV = q => q.base * Math.min(1, (q.pres || 0) / 11) * (LONG.includes(q.n) ? 0 : 1);
+/* disponibilità per il resto della stagione: conta soprattutto se gioca ADESSO (% titolarità / stato),
+   un po' quanto ha giocato finora (chi ha saltato partite a inizio stagione ma ora è titolare non va punito) */
+const dsGP = () => Math.max(1, ...LG.map(r => r[3] || 0)) * .8;
+const dsAvail = (now, pres) => .85 * Math.min(1, now / .9) + .15 * Math.min(1, (pres || 0) / dsGP()); /* titolare al 90% o al 100% = titolare */
+const dsNow = q => q.st == 'squalificato' ? .85 : q.pv; /* la squalifica è di una giornata */
+/* equilibrio di uno scambio: quanto vale ciò che dai rispetto a ciò che chiedi (1 = alla pari). Un altro allenatore guarda anche questo, non solo i suoi punti. */
+const dsFM = xs => xs.reduce((s, x) => s + (x.p && x.p.lg ? FMR(x.p.lg) : 6), 0) / xs.length;
+/* mai cedere chi ha una fantamedia chiaramente più alta di chi arriva */
+const dsFMok = (gv, rc) => dsFM(rc) >= dsFM(gv) - .15;
+const dsFair = (gv, rc) => gv.reduce((s, x) => s + x.v, 0) / Math.max(.01, rc.reduce((s, x) => s + x.v, 0));
+const dsV = q => LONG.includes(q.n) ? 0 : q.base * dsAvail(dsNow(q), q.pres);
 /* valore di una rosa: miglior modulo possibile + un po' di peso alle riserve */
 function dsTeamVal(list) {
   const by = { P: [], D: [], C: [], A: [] }; list.forEach(x => by[x.r] && by[x.r].push(Math.max(0, x.v)));
@@ -34,7 +44,7 @@ function dsBuild() {
     const rk = rank(MY, r), L = mine.filter(x => x.r == r).sort((a, b) => b.v - a.v), avgStart = TEAMS.reduce((s, t) => s + str[t][r], 0) / TEAMS.length;
     const good = L.filter(x => x.v >= avgStart * .92), notes = [];
     const need = r == 'P' ? 1 : r == 'D' ? 4 : r == 'C' ? 4 : 2;
-    if (good.length < need) notes.push(good.length ? `solo ${good.length} da titolare` : 'nessuno da titolare');
+    if (good.length < need) notes.push(good.length ? `solo ${good.length} sopra la media della lega` : 'nessuno sopra la media della lega');
     else if (good.length >= need + 2) notes.push(`${good.length - need} buoni in più: merce di scambio`);
     const inj = L.filter(x => LONG.includes(x.n)); if (inj.length) notes.push('fuori a lungo: ' + inj.map(x => sn(x.n)).join(', '));
     return { r, rk, lv: rk <= 3 ? 'forte' : rk <= 7 ? 'nella media' : 'debole', notes, avg: avgStart } });
@@ -43,7 +53,7 @@ function dsBuild() {
   /* --- 2. svincolati utili --- */
   const free = LG.map((p, i) => ({ i, p })).filter(x => !USED.has(x.i) && x.p[3] >= 3 && !LONG.includes(x.p[0]) && !outNews(x.p) && (INJN[x.p[0]] != 'infortunato' && INJN[x.p[0]] != 'squalificato'))
     .map(x => { const p = x.p, Tq = tech(p[2], p, x.i, p[1], null), l = (p[8] || []).slice(-3), fo = l.length >= 2 ? l.reduce((s, v) => s + Math.min(v, 12), 0) / l.length : null;
-      return { n: p[0], t: p[1], r: p[2], v: Tq.neu * Math.min(1, p[3] / 11), lg: p, fo, fm: FMR(p), pres: p[3], pct: PCT[p[0]] } });
+      return { n: p[0], t: p[1], r: p[2], v: Tq.neu * dsAvail(PCT[p[0]] != null ? PCT[p[0]] / 100 : .8 * Math.min(1, p[3] / dsGP()), p[3]), lg: p, fo, fm: FMR(p), pres: p[3], pct: PCT[p[0]] } });
   const fa = [];
   free.forEach(x => {
     let best = null;
@@ -66,7 +76,7 @@ function dsBuild() {
       return { gm: dsTeamVal(me2) - V0, gt: dsTeamVal(hi2) - H0 } };
     for (const b of get) for (const a of give1) {
       if (a.r != b.r) continue;
-      const e = evalT([a], [b]); if (e.gm >= .15 && e.gt >= -.05) trades.push({ t, give: [a], get: [b], ...e }) }
+      const e = evalT([a], [b]); if (e.gm >= .15 && e.gt >= -.05 && dsFair([a], [b]) >= .9 && dsFMok([a], [b])) trades.push({ t, give: [a], get: [b], ...e }) }
     /* 2 per 2: due dei miei che servono meno, per due suoi */
     const spare = give1.filter(x => dsTeamVal(mine.filter(z => z !== x)) - V0 > -.35).sort((a, b) => b.v - a.v).slice(0, 8);
     const hisTop = get.slice().sort((a, b) => b.v - a.v).slice(0, 12), key2 = (x, y) => [x.r, y.r].sort().join('');
@@ -74,20 +84,24 @@ function dsBuild() {
       const k = key2(spare[i], spare[j]);
       for (let u = 0; u < hisTop.length; u++) for (let w = u + 1; w < hisTop.length; w++) {
         if (key2(hisTop[u], hisTop[w]) != k) continue;
-        const e = evalT([spare[i], spare[j]], [hisTop[u], hisTop[w]]); if (e.gm >= .25 && e.gt >= 0) trades.push({ t, give: [spare[i], spare[j]], get: [hisTop[u], hisTop[w]], ...e }) } } });
-  trades.forEach(x => { x.acc = x.gt >= .2 ? 3 : x.gt >= .05 ? 2 : 1; x.riv = rival(x.t) && x.gt > .2; x.sc = x.gm + .5 * Math.min(x.gt, .5) - (x.riv ? .3 : 0) - (x.acc == 1 ? .3 : 0) });
+        const e = evalT([spare[i], spare[j]], [hisTop[u], hisTop[w]]); if (e.gm >= .25 && e.gt >= 0 && dsFair([spare[i], spare[j]], [hisTop[u], hisTop[w]]) >= .9 && dsFMok([spare[i], spare[j]], [hisTop[u], hisTop[w]])) trades.push({ t, give: [spare[i], spare[j]], get: [hisTop[u], hisTop[w]], ...e }) } } });
+  trades.forEach(x => { x.fair = dsFair(x.give, x.get); x.acc = x.gt >= .2 && x.fair >= 1 ? 3 : x.gt >= 0 && x.fair >= .97 ? 2 : 1; x.riv = rival(x.t) && x.gt > .2; x.sc = x.gm + .5 * Math.min(x.gt, .5) - (x.riv ? .3 : 0) - (x.acc == 1 ? .3 : 0) });
   trades.sort((a, b) => b.sc - a.sc);
   const trTop = [], seenT = {}, seenP = new Set();
   for (const x of trades) { if (trTop.length >= 4) break; if (x.get.some(g => seenP.has(g.n)) || (seenT[x.t] || 0) >= 2) continue; x.get.forEach(g => seenP.add(g.n)); seenT[x.t] = (seenT[x.t] || 0) + 1; trTop.push(x) }
 
   /* --- 4. chi vendere / usare come merce di scambio --- */
-  const sell = mine.filter(x => !MUST.includes(x.n) && x.p.lg).map(x => {
-    const marg = V0 - dsTeamVal(mine.filter(z => z !== x)), l = (x.p.lg[8] || []).slice(-3), fo = l.length >= 2 ? l.reduce((s, v) => s + v, 0) / l.length : null, fm = FMR(x.p.lg);
-    const xg = XGD[x.p.li], over = xg && x.p.lg[4] - xg[1] >= 1.5;
+  /* mai i titolari veri: chi è nella tua formazione e gioca sicuro, o è titolare in Serie A e rende */
+  const xiN = new Set((typeof ME != 'undefined' && ME.xi || []).map(p => p.n));
+  const sell = mine.filter(x => !MUST.includes(x.n) && x.p.lg && !LONG.includes(x.n)).map(x => {
+    const marg = V0 - dsTeamVal(mine.filter(z => z !== x)), l = (x.p.lg[8] || []).slice(-3), fo = l.length >= 2 ? l.reduce((s, v) => s + v, 0) / l.length : null, fm = FMR(x.p.lg), now = dsNow(x.p);
+    const starter = now >= .7 && (xiN.has(x.n) || fm >= 6.5);
+    const xg = XGD[x.p.li], over = xg && x.p.lg[4] - xg[1] >= 2.5;
     const why = [];
-    if (marg < .12 && (fm >= 6.4 || x.p.cost >= 10)) why.push('in panchina da te, ma ha mercato');
-    if (fo != null && fm != null && fo < fm - .7 && x.p.pres >= 6) why.push('in calo nelle ultime giornate');
-    if (over) why.push('segna più delle occasioni che crea: i gol caleranno');
+    if (starter) return null;
+    if (marg < .12 && now < .65 && (fm >= 6.3 || x.p.cost >= 10)) why.push('da te fa la riserva: vale di più come pedina di scambio');
+    if (fo != null && fm != null && fo < fm - 1 && now < .7 && x.p.pres >= 6) why.push('in calo e non più sicuro del posto');
+    if (over) why.push('segna molto più delle occasioni che crea: i gol caleranno');
     return why.length ? { x, why, marg } : null }).filter(Boolean).sort((a, b) => a.marg - b.marg).slice(0, 4);
 
   DSR = { diag, weakR, faTop, trTop, sell, V0, str, rank, T, val, ts: Date.now() };
