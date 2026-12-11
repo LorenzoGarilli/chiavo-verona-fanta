@@ -26,7 +26,7 @@ Ultimo aggiornamento: 11 dicembre 2026 (app v1.0.6).
 - **Taratura del modificatore**: confrontare con i modificatori veri presi nelle ultime giornate.
 - **Correlazione tra compagni di squadra** nella simulazione (oggi i voti sono indipendenti).
 - **Crediti nel DS**: oggi gli svincolati sono proposti senza sapere quanti crediti hai.
-- **Lettura screenshot: verificare la velocità sul telefono vero** (con la v1.0.10 si vede avanzamento e, se si blocca, il motivo).
+- **Lettura screenshot: verificare la velocità sul telefono vero** (v1.0.9 restava ferma: Android rinominava ita.traineddata.gz; dalla v1.0.10 il file è già scompattato).
 
 ## Fatte di recente
 

@@ -19,6 +19,9 @@ for (const w of [600, 700]) {
 cp(path.join(nm, 'tesseract.js/dist/tesseract.min.js'), path.join(www, 'vendor/ocr/tesseract.min.js'));
 cp(path.join(nm, 'tesseract.js/dist/worker.min.js'), path.join(www, 'vendor/ocr/worker.min.js'));
 for (const v of ['', 'simd-', 'relaxedsimd-']) cp(path.join(nm, `tesseract.js-core/tesseract-core-${v}lstm.wasm.js`), path.join(www, `vendor/ocr/tesseract-core-${v}lstm.wasm.js`));
-cp(path.join(nm, '@tesseract.js-data/ita/4.0.0_best_int/ita.traineddata.gz'), path.join(www, 'vendor/ocr/ita.traineddata.gz'));
+/* il file della lingua va salvato già scompattato: Android, costruendo l'APK, scompatta i .gz e toglie l'estensione,
+   e l'app non lo trovava più (lettura ferma su «Preparo la lettura») */
+fs.writeFileSync(path.join(www, 'vendor/ocr/ita.traineddata'), require('zlib').gunzipSync(fs.readFileSync(path.join(nm, '@tesseract.js-data/ita/4.0.0_best_int/ita.traineddata.gz'))));
+try { fs.unlinkSync(path.join(www, 'vendor/ocr/ita.traineddata.gz')) } catch (e) {}
 fs.writeFileSync(path.join(www, 'fonts/fonts.css'), faces.join('\n') + '\n');
 console.log('vendor ok');

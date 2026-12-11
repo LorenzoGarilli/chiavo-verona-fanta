@@ -84,7 +84,7 @@ function ocrTimeout(pr, ms, what) { let h; return Promise.race([pr, new Promise(
 let OCRWP = null;
 function ocrWorker() {
   if (OCRW) return Promise.resolve(OCRW);
-  if (!OCRWP) OCRWP = ocrLoadLib().then(() => Tesseract.createWorker('ita', 1, { workerPath: OCR_DIR + 'worker.min.js', corePath: OCR_DIR, langPath: OCR_DIR, gzip: true, workerBlobURL: false, cacheMethod: 'none', logger: ocrLog, errorHandler: e => console.warn('ocr', e) }))
+  if (!OCRWP) OCRWP = ocrLoadLib().then(() => Tesseract.createWorker('ita', 1, { workerPath: OCR_DIR + 'worker.min.js', corePath: OCR_DIR, langPath: OCR_DIR, gzip: false, workerBlobURL: false, cacheMethod: 'none', logger: ocrLog, errorHandler: e => console.warn('ocr', e) }))
     .then(w => (OCRW = w)).catch(e => { OCRWP = null; throw e });
   return OCRWP }
 /* parte appena tocchi il pulsante: il motore si prepara mentre scegli lo screenshot */
