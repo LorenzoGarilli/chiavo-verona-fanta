@@ -15,7 +15,7 @@ Ultimo aggiornamento: 11 dicembre 2026 (app v1.0.6).
 
 ## Da fare (nessun blocco, solo tempo)
 
-- **Calendario con difficoltà** delle prossime 3-4 partite (anche nel DS: oggi non guarda il calendario).
+- **Calendario Serie A oltre la giornata successiva**: nel calendario di lega gli incroci di Serie A ci sono solo per questa giornata e la prossima (servirebbe il calendario completo da fantacalcio.it, bloccato dall'ambiente cloud). Usarlo anche nel DS.
 - **Notifiche live** con il parziale durante la giornata.
 - **xG aggiornati in automatico** nell'app (oggi restano quelli del file iniziale).
 - **Taratura del modificatore**: confrontare con i modificatori veri presi nelle ultime giornate.
@@ -24,6 +24,8 @@ Ultimo aggiornamento: 11 dicembre 2026 (app v1.0.6).
 - **Verificare "Aggiorna" sul telefono vero** (finora provato solo nel browser).
 
 ## Fatte di recente
+
+- Calendario con difficoltà (11/12): scheda Lega con le prossime 4 partite, colori e spiegazioni.
 
 - v1.0.6 (11/12): DS rivisto — riserve e cambi automatici, infortuni contati solo per le giornate che salteranno, scambi 2×2 anche con ruoli misti, tetto 92% alla disponibilità.
 - Porta inviolata +1 confermata: era già nel modello.

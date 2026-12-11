@@ -8,6 +8,7 @@
 <script src="extra.js"></script>
 <script src="ds.js"></script>
 <script src="pagella.js"></script>
+<script src="calendario.js"></script>
 <style>
 /* VOICE: un'app sportiva calma, per decidere in un minuto
    IDEA: la distinta che l'allenatore porta in panchina: campo, avversario, pronostico
@@ -748,8 +749,10 @@ function setOvr(i,v){const p=P[i],o=LS.get('ovr',{});o[p.n]=v||'';LS.set('ovr',o
 const stOf0=(n,lg)=>{const s=OVR[n];OVR[n]=undefined;const r=stOf(n,lg);OVR[n]=s;return r};
 function ovrRow(p){const cur=OVR[p.n]||'',B=[['titolare','Gioca'],['ballottaggio','Ballottaggio'],['dubbio','In dubbio'],['infortunato','Fuori']];
  return`<button class="mustb ${MUST.includes(p.n)?'on':''}" onclick="togMust(${p.i})" aria-pressed="${MUST.includes(p.n)}"><b>${MUST.includes(p.n)?'★ Sempre titolare':'☆ Sempre titolare'}</b><small>${MUST.includes(p.n)?'Gioca sempre, tranne se infortunato o squalificato':'Tocca per non toglierlo mai dalla formazione'}</small></button><div class="ovr"><span class="mut">Disponibilità${cur?' (impostata da te)':''}</span><div class="seg">${B.map(([k,l])=>`<button class="${cur==k?'on':''}" onclick="setOvr(${p.i},'${k}')">${l}</button>`).join('')}${cur?`<button onclick="setOvr(${p.i},'')">Automatica</button>`:''}</div></div>`}
+/* forza di ogni squadra per le partite che restano: [punti attesi, deviazione] (metà storico in lega ristretto, metà rosa) */
+function lgPar(adj,am){const T=TEAMS,LM=T.reduce((s,t)=>s+MS(H[t])[0],0)/T.length,RS=T.map(rosterStr),RM=RS.reduce((a,b)=>a+b,0)/T.length||1;return T.map((t,i)=>{const[m,s]=MS(H[t]);return[.5*(LM+.5*(m-LM))+.5*(RS[i]*LM/RM)+(t==MY?adj||0:0)+(am&&am[t]||0),Math.max(5,Math.min(s,10))]})}
 function season(adj,n,am){n=n||2000;const r=rng(21),S=standings(),T=TEAMS,ix={};T.forEach((t,i)=>ix[t]=i);
- const base=T.map(t=>{const s=S.find(x=>x.t==t);return[s.pt,s.fp]}),LM=T.reduce((s,t)=>s+MS(H[t])[0],0)/T.length,RS=T.map(rosterStr),RM=RS.reduce((a,b)=>a+b,0)/T.length||1,par=T.map((t,i)=>{const[m,s]=MS(H[t]);return[.5*(LM+.5*(m-LM))+.5*(RS[i]*LM/RM)+(t==MY?adj:0)+(am&&am[t]||0),Math.max(5,Math.min(s,10))]});
+ const base=T.map(t=>{const s=S.find(x=>x.t==t);return[s.pt,s.fp]}),par=lgPar(adj,am);
  const rem=CAL.filter(m=>!m.ok).map(m=>[ix[m.h],ix[m.a]]),g=t=>Math.max(0,Math.floor((t-RULES.first)/RULES.step)+1),pos=T.map(()=>new Float64Array(T.length));
  /* incertezza sulla forza vera di ogni squadra (infortuni, mercato, cali di forma): senza questa la stagione sembrava già decisa */
  const SU=2.5,rl=rem.length?Math.min(1,rem.length/(5*T.length/2)):0;
@@ -900,7 +903,7 @@ function vDet2(){return ttl('ANALISI E DATI','Altro')+vDetOld()}
 ICO.g='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg>';
 ICO.c='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 20V12M12 20V5M18 20v-6"/></svg>';
 ICO.x='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>';
-const MKL=typeof vDS=='function'?'DS':'Mercato',TABS=Date.now()<DEADLINE?[['g','Formazione'],['p','Partita'],['m',MKL],['c','Classifica'],['x','Altro']]:[['g','Partita'],['m',MKL],['c','Classifica'],['x','Altro']],VIEW={g:vOggi,p:vMatch,m:typeof vDS=='function'?vDS:vMerc,c:vClass,x:vDet2};if(tab=='p'&&Date.now()>=DEADLINE)tab='g';if(!VIEW[tab]){det={s:'r',t:'t',l:'l'}[tab]||det;tab='x'}
+const MKL=typeof vDS=='function'?'DS':'Mercato',TABS=Date.now()<DEADLINE?[['g','Formazione'],['p','Partita'],['m',MKL],['c',typeof vCal=='function'?'Lega':'Classifica'],['x','Altro']]:[['g','Partita'],['m',MKL],['c',typeof vCal=='function'?'Lega':'Classifica'],['x','Altro']],VIEW={g:vOggi,p:vMatch,m:typeof vDS=='function'?vDS:vMerc,c:typeof vCal=='function'?vCal:vClass,x:vDet2};if(tab=='p'&&Date.now()>=DEADLINE)tab='g';if(!VIEW[tab]){det={s:'r',t:'t',l:'l'}[tab]||det;tab='x'}
 function head(){if(!sim)runSim();$('#gday').textContent=`Giornata ${NXT?NXT.g:''} · ${NXT?NXT.sa+'ª Serie A':''}${typeof updAge=='function'?' · '+updAge():''}`}
 function draw(){head();if(typeof pgSave=='function')pgSave();$('#tabs').innerHTML=TABS.map(([k,l])=>`<button class="${k==tab?'on':''}" ${k==tab?'aria-current="page"':''} onclick="tab='${k}';LS.set('tab',tab);draw();scrollTo(0,0)">${ICO[k]||''}<span>${l}</span></button>`).join('');$('#view').innerHTML=(VIEW[tab]||vOggi)();const ca=$('#coachA');if(ca)ca.textContent=COACHA}
 async function reqUpd(b){if(b){b.disabled=true;b.textContent='Aggiorno…'}const msg=document.getElementById('updmsg');

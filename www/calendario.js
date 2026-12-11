@@ -1,0 +1,120 @@
+/* calendario.js — le prossime partite di lega con la difficoltà.
+   Difficoltà = probabilità di vittoria/sconfitta stimate con la stessa forza squadre della classifica prevista (lgPar),
+   più gli incroci di Serie A quando si conoscono (giornata in corso e la successiva).
+   Per la giornata in corso, prima della chiusura, usa il pronostico della scheda Partita (sim).
+   Tutto è una stima: lo dice anche la scheda. */
+
+const CAL_N = 4;                                   /* quante partite mostrare */
+const CAL_LV = [                                   /* livelli: soglia su (P vittoria − P sconfitta) */
+  { min: .25, k: 'Facile', c: '#30A46C', s: 'Sulla carta sei favorito: è una partita da non sbagliare.' },
+  { min: .08, k: 'Abbordabile', c: '#7CB342', s: 'Parti leggermente avanti: con la formazione giusta si vince.' },
+  { min: -.08, k: 'Equilibrata', c: '#E0A100', s: 'Partita aperta: decidono i dettagli e la formazione.' },
+  { min: -.25, k: 'Difficile', c: '#F06C1F', s: 'Lui parte avanti: servono i tuoi migliori e un po’ di fortuna.' },
+  { min: -9, k: 'Molto difficile', c: '#E5484D', s: 'Sulla carta è dura: anche un pareggio sarebbe un buon risultato.' }];
+const calLv = d => CAL_LV.find(l => d >= l.min);
+let CALC = null;
+
+/* partite di Serie A note: giornata in corso (SF) e la successiva (NEXTSF, solo se è davvero un'altra giornata) */
+function calSA(g) {
+  const L = g == CURG ? SF : g == CURG + 1 && typeof NEXTSF != 'undefined' && NEXTSF && NEXTSF.length && (!SF.length || NEXTSF[0][0] != SF[0][0] || NEXTSF[0][1] != SF[0][1]) ? NEXTSF : null;
+  if (!L) return null; const m = {}; L.forEach(([h, a, ko]) => { m[h] = { opp: a, home: true, ko }; m[a] = { opp: h, home: false, ko } }); return m }
+
+/* 11 tipo di una squadra (miglior modulo per valore DS) */
+function calXI(t, R) {
+  const L = R.T[t].slice().sort((a, b) => b.v - a.v), by = r => L.filter(x => x.r == r);
+  let best = null; for (const k in FORM) { const [d, c, a] = FORM[k], xi = [...by('P').slice(0, 1), ...by('D').slice(0, d), ...by('C').slice(0, c), ...by('A').slice(0, a)], s = xi.reduce((u, x) => u + x.v, 0); if (!best || s > best.s) best = { s, xi } }
+  return best ? best.xi : [] }
+
+/* quanto pesano gli incroci di Serie A sui punti attesi dell'11 tipo (rispetto a una partita media) */
+function calFx(xi, fxm) {
+  let s = 0, good = [], bad = [];
+  xi.forEach(x => { const p = x.p, fx = fxm[p.t]; if (!p.lg || !fx) return; const d = (tech(p.r, p.lg, p.li, p.t, fx).xp - tech(p.r, p.lg, p.li, p.t, null).xp) * Math.min(1, x.a);
+    s += d; if (d >= .25) good.push(sn(p.n)); else if (d <= -.25) bad.push(sn(p.n)) });
+  return { s, good, bad } }
+
+function calBuild() {
+  const R = DSR && DSR.k == dsKey() ? DSR : Object.assign(dsBuild(), { k: dsKey() });
+  const par = lgPar(0), ix = {}; TEAMS.forEach((t, i) => ix[t] = i);
+  const S = standings(), pos = t => S.findIndex(s => s.t == t) + 1, ptOf = t => (S.find(s => s.t == t) || {}).pt || 0;
+  const all = TEAMS.flatMap(t => H[t] || []), LM = all.length ? all.reduce((a, b) => a + b, 0) / all.length : 70;
+  const valRk = t => 1 + TEAMS.filter(u => R.val[u] > R.val[t]).length;
+  const goals = x => Math.max(0, Math.floor((x - RULES.first) / RULES.step) + 1);
+  const live = Date.now() >= DEADLINE;
+  const next = CAL.filter(m => !m.ok && (m.h == MY || m.a == MY) && m.g >= CURG && !(m.g == CURG && live)).sort((a, b) => a.g - b.g).slice(0, CAL_N);
+  const myXI = calXI(MY, R);
+  return next.map(m => {
+    const op = m.h == MY ? m.a : m.h, opXI = calXI(op, R), fxm = calSA(m.g);
+    const fm = fxm ? calFx(myXI, fxm) : null, fo = fxm ? calFx(opXI, fxm) : null;
+    const me = par[ix[MY]][0] + (fm ? fm.s : 0), he = par[ix[op]][0] + (fo ? fo.s : 0);
+    let w = 0, d = 0, l = 0, src = 'stima';
+    if (m.g == CURG && !live && typeof runSim == 'function' && !sim) runSim();
+    if (m.g == CURG && !live && sim && sim.w != null) { w = sim.w; d = sim.d; l = sim.l; src = 'partita' }
+    else { const r = rng(700 + m.g), n = 3000, sm = par[ix[MY]][1], so = par[ix[op]][1];
+      for (let k = 0; k < n; k++) { const a = goals(me + gs(r) * sm), b = goals(he + gs(r) * so); if (a > b) w++; else if (a < b) l++; else d++ }
+      w /= n; d /= n; l /= n }
+    const lv = calLv(w - l), why = [];
+    /* perché: rosa, forma, reparti, assenze, Serie A, andata */
+    const rk = valRk(op), myRk = valRk(MY);
+    why.push({ w: Math.abs(rk - myRk), t: `Rosa ${rk}ª della lega${rk <= 3 ? ' (tra le più forti)' : rk >= 8 ? ' (tra le più deboli)' : ''}; la tua è ${myRk}ª.` });
+    const hs = H[op] || [], av = hs.length ? hs.reduce((a, b) => a + b, 0) / hs.length : LM;
+    if (hs.length >= 3 && Math.abs(av - LM) >= 2) why.push({ w: Math.abs(av - LM) / 1.5, t: `In lega fa ${f(av, 1)} punti di media a giornata (media della lega ${f(LM, 1)}): ${av > LM ? 'rende più di quanto dice la rosa' : 'finora ha reso poco'}.` });
+    const h3 = hs.slice(-3);
+    if (h3.length >= 2) { const a3 = h3.reduce((a, b) => a + b, 0) / h3.length, df = a3 - LM;
+      if (df >= 3) why.push({ w: df / 2, t: `In forma: ${f(a3, 1)} punti di media nelle ultime ${h3.length} (media della lega ${f(LM, 1)}).` });
+      else if (df <= -3) why.push({ w: -df / 2, t: `In calo: ${f(a3, 1)} punti di media nelle ultime ${h3.length} (media della lega ${f(LM, 1)}).` }) }
+    const rr = ['P', 'D', 'C', 'A'].map(r => ({ r, k: R.rank(op, r) })), top = rr.filter(x => x.k <= 2), low = rr.filter(x => x.k >= 9);
+    if (top.length) why.push({ w: 2.5, t: `${top.map(x => DS_RP[x.r]).join(' e ')} tra le migliori della lega: è il suo punto di forza.` });
+    if (low.length) why.push({ w: 2.2, t: `${low.map(x => DS_RP[x.r]).join(' e ')} tra le più deboli della lega: è il suo punto debole.` });
+    const ahead = m.g - CURG + 1, out = opXI.filter(x => LONG.includes(x.n) && dsMiss(x.n, x.p.st) >= ahead).map(x => sn(x.n));
+    if (out.length) why.push({ w: 2 + out.length, t: `Gli mancano ancora ${out.join(', ')} (infortunat${out.length > 1 ? 'i' : 'o'}).` });
+    if (fm && Math.abs(fm.s) >= .6) why.push({ w: 1.5 + Math.abs(fm.s), t: `Serie A: incroci ${fm.s > 0 ? 'favorevoli' : 'difficili'} per i tuoi titolari (${sg(fm.s)} punti${(fm.s > 0 ? fm.good : fm.bad).length ? ': ' + (fm.s > 0 ? fm.good : fm.bad).slice(0, 3).join(', ') : ''}).` });
+    if (fo && Math.abs(fo.s) >= .6) why.push({ w: 1.5 + Math.abs(fo.s), t: `Serie A: incroci ${fo.s > 0 ? 'favorevoli' : 'difficili'} per i suoi titolari (${sg(fo.s)} punti${(fo.s > 0 ? fo.good : fo.bad).length ? ': ' + (fo.s > 0 ? fo.good : fo.bad).slice(0, 3).join(', ') : ''}).` });
+    const prev = CAL.find(x => x.ok && x.g < m.g && ((x.h == MY && x.a == op) || (x.a == MY && x.h == op)));
+    if (prev) { const [x, y] = prev.res.split('-').map(Number), mine = prev.h == MY ? x : y, his = prev.h == MY ? y : x;
+      why.push({ w: 1.2, t: `All’andata (G${prev.g}): ${mine > his ? 'vinta' : mine < his ? 'persa' : 'pareggiata'} ${mine}-${his} (${f(prev.h == MY ? prev.hs : prev.as, 1)} a ${f(prev.h == MY ? prev.as : prev.hs, 1)}).` }) }
+    if (src == 'partita' && sim.ma != null) { const dm = sim.ma - sim.mo;
+      why.push({ w: 9, t: `Pronostico di questa giornata (formazioni, chi gioca, partite di Serie A): punti attesi tu ${f(sim.ma, 1)}, lui ${f(sim.mo, 1)}${Math.abs(dm) < 1 ? ' — quasi pari' : dm > 0 ? ' — sei avanti' : ' — è avanti lui'}.` }) }
+    why.sort((a, b) => b.w - a.w);
+    return { m, op, w, d, l, me, he, lv, why: why.slice(0, 4).map(x => x.t), pos: pos(op), pt: ptOf(op), src, sa: !!fxm } }) }
+
+function vCalendar() {
+  const key = [dsKey(), Date.now() >= DEADLINE, typeof sim != 'undefined' && sim ? sim.w : 0].join('|');
+  if (!CALC || CALC.k != key) CALC = { k: key, L: calBuild() };
+  const L = CALC.L, pc = v => Math.round(v * 100) + '%';
+  if (!L.length) return '';
+  const strip = `<div class="calstrip">${L.map(x => `<div style="--c:${x.lv.c}"><small>G${x.m.g}</small><b>${xesc(x.op)}</b><span>${x.lv.k}</span></div>`).join('')}</div>`;
+  const cards = L.map((x, i) => `<div class="calc" style="--c:${x.lv.c}"><div class="calh"><div><small>GIORNATA ${x.m.g}${x.m.g == CURG ? ' · QUESTA' : ''} · ${x.m.h == MY ? 'IN CASA' : 'FUORI'}</small><b>${xesc(x.op)}</b><span class="mut">${x.pos}° in classifica · ${x.pt} punti</span></div><span class="calp">${x.lv.k}</span></div>
+    <div class="calbar"><u style="width:${x.w * 100}%;background:#30A46C"></u><u style="width:${x.d * 100}%;background:#B9BFC9"></u><u style="width:${x.l * 100}%;background:#E5484D"></u></div>
+    <div class="calwdl"><span>Vinci <b>${pc(x.w)}</b></span><span>Pari <b>${pc(x.d)}</b></span><span>Perdi <b>${pc(x.l)}</b></span></div>
+    <div class="calsum">${x.lv.s}</div>
+    <ul class="calwhy">${x.why.map(t => `<li>${xesc(t)}</li>`).join('')}</ul>
+    <div class="mut calft">${x.src == 'partita' ? 'Numeri del pronostico della scheda Partita.' : `Punti attesi: tu ${f(x.me, 0)}, lui ${f(x.he, 0)}${x.sa ? '' : ' · incroci di Serie A non ancora noti'}.`}</div></div>`).join('');
+  return `<div class="lbl">PROSSIME PARTITE</div>${strip}${cards}<div class="hint">Stime: forza delle rose, punti fatti in lega e, quando si conoscono, le partite di Serie A dei titolari.</div>` }
+
+/* scheda Lega: probabilità di vincere, calendario con difficoltà, classifica (prende il posto di "Chi vince la lega") */
+function vCal() {
+  if (!SEAS) SEAS = season(0);
+  const me = SEAS.find(o => o.t == MY), S = standings(), cur = S.findIndex(s => s.t == MY) + 1, left = new Set(CAL.filter(m => !m.ok).map(m => m.g)).size, pc = v => Math.round(v * 100) + '%';
+  return ttl(`${cur}° POSTO · ${left} GIORNATE DA GIOCARE`, 'Lega') +
+    `<div class="hero"><div class="big3">${pc(me.win)}</div><div class="mut2">di vincere la lega</div><div class="tl2"><div><b>${pc(me.top3)}</b><small>podio</small></div><div><b>${pc(me.last)}</b><small>ultimo posto</small></div></div></div>` +
+    vCalendar() +
+    `<div class="lbl">CLASSIFICA DI OGGI</div><div class="card2 scroll"><table class="stb"><thead><tr><th></th><th>Squadra</th><th class="n">Pt</th><th class="n">G</th><th class="n">V-N-P</th><th class="n">Fanta</th></tr></thead><tbody>${S.map((s, i) => `<tr class="${s.t == MY ? 'me' : ''}"><td class="n">${i + 1}</td><td>${xesc(s.t)}</td><td class="n"><b>${s.pt}</b></td><td class="n">${s.v + s.n + s.p}</td><td class="n">${s.v}-${s.n}-${s.p}</td><td class="n">${Math.round(s.fp)}</td></tr>`).join('')}</tbody></table></div>
+    <button class="lk ctr" onclick="openRis()">Inserisci i risultati di una giornata</button>` }
+
+(function () {
+  const s = document.createElement('style');
+  s.textContent = `
+.calstrip{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 12px}
+.calstrip div{background:var(--surf);border-radius:16px;padding:10px 8px;border-top:5px solid var(--c);min-width:0}
+.calstrip small{display:block;color:var(--mut);font-size:11px}.calstrip b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.calstrip span{display:block;font-size:11px;font-weight:600;color:var(--c);margin-top:2px}
+.calc{background:var(--surf);border-radius:22px;padding:16px;margin-bottom:10px;border-left:6px solid var(--c)}
+.calh{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.calh small{display:block;color:var(--mut);font-size:11px;letter-spacing:.04em}
+.calh b{display:block;font-size:18px;margin:2px 0}.calh .mut{font-size:13px}
+.calp{flex:none;background:var(--c);color:#fff;font:600 12px/1 Inter,sans-serif;padding:6px 10px;border-radius:20px}
+.calbar{display:flex;height:8px;border-radius:4px;overflow:hidden;margin-top:12px;background:var(--line)}.calbar u{display:block;height:100%}
+.calwdl{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-top:6px}.calwdl b{color:var(--ink,inherit)}
+.calsum{font-weight:600;margin-top:10px;font-size:14.5px}
+.calwhy{margin:8px 0 0;padding-left:18px;font-size:13.5px;line-height:1.45}.calwhy li{margin:3px 0}
+.calft{font-size:12px;margin-top:8px}`;
+  document.head.appendChild(s) })();
