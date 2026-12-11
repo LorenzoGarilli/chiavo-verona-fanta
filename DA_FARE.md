@@ -13,10 +13,16 @@ Ultimo aggiornamento: 11 dicembre 2026 (app v1.0.6).
 | **Lettura screenshot nell'APK** (formazione avversaria, risultati delle altre squadre) | Da scegliere la strada | Decisione dell'utente: chiave API Anthropic nelle impostazioni del telefono (~1 cent a screenshot) oppure lettura del testo sul telefono (gratis, meno affidabile) |
 | **API-Football** (infortuni, statistiche) | Mai fornita la chiave; non verificato se c'è ancora un piano gratuito | Chiave gratuita dell'utente (da mettere nelle impostazioni, mai nel codice) e dominio `v3.football.api-sports.io` consentito |
 
+## Priorità dell'utente (11/12)
+
+- Niente doppioni dell'app Leghe Fantacalcio: **live, parziali e notifiche della partita ci sono già lì** e sono fatte bene → non farli.
+- Il valore dell'app è **l'analisi della squadra e il consiglio di formazione**: oggi l'utente lo giudica "fuffa". È la priorità numero uno: revisione profonda di modello e scheda Formazione.
+
 ## Da fare (nessun blocco, solo tempo)
 
+- **Revisione profonda del consiglio di formazione** (priorità 1): valori attesi giocatore per giocatore, probabilità di giocare, scelta del modulo, ballottaggi, modificatore, e spiegazioni concrete invece di frasi generiche.
+
 - **Calendario Serie A oltre la giornata successiva**: nel calendario di lega gli incroci di Serie A ci sono solo per questa giornata e la prossima (servirebbe il calendario completo da fantacalcio.it, bloccato dall'ambiente cloud). Usarlo anche nel DS.
-- **Notifiche live** con il parziale durante la giornata.
 - **xG aggiornati in automatico** nell'app (oggi restano quelli del file iniziale).
 - **Taratura del modificatore**: confrontare con i modificatori veri presi nelle ultime giornate.
 - **Correlazione tra compagni di squadra** nella simulazione (oggi i voti sono indipendenti).
