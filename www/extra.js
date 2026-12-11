@@ -121,12 +121,31 @@ async function importBackup(inp) {
 const vnum = s => String(s || '').replace(/^v/, '').split('.').map(n => parseInt(n) || 0);
 const vnewer = (a, b) => { const x = vnum(a), y = vnum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) != (y[i] || 0)) return (x[i] || 0) > (y[i] || 0) } return false };
 async function checkVersion(force) {
-  const last = xget('ver_chk', null); if (!force && last && Date.now() - last.ts < 12 * 3600e3) return last.rel;
+  const last = xget('ver_chk', null); if (!force && last && Date.now() - last.ts < 3 * 3600e3) return last.rel;
   try { const r = await fetch(`https://api.github.com/repos/${window.APP_REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } }); if (!r.ok) return null;
     const j = await r.json(), apk = (j.assets || []).find(a => /\.apk$/i.test(a.name)), rel = { tag: j.tag_name, url: apk ? apk.browser_download_url : j.html_url, page: j.html_url };
+    /* pacchetto della sola parte web: web-<versione>-n<APK minimo>.zip */
+    const wz = (j.assets || []).map(a => ({ a, m: /^web-[\d.]+-n(\d+)\.zip$/.exec(a.name) })).find(x => x.m); if (wz) rel.web = { url: wz.a.browser_download_url, nmin: +wz.m[1] };
     xset('ver_chk', { ts: Date.now(), rel }); return rel } catch (e) { return null } }
+/* ---------- aggiornamento automatico (Capacitor Updater, solo dalle Release di GitHub) ----------
+   Quasi tutte le novità sono nella parte web (HTML/JS): l'app scarica il pacchetto in sottofondo e lo usa dalla
+   riapertura successiva, senza reinstallare. Serve l'APK solo se è più vecchio di «APK minimo» (file native_min):
+   in quel caso resta l'avviso «Scarica». Se un pacchetto non parte, il componente torna da solo alla versione precedente. */
+const UPD = () => isNative() ? plug('CapacitorUpdater') : null;
+try { const U = UPD(); if (U) { U.notifyAppReady();
+  /* tiene solo il pacchetto in uso e quello pronto per la prossima apertura */
+  setTimeout(async () => { try { const c = await U.current(), l = await U.list(); for (const b of (l.bundles || [])) if (c && c.bundle && b.id != c.bundle.id && b.status == 'success') await U.delete({ id: b.id }) } catch (e) {} }, 20000) } } catch (e) {}
+async function nativeBuild() { try { const i = await plug('App').getInfo(); return parseInt(i.build) || 0 } catch (e) { return 0 } }
+async function liveUpdate(rel) {
+  const U = UPD(); if (!U || !rel || !rel.web) return false;
+  if ((await nativeBuild()) < rel.web.nmin) return false;
+  const d = xget('web_dl', null); if (d && d.tag == rel.tag) return true;
+  try { const b = await U.download({ url: rel.web.url, version: rel.tag.replace(/^v/, '') }); await U.next({ id: b.id }); xset('web_dl', { tag: rel.tag, id: b.id }); return true }
+  catch (e) { console.warn('aggiornamento', e); return false } }
+async function liveNow() { const d = xget('web_dl', null), U = UPD(); if (d && U) try { await U.set({ id: d.id }) } catch (e) { xtoast('Non riesco: chiudi e riapri l’app') } }
 function openUrl(u) { window.open(u, '_system') }
 function newVerBanner() { const c = xget('ver_chk', null); if (!c || !c.rel || !vnewer(c.rel.tag, window.APP_VERSION)) return '';
+  const d = xget('web_dl', null); if (d && d.tag == c.rel.tag) return `<a class="xnew" href="#" onclick="liveNow();return false"><b>Versione ${xesc(c.rel.tag)} pronta</b><br><span class="mut">Si attiva alla prossima apertura. Tocca per attivarla subito.</span></a>`;
   return `<a class="xnew" href="#" onclick="openUrl('${xesc(c.rel.url)}');return false"><b>Nuova versione ${xesc(c.rel.tag)} disponibile</b><br><span class="mut">Tocca per scaricare l’APK e installalo sopra a questa: i tuoi dati restano.</span></a>` }
 
 /* ---------- risultati di lega a mano ---------- */
@@ -164,7 +183,9 @@ function updExtra() {
 /* ---------- 2. avvio ---------- */
 async function appReady() {
   scheduleReminders(); lineupAlert();
-  checkVersion(false).then(rel => { if (rel && vnewer(rel.tag, window.APP_VERSION) && !xget('ver_seen_' + rel.tag, false)) { xset('ver_seen_' + rel.tag, true); xtoast(`C’è la versione ${rel.tag} dell’app`, 'Scarica', () => openUrl(rel.url), 12000) } });
+  checkVersion(false).then(async rel => { if (!rel || !vnewer(rel.tag, window.APP_VERSION)) return;
+    if (await liveUpdate(rel)) { if (!xget('ver_seen_' + rel.tag, false)) { xset('ver_seen_' + rel.tag, true); xtoast(`Versione ${rel.tag} scaricata: sarà attiva alla prossima apertura`, 'Attiva ora', liveNow, 10000) } return }
+    if (!xget('ver_seen_' + rel.tag, false)) { xset('ver_seen_' + rel.tag, true); xtoast(`C’è la versione ${rel.tag}: serve installare l’APK`, 'Scarica', () => openUrl(rel.url), 12000) } });
   const D = datiGet();
   if (isNative() && navigator.onLine !== false && (!D || !D.ts || Date.now() - D.ts > 3 * 3600e3)) {
     xtoast('Aggiorno i dati…', null, null, 60000);

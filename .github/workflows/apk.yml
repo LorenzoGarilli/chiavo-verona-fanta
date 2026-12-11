@@ -42,6 +42,13 @@ jobs:
           npx cap sync android
           sed -i "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"$VERSION\"/" android/app/build.gradle
 
+      - name: Pacchetto web (aggiornamento automatico senza reinstallare l'APK)
+        run: |
+          NMIN=$(tr -dc 0-9 < native_min)
+          echo "WEBZIP=web-$VERSION-n$NMIN.zip" >> $GITHUB_ENV
+          (cd www && zip -qr "../web-$VERSION-n$NMIN.zip" . -x '.*')
+          unzip -l "web-$VERSION-n$NMIN.zip" | grep -q " index.html$"
+
       - name: Compila e firma
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
@@ -72,6 +79,8 @@ jobs:
         with:
           tag_name: v${{ env.VERSION }}
           name: Chiavo Fanta ${{ env.VERSION }}
-          body: "Scarica il file .apk dal telefono e aprilo per installarlo (anche sopra alla versione precedente: i dati restano)."
-          files: chiavo-fanta-${{ env.VERSION }}.apk
+          body: "Dalla v1.0.13 l'app si aggiorna da sola (file web-…zip). Il file .apk serve solo per la prima installazione o quando l'app lo chiede: scaricalo dal telefono e aprilo (i dati restano)."
+          files: |
+            chiavo-fanta-${{ env.VERSION }}.apk
+            ${{ env.WEBZIP }}
           make_latest: true

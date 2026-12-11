@@ -7,7 +7,17 @@
     "adjustMarginsForEdgeToEdge": "auto"
   },
   "plugins": {
-    "CapacitorHttp": { "enabled": true },
-    "LocalNotifications": { "iconColor": "#123E85" }
+    "CapacitorHttp": {
+      "enabled": true
+    },
+    "LocalNotifications": {
+      "iconColor": "#123E85"
+    },
+    "CapacitorUpdater": {
+      "autoUpdate": false,
+      "statsUrl": "",
+      "appReadyTimeout": 15000,
+      "autoDeleteFailed": true
+    }
   }
 }

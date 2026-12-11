@@ -30,6 +30,8 @@ Ultimo aggiornamento: 11 dicembre 2026 (app v1.0.6).
 
 ## Fatte di recente
 
+- Aggiornamento automatico della parte web senza reinstallare l'APK (v1.0.13). Da verificare alla prima versione successiva (v1.0.14).
+
 - Forza delle squadre di Serie A aggiornata dalla classifica LEGAF (gol fatti/subiti) e scheda Partita rifatta (11/12).
 
 - «Controlla la mia formazione» (11/12): screenshot della formazione di Leghe → verdetto con errori, panchina, scambi e modulo. Provato sulla copia dello screenshot vero.
