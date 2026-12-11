@@ -1,0 +1,29 @@
+# Da fare — Chiavo Verona · Fanta
+
+Lista delle cose rimaste in sospeso, con il motivo. Si aggiorna ogni volta che si chiude o si rimanda qualcosa.
+Ultimo aggiornamento: 11 dicembre 2026 (app v1.0.6).
+
+## Bloccate (serve qualcosa prima)
+
+| Cosa | Perché è ferma | Cosa serve per sbloccarla |
+|---|---|---|
+| **Statistiche da fantacalcio.it** (cartellini, rigori, assist per giocatore) in "Aggiorna" | Dall'ambiente cloud fantacalcio.it è bloccato: senza vedere le pagine vere non si scrive il lettore | Consentire `www.fantacalcio.it` (e `legaf.it`) nell'ambiente cloud, oppure lavorarci dal PC |
+| **Rigoristi da fantacalcio.it** (`/serie-a/rigoristi`) | Stesso blocco di sopra | Come sopra |
+| **xA (assist attesi) da Understat** per correggere gli assist fortunati | Sito da verificare (non ho trovato pagine 2026-27) e bloccato dall'ambiente | Consentire `understat.com` e controllare che i dati ci siano |
+| **Lettura screenshot nell'APK** (formazione avversaria, risultati delle altre squadre) | Da scegliere la strada | Decisione dell'utente: chiave API Anthropic nelle impostazioni del telefono (~1 cent a screenshot) oppure lettura del testo sul telefono (gratis, meno affidabile) |
+| **API-Football** (infortuni, statistiche) | Mai fornita la chiave; non verificato se c'è ancora un piano gratuito | Chiave gratuita dell'utente (da mettere nelle impostazioni, mai nel codice) e dominio `v3.football.api-sports.io` consentito |
+
+## Da fare (nessun blocco, solo tempo)
+
+- **Calendario con difficoltà** delle prossime 3-4 partite (anche nel DS: oggi non guarda il calendario).
+- **Notifiche live** con il parziale durante la giornata.
+- **xG aggiornati in automatico** nell'app (oggi restano quelli del file iniziale).
+- **Taratura del modificatore**: confrontare con i modificatori veri presi nelle ultime giornate.
+- **Correlazione tra compagni di squadra** nella simulazione (oggi i voti sono indipendenti).
+- **Crediti nel DS**: oggi gli svincolati sono proposti senza sapere quanti crediti hai.
+- **Verificare "Aggiorna" sul telefono vero** (finora provato solo nel browser).
+
+## Fatte di recente
+
+- v1.0.6 (11/12): DS rivisto — riserve e cambi automatici, infortuni contati solo per le giornate che salteranno, scambi 2×2 anche con ruoli misti, tetto 92% alla disponibilità.
+- Porta inviolata +1 confermata: era già nel modello.

@@ -122,6 +122,9 @@ Piano proposto (da confermare con l'utente):
 7. Tenere le attività automatiche attive finché l'app non è affidabile.
 
 ## Cose aperte
+
+La lista aggiornata (con motivo del blocco) è in **`DA_FARE.md`**: tienila allineata quando chiudi o rimandi qualcosa.
+
 - **Screenshot nell'APK** (rimandato dall'utente il 10/12): leggere da screenshot la formazione avversaria e i risultati di giornata delle altre squadre, lasciando sempre anche l'inserimento a mano. Due strade proposte, da scegliere: chiave API Anthropic inserita dall'utente nelle impostazioni (solo sul telefono, esclusa dal backup, ~1 centesimo a screenshot) oppure lettura del testo sul telefono (gratis, meno affidabile).
 - API-Football: serviva che l'utente consentisse il dominio `v3.football.api-sports.io` e fornisse una chiave gratuita (mai fatto).
 - Taratura del modificatore: confrontare con i modificatori reali presi nelle ultime giornate.
