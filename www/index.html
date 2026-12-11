@@ -9,7 +9,7 @@
 <script src="ds.js"></script>
 <script src="pagella.js"></script>
 <script src="calendario.js"></script>
-<script src="ocr.js"></script>
+<script src="ocr.js"></script><script src="controlla.js"></script>
 <style>
 /* VOICE: un'app sportiva calma, per decidere in un minuto
    IDEA: la distinta che l'allenatore porta in panchina: campo, avversario, pronostico
@@ -925,6 +925,7 @@ function vPre2(){const C=chk(),W=winPlan();if(!sim)runSim();const t=W.top;
  ${C.filter(p=>p.pv<=0).map(p=>`<button class="row2" onclick="openP(${p.i})"><span class="dt r"></span><span class="rt"><b>${sn(p.n)} non gioca</b><small>Toglilo dalla formazione</small></span>${CHEV}</button>`).join('')}
  ${t&&t.kind=='mod'&&false?`<button class="row2" onclick="applyWin()"><span class="dt b"></span><span class="rt"><b>${t.kind=='mod'?'Passa al '+t.mod:'Metti '+sn(t.inn.n)+' per '+sn(t.out.n)}</b><small>Vittoria +${Math.max(1,Math.round((t.r.w-W.base.w)*100))}%</small></span><span class="ap">Applica</span></button>`:''}
  ${isCus()?`<button class="lk ctr" onclick="resetXI()">Torna alla formazione consigliata</button>`:''}
+ ${typeof chkCard=='function'?chkCard():''}
  ${typeof readyRow=='function'?readyRow():''}
  <button class="cta3" onclick="cpX()">Copia formazione</button>`}
 ICO.p='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="4"/><text x="12" y="15.6" text-anchor="middle" font-size="8.5" font-weight="800" fill="currentColor" stroke="none" font-family="Inter,sans-serif">VS</text></svg>';
