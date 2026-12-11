@@ -26,9 +26,12 @@ Ultimo aggiornamento: 11 dicembre 2026 (app v1.0.6).
 - **Taratura del modificatore**: confrontare con i modificatori veri presi nelle ultime giornate.
 - **Correlazione tra compagni di squadra** nella simulazione (oggi i voti sono indipendenti).
 - **Crediti nel DS**: oggi gli svincolati sono proposti senza sapere quanti crediti hai.
-- **Verificare "Aggiorna" sul telefono vero** (finora provato solo nel browser).
+- **Lettura screenshot da verificare con screenshot veri di Leghe** (provata solo su immagini finte): se sbaglia, mandare uno screenshot e sistemare i parser in `ocr.js`.
 
 ## Fatte di recente
+
+- Grafica più snella (11/12): Partita senza testi lunghi e senza Mister; Formazione senza "Da evitare", ballottaggi solo se davvero in bilico (max 2), "Perché questa formazione" in 3-4 righe, avvisi solo se servono; Altro → Rosa nuova e compatta (`vRosa`: rosa per reparto, infermeria, gol vs xG); DS con 3 svincolati e 2 scambi, nota finale corta.
+- "Aggiorna" funziona sul telefono (confermato dall'utente l'11/12).
 
 - Lettura screenshot gratuita sul telefono (11/12): formazione (tua o avversaria) e risultati di giornata. Da verificare con screenshot veri di Leghe.
 

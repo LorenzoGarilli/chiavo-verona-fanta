@@ -57,21 +57,22 @@ function xtoast(text, btn, fn, ms) {
 function readyCheck() {
   const out = [], xi = ME.xi, bench = ME.bench, ko0 = SF.length ? Math.min(...SF.map(m => new Date(m[2]).getTime())) : 0;
   /* un titolare incerto con un cambio sicuro dietro è una scelta voluta (vedi "Perché questa formazione"), non un errore */
-  const cover = p => bench.find(q => q.r == p.r && q.pv >= .6);
+  const cover = p => typeof subOf == 'function' ? subOf(p, bench) : bench.find(q => q.r == p.r && q.pv >= .6);
   xi.forEach(p => {
     if (p.st == 'infortunato' || p.st == 'squalificato') out.push({ k: 2, t: `${sn(p.n)} è ${p.st}: toglilo` });
     else if (p.pv < .75) { const c = cover(p); out.push({ k: c ? 0 : p.pv < .5 ? 2 : 1, t: `${sn(p.n)} gioca al ${Math.round(p.pv * 100)}%${MUST.includes(p.n) ? ' (sempre titolare)' : ''}: ${c ? 'se salta entra ' + sn(c.n) : 'nessun cambio sicuro in panchina'}` }) } });
   for (const r of ['P', 'D', 'C', 'A']) {
     if (!xi.some(p => p.r == r && p.pv < .9)) continue;
-    if (!bench.some(q => q.r == r && q.pv >= .6)) out.push({ k: 1, t: `In panchina manca un ${{ P: 'portiere', D: 'difensore', C: 'centrocampista', A: 'attaccante' }[r]} sicuro di giocare` }) }
+    if (!bench.some(q => q.r == r && q.pv >= .6)) out.push({ k: 1, t: `Nessun ${{ P: 'portiere', D: 'difensore', C: 'centrocampista', A: 'attaccante' }[r]} sicuro in panchina` }) }
   const koN = SF.length ? Math.max(...SF.map(m => new Date(m[2]).getTime())) : 0;
   const late = xi.filter(p => p.ko && koN - ko0 > 48 * 3600e3 && new Date(p.ko).getTime() > koN - 24 * 3600e3 && p.pv < .9);
-  if (late.length) out.push({ k: 1, t: `Giocano nei posticipi, le notizie arrivano tardi: ${late.map(p => sn(p.n)).join(', ')}. Tieni pronta una riserva dello stesso ruolo` });
+  if (late.length) out.push({ k: 1, t: `Posticipi, notizie tardi: ${late.map(p => sn(p.n)).join(', ')}` });
   return out }
 function readyRow() {
   try {
-    const c = readyCheck(), k = c.reduce((m, x) => Math.max(m, x.k), 0);
-    return `<div class="rdy ${k == 2 ? 'ko' : k == 1 ? 'mid' : ''}"><h3><i></i>${k == 2 ? 'Formazione da sistemare' : k == 1 ? 'Formazione quasi pronta' : 'Formazione pronta'}</h3>${c.length ? `<ul>${c.map(x => `<li>${xesc(x.t)}</li>`).join('')}</ul>` : '<div class="mut">Tutti i titolari sono sicuri di giocare o hanno un cambio sicuro.</div>'}</div>`
+    /* solo gli avvisi veri: i titolari incerti con un cambio sicuro sono già spiegati in "Perché questa formazione" */
+    const c = readyCheck().filter(x => x.k > 0), k = c.reduce((m, x) => Math.max(m, x.k), 0);
+    return `<div class="rdy ${k == 2 ? 'ko' : k == 1 ? 'mid' : ''}"><h3><i></i>${k == 2 ? 'Formazione da sistemare' : k == 1 ? 'Formazione quasi pronta' : 'Formazione pronta'}</h3>${c.length ? `<ul>${c.map(x => `<li>${xesc(x.t)}</li>`).join('')}</ul>` : ''}</div>`
   } catch (e) { return '' } }
 
 /* ---------- 1. promemoria e avvisi ---------- */

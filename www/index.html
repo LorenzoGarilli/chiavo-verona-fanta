@@ -32,6 +32,7 @@ button,select{font:inherit;color:inherit}:focus-visible{outline:3px solid var(--
 .more{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:16px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--surf);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}.more span{color:var(--mut)}
 .mv{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}.mv:first-of-type{border-top:0;padding-top:4px}.mv>div{min-width:0}.mv .pill{flex:none}
 .why2 ul{margin:0;padding:0 8px 0 26px;font-size:14px;line-height:1.5}.why2 li{margin:6px 0}.why2 p{font-size:12px;margin:10px 8px 0}
+.rr{display:flex;align-items:center;gap:10px;width:100%;padding:10px 8px;border:0;border-bottom:1px solid var(--line);background:none;font:inherit;text-align:left;color:inherit}.rr:last-child{border:0}.rr .rn{flex:1;min-width:0}.rr .rn small{display:block;color:var(--mut);font-size:12px}.rr .rf{font:600 15px Inter,sans-serif;min-width:36px;text-align:right}
 </style></head><body>
 
 <style>
@@ -637,8 +638,19 @@ function vMercB(){vS();const{prop,why,myx,vx,buy,injMe}=MK,sell=myx.filter(x=>x.
  <div class="card" style="margin-top:16px"><h2>Da cercare negli scambi</h2>${buy.slice(0,3).map(x=>row(x.n,`${x.t} · ${x.g} gol con ${f(x.xg)} xG: i gol arriveranno`,x.o?'di '+x.o:'Svincolato','k-mut')).join('')||'<p>Nessuno.</p>'}</div>
  ${injMe.length?`<div class="card" style="margin-top:16px"><h2>Infermeria</h2>${injMe.map(x=>row(x.n,'Rientro: '+x.ret.toLowerCase(),x.lv,x.lv=='lieve'?'k-warn':'k-bad')).join('')}</div>`:''}
  <button class="more" onclick="go('x','r')">Analisi completa della rosa <span>→</span></button>`}
+/* Altro → Rosa, versione compatta: la tua rosa reparto per reparto, infermeria, gol e xG in una riga.
+   (La forza dei reparti e il mercato sono nella scheda DS: qui non si ripetono.) */
+function vRosa(){const RN2={P:'Portieri',D:'Difensori',C:'Centrocampisti',A:'Attaccanti'},mine=P.filter(p=>p.o==MY);
+ const lb=p=>p.st=='infortunato'||p.st=='squalificato'?['Fuori','k-bad']:p.pv>=.75?['Titolare','k-ok']:p.pv>=.4?['In dubbio','k-warn']:p.pv>0?['Riserva','k-mut']:['Fuori','k-bad'];
+ const row=p=>{const[l,k]=lb(p);return`<button class="rr" onclick="openP(${p.i})"><span class="rn"><b>${esc2(sn(p.n))}</b><small>${esc2(p.t||'')}</small></span><span class="rf">${p.lg?f(FMR(p.lg),2):'–'}</span><span class="pill ${k}">${l}${p.pv>0&&p.pv<.95&&k!='k-bad'?' '+Math.round(p.pv*100)+'%':''}</span></button>`};
+ const list=['P','D','C','A'].map(r=>`<div class="lbl">${RN2[r].toUpperCase()}</div><div class="card2 lst">${mine.filter(p=>p.r==r).sort((a,b)=>b.pv-a.pv||(b.lg?FMR(b.lg):0)-(a.lg?FMR(a.lg):0)).map(row).join('')}</div>`).join('');
+ const inj=INJ.filter(x=>x.o==MY),cut=t=>{t=String(t||'').replace(/\s+/g,' ').trim();return t.length>90?t.slice(0,88).replace(/\s\S*$/,'')+'…':t};
+ const injH=inj.length?`<div class="lbl">INFERMERIA</div><div class="card2 lst">${inj.map(x=>`<div class="li2"><span class="rt"><span style="display:flex;gap:8px;align-items:center"><b>${esc2(sn(x.n))}</b><span class="pill ${x.lv=='lieve'?'k-warn':'k-bad'}">${esc2(x.lv||'')}</span></span><small>${esc2(cut(x.ret||x.p))}</small></span></div>`).join('')}</div>`:'';
+ const xg=mine.filter(p=>p.r!='P'&&p.lg&&XGD[p.li]).map(p=>({p,d:p.lg[4]-XGD[p.li][1]})).filter(o=>Math.abs(o.d)>=1.5).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).slice(0,4);
+ const xgH=xg.length?`<div class="lbl">GOL E XG</div><div class="card2 lst">${xg.map(({p,d})=>`<div class="li2"><span class="rt"><b>${esc2(sn(p.n))}</b><small>${p.lg[4]} gol con ${f(XGD[p.li][1],1)} xG: ${d>0?'segna sopra le occasioni, i gol possono calare':'segna meno di quanto crea, i gol possono arrivare'}</small></span></div>`).join('')}</div>`:'';
+ return list+injH+xgH+'<div class="hint">Numero = fantamedia. Tocca un giocatore per i dettagli e per cambiare la sua disponibilità.</div>'}
 function vDet(){const D=[['r','Rosa'],['t','Statistiche'],typeof vPag=='function'?['g','Pagella']:['l','Lega']];if(!D.some(x=>x[0]==det))det='r';
- const body=det=='t'?vT():det=='g'&&typeof vPag=='function'?vPag():det=='l'?vL():vS();
+ const body=det=='t'?vT():det=='g'&&typeof vPag=='function'?vPag():det=='l'?vL():vRosa();
  return`<div class="seg" style="margin-bottom:12px">${D.map(([k,l])=>`<button class="${det==k?'on':''}" onclick="go('x','${k}')">${l}</button>`).join('')}</div>${body}`}
 /* ---------- giocare per vincere, classifica prevista, allarme svincolati ---------- */
 P.forEach(p=>{const v=p.lg?p.lg[8]:[];if(v.length>=3){const c=v.map(x=>Math.min(x,14)),m=c.reduce((s,x)=>s+x,0)/c.length,s2=c.reduce((s,x)=>s+(x-m)**2,0)/(c.length-1);p.sd=Math.sqrt((4*SD[p.r]**2+(c.length-1)*s2)/(4+c.length-1))}});
@@ -839,7 +851,7 @@ function modRank(){const key=opn+'|'+(LIVE&&Date.now()>=DEADLINE);if(MODK==key&&
  mod=keep;recalc();r.sort((a,b)=>b.e-a.e);if(r[1]&&r[0].e0-r[1].e0<.05&&FORM[r[1].k][2]>FORM[r[0].k][2])r.unshift(r.splice(1,1)[0]);MODK=key;return MODR=r}
 function modNote(k){if(!RULES.mod||FORM[k][0]<4)return'';const keep=mod;mod=k;recalc();const d=REC.xi.filter(p=>p.r=='D').sort((a,b)=>a.pv-b.pv)[0];mod=keep;recalc();return d&&d.pv<.85?' · se gioca '+sn(d.n):FORM[mod][0]<4?' · con il modificatore':''}
 function modRow(){const R=modRank(),b=R[0],z=R[R.length-1],pc=x=>Math.round(x.w*100)+'%';
- return`<div class="mods"><button class="mc ${mod==b.k?'on':''}" onclick="setMod('${b.k}')"><small>${mod==b.k?'Modulo consigliato ✓':'Modulo consigliato · tocca per usarlo'}</small><b>${b.k}</b><span>vinci ${pc(b)} · partita ${Math.round(b.ws*100)}%${modNote(b.k)}</span></button>${z.k!=b.k?`<div class="mc bad"><small>Da evitare</small><b>${z.k}</b><span>vinci ${pc(z)} · partita ${Math.round(z.ws*100)}%</span></div>`:''}</div>
+ return`<div class="mods"><button class="mc ${mod==b.k?'on':''}" onclick="setMod('${b.k}')"><small>${mod==b.k?'Modulo consigliato ✓':'Modulo consigliato · tocca per usarlo'}</small><b>${b.k}</b><span>vinci ${pc(b)} · partita ${Math.round(b.ws*100)}%${modNote(b.k)}</span></button></div>
  <button class="lk ctr mall" onclick="MODALL=!MODALL;draw()" aria-expanded="${MODALL}">${MODALL?'Nascondi i moduli':'Tutti i moduli'}</button>
  ${MODALL?`<div class="card2 mlist"><div class="mhd"><span>Modulo</span><span>con lo storico</span><span>solo partita</span></div>${R.map(x=>`<button class="mrow${x.k==mod?' cur':''}${x.k==b.k?' best':''}" onclick="setMod('${x.k}')"><b>${x.k}</b><span class="mbar"><u style="width:${Math.max(3,Math.round(x.w/R[0].w*100))}%"></u></span><span class="mpc">${pc(x)}</span><span class="mps">${Math.round(x.ws*100)}%</span><span class="mtag">${x.k==mod?'in uso':x.k==b.k?'consigliato':''}</span></button>`).join('')}<p class="mnote">Probabilità di vincere contro ${esc2(opn)} con la formazione migliore per ogni modulo. «Con lo storico» mescola la simulazione (80%) e i risultati che avete fatto finora in lega (20%); «solo partita» è soltanto la simulazione di questa giornata. Tocca un modulo per usarlo.</p></div>`:''}`}
 let MODALL=false;
@@ -870,26 +882,25 @@ function mband(){const de=document.documentElement;if(de&&de.dataset&&!de.datase
  <div class="mw"><b>${W}%</b><small>di vincere<br>${f(s.ma,0)} – ${f(s.mo,0)} punti attesi</small></div>
  <div class="mb"><i class="w" style="width:${W}%"></i><i class="d" style="width:${D}%"></i><i class="l" style="flex:1"></i></div>
  <div class="ml"><span>vinci ${W}%</span><span>pari ${D}%</span><span>perdi ${L}%</span></div></button>`}
-/* perché questa formazione: modulo, scelte al limite reparto per reparto, rischi, partite di Serie A. Numeri veri del modello, niente frasi generiche. */
+/* chi entra davvero se un titolare non gioca: il primo dello stesso ruolo in panchina che gioca → quello con la probabilità più alta di entrare */
+function subOf(p,bench){bench=bench||ME.bench;let q=1,best=null;bench.filter(z=>z.r==p.r).forEach(z=>{const e=q*z.pv;if(!best||e>best.e)best={z,e};q*=1-z.pv});return best&&best.e>=.2?best.z:null}
+/* perché questa formazione: poche righe, solo le scelte che contano, con i numeri del modello */
 function whyXI(){const out=[],seen=new Set(),pc=v=>Math.round(v*100)+'%',vv=x=>f(x,1),R=modRank(),cur=R.find(x=>x.k==mod),alt=R.find(x=>x.k!=mod);
- if(cur&&alt){const dw=cur.ws-alt.ws,md=FORM[mod][0]>=4&&RULES.mod?cur.md:0;
-  out.push(`<b>Modulo ${mod}</b>: ${dw>=.005?`vinci il ${pc(cur.ws)} contro il ${pc(alt.ws)} del ${alt.k}`:dw<=-.005?`il ${alt.k} farebbe meglio (${pc(alt.ws)} contro ${pc(cur.ws)})`:`praticamente pari con il ${alt.k}`} (solo partita). Punti attesi ${vv(cur.ma)}${md>=.3?`, di cui +${vv(md)} di modificatore in media con 4 difensori`:''}.`)}
- ['P','D','C','A'].forEach(r=>{const st=ME.xi.filter(p=>p.r==r&&!isMust(p)),bn=ME.bench.filter(q=>q.r==r&&q.pv>=.25);if(!st.length||!bn.length)return;
-  const p=st.slice().sort((a,b)=>a.xfp-b.xfp)[0],q=bn.slice().sort((a,b)=>b.xfp-a.xfp)[0],P1=sn(p.n),Q=sn(q.n),fx=z=>z.opp?(z.home?' in casa con '+z.opp:' fuori con '+z.opp):'';
-  let t;if(q.xp>p.xp+.05&&q.pv<p.pv)t=`${Q} vale di più quando gioca (${vv(q.xp)} contro ${vv(p.xp)}) ma gioca al ${pc(q.pv)}, ${P1} al ${pc(p.pv)}: tienilo come primo cambio`;
-  else if(p.pv<q.pv-.05)t=`${P1} gioca al ${pc(p.pv)} ma quando gioca vale ${vv(p.xp)} contro ${vv(q.xp)}; se salta entra ${Q}`;
-  else{const dfx=(p.T.fix+p.T.dfx+p.T.hm)-(q.T.fix+q.T.dfx+q.T.hm);const z=dfx>0?p:q,ez=z.T.fix+z.T.dfx+z.T.hm;t=`voto atteso ${vv(p.xp)} contro ${vv(q.xp)}${Math.abs(dfx)>=.2?` (${sn(z.n)} ha la partita ${ez<0?'meno difficile':'più facile'}:${fx(z)})`:''}`}
-  seen.add(p.n);out.push(`<b>${P1}</b> titolare e non <b>${Q}</b>: ${t}.`)});
- ME.xi.filter(p=>p.pv<.75&&!seen.has(p.n)).forEach(p=>{const q=ME.bench.find(z=>z.r==p.r&&z.pv>=.5);out.push(`<b>${sn(p.n)}</b> gioca al ${pc(p.pv)}${isMust(p)?' (sempre titolare)':''}: ${q?`se non gioca entra ${sn(q.n)} (${vv(q.xp)})`:'in panchina non c’è un cambio sicuro dello stesso ruolo'}.`)});
- const fxL=ME.xi.filter(p=>p.opp&&Math.abs(p.T.fix+p.T.dfx)>=.4).sort((a,b)=>Math.abs(b.T.fix+b.T.dfx)-Math.abs(a.T.fix+a.T.dfx)).slice(0,2);
- fxL.forEach(p=>{const d=p.T.fix+p.T.dfx;out.push(`<b>${sn(p.n)}</b>: partita ${d>0?'facile':'difficile'} (${p.home?'in casa con':'fuori con'} ${esc2(p.opp)}), ${sg(d)} sul voto atteso.`)});
- return out.length?`<div class="sh2">Perché questa formazione</div><div class="card2 why2"><ul>${out.map(t=>`<li>${t}</li>`).join('')}</ul><p class="mut">Stime del modello: voto atteso = fantamedia corretta per forma, xG, avversario e casa/fuori; le probabilità di giocare vengono da fantacalcio.it.</p></div>`:''}
+ if(cur&&alt){const md=FORM[mod][0]>=4&&RULES.mod?cur.md:0;out.push(`<b>${mod}</b>: vinci il ${pc(cur.w)}${alt.k?` (${alt.k}: ${pc(alt.w)})`:''}${md>=.3?` · modificatore medio +${vv(md)}`:''}.`)}
+ const close=[];['P','D','C','A'].forEach(r=>{const st=ME.xi.filter(p=>p.r==r&&!isMust(p)),bn=ME.bench.filter(q=>q.r==r&&q.pv>=.25);if(!st.length||!bn.length)return;
+  const p=st.slice().sort((a,b)=>a.xfp-b.xfp)[0],q=bn.slice().sort((a,b)=>b.xfp-a.xfp)[0];if(q.xfp<.8*p.xfp)return;close.push({p,q,m:p.xfp-q.xfp})});
+ close.sort((a,b)=>a.m-b.m).slice(0,2).forEach(({p,q})=>{const P1=sn(p.n),Q=sn(q.n);seen.add(p.n);
+  out.push(q.xp>p.xp+.05&&q.pv<p.pv?`<b>${P1}</b> e non ${Q}: ${Q} vale ${vv(q.xp)} ma gioca al ${pc(q.pv)} (${P1} al ${pc(p.pv)}).`:p.pv<q.pv-.05?`<b>${P1}</b> e non ${Q}: è al ${pc(p.pv)}, ma vale ${vv(p.xp)} contro ${vv(q.xp)}.`:`<b>${P1}</b> e non ${Q}: ${vv(p.xp)} contro ${vv(q.xp)}${p.opp&&Math.abs((p.T.fix+p.T.dfx)-(q.T.fix+q.T.dfx))>=.2?` (${(p.T.fix+p.T.dfx)>(q.T.fix+q.T.dfx)?'e ha la partita più facile':'anche con la partita più difficile'})`:''}.`)});
+ ME.xi.filter(p=>p.pv<.75&&!seen.has(p.n)).slice(0,2).forEach(p=>{const q=subOf(p);seen.add(p.n);out.push(`<b>${sn(p.n)}</b> al ${pc(p.pv)}${isMust(p)?' (sempre titolare)':''}: ${q?'se salta entra '+sn(q.n):'nessun cambio sicuro'}.`)});
+ if(out.length<4){const z=ME.xi.filter(p=>p.opp&&!seen.has(p.n)&&Math.abs(p.T.fix+p.T.dfx)>=.5).sort((a,b)=>Math.abs(b.T.fix+b.T.dfx)-Math.abs(a.T.fix+a.T.dfx))[0];
+  if(z){const d=z.T.fix+z.T.dfx;out.push(`<b>${sn(z.n)}</b>: partita ${d>0?'facile':'difficile'} (${z.home?'in casa con':'fuori con'} ${esc2(z.opp)}), ${sg(d)}.`)}}
+ return out.length?`<div class="sh2">Perché questa formazione <small class="mut">stime</small></div><div class="card2 why2"><ul>${out.map(t=>`<li>${t}</li>`).join('')}</ul></div>`:''}
 function vPre2(){const C=chk(),W=winPlan();if(!sim)runSim();const t=W.top;
  return ttl(UP('Chiude '+kof(DEADLINE)),'Formazione')+mband()+
  `<div class="hero pre"><div class="ph"><label class="ms">${mod}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><select aria-label="Modulo" onchange="setMod(this.value)">${(()=>{const M=modRank();return Object.keys(FORM).map(k=>{const x=M.find(y=>y.k==k);return`<option value="${k}" ${k==mod?'selected':''}>${k}${x?' · vinci '+Math.round(x.w*100)+'% (partita '+Math.round(x.ws*100)+'%)':''}</option>`}).join('')})()}</select></label><span class="mut2">Vinci <b>${Math.round(sim.w*100)}%</b>${sim.lv?'':`<small class="pm"> · partita ${Math.round(sim.pr.w*100)}%</small>`}</span></div>${pitch2(ME.xi,false)}</div>
  ${modRow()}
  ${whyXI()}
- ${(()=>{const B=balPairs();return B.length?`<div class="sh2">Ballottaggi</div>${B.map(balRow).join('')}<p class="balh">Ogni scambio è simulato 4.000 volte contro ${esc2(opn)}, con chi entra dalla panchina e il modificatore. In evidenza chi è in formazione ora.</p>`:''})()}
+ ${(()=>{const B=balPairs().filter(x=>x.de>-.012).slice(0,2);return B.length?`<div class="sh2">In bilico</div>${B.map(balRow).join('')}`:''})()}
  ${C.filter(p=>p.pv<=0).map(p=>`<button class="row2" onclick="openP(${p.i})"><span class="dt r"></span><span class="rt"><b>${sn(p.n)} non gioca</b><small>Toglilo dalla formazione</small></span>${CHEV}</button>`).join('')}
  ${t&&t.kind=='mod'&&false?`<button class="row2" onclick="applyWin()"><span class="dt b"></span><span class="rt"><b>${t.kind=='mod'?'Passa al '+t.mod:'Metti '+sn(t.inn.n)+' per '+sn(t.out.n)}</b><small>Vittoria +${Math.max(1,Math.round((t.r.w-W.base.w)*100))}%</small></span><span class="ap">Applica</span></button>`:''}
  ${isCus()?`<button class="lk ctr" onclick="resetXI()">Torna alla formazione consigliata</button>`:''}
@@ -910,16 +921,14 @@ function vMatch(){if(Date.now()>=DEADLINE)return vLive2();if(!sim)runSim();const
  <div class="pb"><i class="w" style="flex:${Math.max(W,1)}"></i><i class="d" style="flex:${Math.max(D,1)}"></i><i class="l" style="flex:${Math.max(L,1)}"></i></div>
  <div class="pbl"><span><b class="bw">${W}%</b> vinci</span><span><b>${D}%</b> pari</span><span><b>${L}%</b> perdi</span></div>
  <div class="pbl2">Solo questa partita: <b>${Math.round(s.pr.w*100)}%</b> vinci · <b>${Math.round(s.pr.d*100)}%</b> pari · <b>${Math.max(0,100-Math.round(s.pr.w*100)-Math.round(s.pr.d*100))}%</b> perdi</div></div>
- <div class="why"><div>Il risultato più probabile è <b>${s.sc[0][0]}</b>, ma esce solo nel ${Math.round(s.sc[0][1]*100)}% dei casi.</div><div class="wm">Ho simulato la giornata 6.000 volte: per ogni giocatore voto, gol, assist e cartellini, per i portieri i gol subiti, sempre contro la squadra che affronta davvero. La barra mescola questa simulazione (80%) e i punteggi che tu e ${esc2(opn)} avete fatto finora in lega; la riga sotto è solo la simulazione di questa giornata.</div></div>
+ <div class="hint" style="margin:6px 8px 0">Risultato più probabile <b>${s.sc[0][0]}</b> (${Math.round(s.sc[0][1]*100)}% dei casi).</div>
  <div class="lbl">REPARTO PER REPARTO</div><div class="card2"><div class="duh"><span>Tu</span><span>${esc2(opn)}</span></div>${['P','D','C','A'].map(row).join('')}
  <div class="du"><span class="dv ${ma>mb+.3?'w':''}">+${f(ma,1)}</span><span class="dc"><b>Modificatore difesa</b><small>${ma>0&&mb>0?'lo prendete tutti e due':ma>0?'solo tu: lui gioca con 3 difensori':mb>0?'solo lui: tu giochi con 3 difensori':'nessuno dei due: difese a 3'}</small></span><span class="dv ${mb>ma+.3?'l':''}">+${f(mb,1)}</span></div></div>
- <div class="hint">Punti attesi in questa giornata: contano contro chi gioca ognuno e quanto è sicuro di giocare. Sopra i tuoi giocatori, sotto i suoi.</div>
  <div class="lbl">I SUOI PIÙ PERICOLOSI</div><div class="card2 lst">${dz.map(p=>`<button class="li2 bt" onclick="openP(${p.i})"><span class="av3">${p.r}</span><span class="rt"><b>${sn(p.n)}</b><small>${esc2(p.t||'')}${p.opp?' · contro '+esc2(p.opp):''}</small></span><span class="nm2">${f(p.xfp,1)}</span></button>`).join('')}</div>
- ${inj.length?`<div class="lbl">ASSENTI O IN DUBBIO</div><div class="card2 lst">${inj.map(x=>`<div class="li2"><span class="rt"><b>${sn(x.n)}</b><small>${esc2(x.p||'')}</small></span></div>`).join('')}</div>`:''}
+ ${inj.length?`<div class="lbl">ASSENTI O IN DUBBIO</div><div class="card2 lst">${inj.slice(0,4).map(x=>`<div class="li2"><span class="rt"><b>${sn(x.n)}</b><small>${esc2(x.p||'')}</small></span></div>`).join('')}</div>`:''}
  <div class="lbl">LA SUA FORMAZIONE</div><div class="card2">${pitch2(OP.xi,false)}</div>
  <button class="row2 act" onclick="editLU('op')"><span class="rt"><b>${LUX.op?'Formazione inserita da te · modifica':'È una stima · inserisci la sua formazione'}</b><small>${LUX.op?'I conti usano la formazione che hai caricato':'Quando la schiera, i conti diventano esatti'}</small></span>${CHEV}</button>
- <div class="foot">Media in lega: tu ${f(MS(H[MY])[0])}, lui ${f(MS(H[opn])[0])}${pre?' · Precedenti: '+pre:''}</div>
- <div style="margin-top:18px">${vCoach()}</div>`}
+ <div class="foot">Media in lega: tu ${f(MS(H[MY])[0])}, lui ${f(MS(H[opn])[0])}${pre?' · Precedenti: '+pre:''}</div>`}
 function vOggi(){return Date.now()<DEADLINE?vPre2():vLive2()}
 function bestMove(){if(!SEAS)SEAS=season(0);if(!SMV){if(!MK)vS();SMV=MK.prop.map(({p,x})=>({p,x,g:xiGain(p,x)})).filter(m=>m.g>=.2).sort((a,b)=>b.g-a.g).slice(0,2).map(m=>({...m,s:season(m.g*.6,1500).find(o=>o.t==MY)}))}return SMV[0]||null}
 function vMerc(){const A=alarms(),bm=bestMove(),me=SEAS.find(o=>o.t==MY),pc=v=>Math.round(v*100)+'%';if(!MK)vS();const sell=MK.myx.filter(x=>x.d>=1.5&&!(x.x90>=.55));
