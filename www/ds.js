@@ -4,21 +4,43 @@
    Unità di misura: punti attesi a giornata (stessa base del resto dell'app: tech().neu pesato per le presenze).
    Tutto è una stima: lo dice anche la scheda. */
 
-const DS_DEPTH = .15;            /* peso delle riserve (giornate in cui un titolare salta) */
 const DS_NEED = { P: 1, D: 3, C: 4, A: 3 };
 const DS_R1 = { P: 'portiere', D: 'difensore', C: 'centrocampista', A: 'attaccante' };
 const DS_RP = { P: 'Porta', D: 'Difesa', C: 'Centrocampo', A: 'Attacco' };
 let DSR = null;                  /* risultato in cache: si ricalcola quando cambiano i dati */
 
 /* valore stagionale di un giocatore in rosa */
-/* disponibilità per il RESTO DELLA STAGIONE (stessa misura per tutte le squadre).
+/* disponibilità per il RESTO DELLA STAGIONE (stessa misura per tutte le squadre) = probabilità che giochi una giornata qualsiasi.
    Base: quanto ha giocato finora. Gli stati di questa settimana (dubbio, ballottaggio, squalifica) NON contano:
    valgono una giornata, non la stagione. Le % di fantacalcio.it qui non si usano: ci sono solo per te e l'avversario.
-   - titolare: almeno 0,9 (chi ha saltato partite a inizio stagione ma ora gioca non va punito)
-   - riserva: metà delle sue presenze · infortunato (non lungo): 0,7 delle presenze · infortunio lungo: 0 */
+   - titolare: 0,9 (chi ha saltato partite a inizio stagione ma ora gioca non va punito)
+   - riserva: metà delle sue presenze
+   - infortunato: perde le giornate che salterà (data di rientro letta dalle notizie; se manca, 2 giornate o 6 se è un infortunio lungo) */
 const dsGP = () => Math.max(1, ...LG.map(r => r[3] || 0)) * .9;
 const dsPR = pres => Math.min(1, (pres || 0) / dsGP());
-const dsAvN = (n, st, pres) => LONG.includes(n) ? 0 : st == 'titolare' ? Math.max(.9, dsPR(pres)) : st == 'riserva' ? .5 * dsPR(pres) : st == 'infortunato' ? .7 * dsPR(pres) : dsPR(pres);
+/* giornate di lega che restano */
+const dsLeft = () => Math.max(1, Math.max(...CAL.map(m => m.g)) - CURG + 1);
+const DS_MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+/* data di rientro più lontana citata nelle notizie (es. "rientro più probabile il 20 dicembre", "torna a gennaio") */
+function dsRet(txt, now) {
+  if (!txt) return null; const t = txt.toLowerCase(), d0 = new Date(now), y = d0.getFullYear(), m0 = d0.getMonth(); let best = null;
+  /* date già passate (es. "operato il 2 novembre") non dicono quando rientra: si ignorano */
+  const put = (d, m) => { const dt = new Date(y + (m < m0 - 1 ? 1 : 0), m, d).getTime(); if (dt > now - 864e5 && (best == null || dt > best)) best = dt };
+  for (const x of t.matchAll(/(\d{1,2})\s+(gen|feb|mar|apr|mag|giu|lug|ago|set|ott|nov|dic)[a-z]*/g)) put(+x[1], DS_MESI.findIndex(n => n.startsWith(x[2])));
+  if (best == null) for (const x of t.matchAll(/(inizio|metà|meta|fine)?\s*(gennaio|febbraio|marzo|aprile|maggio|giugno|settembre|ottobre|novembre|dicembre)/g)) put(x[1] == 'inizio' ? 5 : x[1] == 'fine' ? 28 : 15, DS_MESI.indexOf(x[2]));
+  if (best == null) { const x = t.match(/(\d+)\s*(settiman|mes)/); if (x) best = now + (+x[1]) * (x[2] == 'mes' ? 30 : 7) * 864e5 }
+  return best }
+/* giornate che salterà ancora */
+function dsMiss(n, st) {
+  const long = LONG.includes(n); if (!long && st != 'infortunato') return 0;
+  const it = (typeof INJ != 'undefined' ? INJ : []).find(x => x.n == n), now = Date.now(), r = it ? dsRet((it.ret || '') + ' ' + (it.p || ''), now) : null;
+  if (r != null) return Math.max(0, Math.ceil((r - now) / 6048e5));
+  return long ? 6 : 2 }
+/* nessuno gioca tutte le giornate che restano (infortuni, squalifiche, turnover): tetto 0,92 */
+const DS_AMAX = .92;
+const dsAvN = (n, st, pres) => {
+  const pr = dsPR(pres), a = Math.min(DS_AMAX, st == 'titolare' ? Math.max(.9, pr) : st == 'riserva' ? .5 * pr : pr), L = dsLeft();
+  return a * Math.max(0, 1 - dsMiss(n, st) / L) };
 const dsAv = q => dsAvN(q.n, q.st, q.pres);
 /* equilibrio di uno scambio: quanto vale ciò che dai rispetto a ciò che chiedi (1 = alla pari). Un altro allenatore guarda anche questo, non solo i suoi punti. */
 const dsFM = xs => xs.reduce((s, x) => s + (x.p && x.p.lg ? FMR(x.p.lg) : 6), 0) / xs.length;
@@ -26,38 +48,50 @@ const dsFM = xs => xs.reduce((s, x) => s + (x.p && x.p.lg ? FMR(x.p.lg) : 6), 0)
 const dsFMok = (gv, rc) => dsFM(rc) >= dsFM(gv) - .15;
 const dsFair = (gv, rc) => gv.reduce((s, x) => s + x.v, 0) / Math.max(.01, rc.reduce((s, x) => s + x.v, 0));
 const dsV = q => q.base * dsAv(q);
-/* valore di una rosa: miglior modulo possibile + un po' di peso alle riserve */
-function dsTeamVal(list) {
-  const by = { P: [], D: [], C: [], A: [] }; list.forEach(x => by[x.r] && by[x.r].push(Math.max(0, x.v)));
-  for (const r in by) by[r].sort((a, b) => b - a);
-  const top = (r, k) => by[r].slice(0, k).reduce((s, v) => s + v, 0), nxt = (r, k, m) => by[r].slice(k, k + m).reduce((s, v) => s + v, 0);
-  let best = -1, bk = null;
-  for (const k in FORM) { const [d, c, a] = FORM[k], s = top('P', 1) + top('D', d) + top('C', c) + top('A', a); if (s > best) { best = s; bk = [d, c, a] } }
-  return best + DS_DEPTH * (nxt('P', 1, 1) + nxt('D', bk[0], 2) + nxt('C', bk[1], 2) + nxt('A', bk[2], 2)) }
+/* valore di una rosa = punti attesi a giornata del miglior modulo, con le riserve che entrano quando un titolare non gioca.
+   Per ogni reparto: giocatori in ordine di valore; ognuno porta il suo valore × probabilità che giochi × probabilità che
+   davanti a lui ne giochino meno di quanti ne servono (come i cambi automatici di Leghe, stesso ruolo). Se non basta nessuno: 0. */
+function dsRole(list, kmax) {
+  const L = list.slice().sort((a, b) => b.b - a.b), E = new Array(kmax + 1).fill(0);
+  let dist = [1];                                   /* dist[j] = probabilità che j giocatori più forti siano disponibili */
+  for (const x of L) {
+    const a = Math.max(0, Math.min(1, x.a)), b = Math.max(0, x.b);
+    let cum = 0; for (let k = 1; k <= kmax; k++) { cum += dist[k - 1] || 0; E[k] += b * a * cum }
+    const nd = new Array(dist.length + 1).fill(0); dist.forEach((p, j) => { nd[j] += p * (1 - a); nd[j + 1] += p * a }); dist = nd }
+  return E }
+const DS_KM = { P: 1, D: 5, C: 5, A: 3 };
+const dsPrep = list => { const by = { P: [], D: [], C: [], A: [] }; list.forEach(x => by[x.r] && by[x.r].push(x)); const E = {}; for (const r in by) E[r] = dsRole(by[r], DS_KM[r]); return { by, E } };
+const dsFval = E => { let best = -1; for (const k in FORM) { const [d, c, a] = FORM[k], s = E.P[1] + E.D[d] + E.C[c] + E.A[a]; if (s > best) best = s } return best };
+/* valore dopo aver tolto "out" e aggiunto "inn": ricalcola solo i reparti toccati */
+const dsSwap = (S, out, inn) => { const E = { ...S.E }; new Set(out.concat(inn).map(x => x.r)).forEach(r => { E[r] = dsRole(S.by[r].filter(x => !out.includes(x)).concat(inn.filter(x => x.r == r)), DS_KM[r]) }); return dsFval(E) };
+const dsTeamVal = list => dsFval(dsPrep(list).E);
 
 function dsBuild() {
-  const T = {}; TEAMS.forEach(t => T[t] = P.filter(p => p.o == t).map(p => ({ n: p.n, r: p.r, v: dsV(p), p, o: t })));
+  const T = {}; TEAMS.forEach(t => T[t] = P.filter(p => p.o == t).map(p => ({ n: p.n, r: p.r, b: p.base, a: dsAv(p), v: dsV(p), p, o: t })));
   const val = {}; TEAMS.forEach(t => val[t] = dsTeamVal(T[t]));
-  /* forza per reparto: media dei titolari tipo (1 P, 3 D, 4 C, 3 A) */
-  const str = {}; TEAMS.forEach(t => { str[t] = {}; for (const r in DS_NEED) { const a = T[t].filter(x => x.r == r).map(x => x.v).sort((x, y) => y - x).slice(0, DS_NEED[r]); str[t][r] = a.reduce((s, v) => s + v, 0) / DS_NEED[r] } });
+  /* forza per reparto: punti attesi per posto (1 P, 3 D, 4 C, 3 A), riserve comprese */
+  const str = {}; TEAMS.forEach(t => { str[t] = {}; for (const r in DS_NEED) str[t][r] = dsRole(T[t].filter(x => x.r == r), DS_NEED[r])[DS_NEED[r]] / DS_NEED[r] });
   const rank = (t, r) => 1 + TEAMS.filter(u => str[u][r] > str[t][r]).length;
   const mine = T[MY], V0 = val[MY];
 
   /* --- 1. diagnosi --- */
   const diag = ['P', 'D', 'C', 'A'].map(r => {
     const rk = rank(MY, r), L = mine.filter(x => x.r == r).sort((a, b) => b.v - a.v), avgStart = TEAMS.reduce((s, t) => s + str[t][r], 0) / TEAMS.length;
-    const good = L.filter(x => x.v >= avgStart * .92), notes = [];
+    /* "buono" = chi rende almeno quanto un titolare medio della lega in quel ruolo e gioca con continuità */
+    const avgB = TEAMS.reduce((s, t) => { const a = T[t].filter(x => x.r == r).sort((x, y) => y.v - x.v).slice(0, DS_NEED[r]); return s + a.reduce((u, x) => u + x.b, 0) / Math.max(1, a.length) }, 0) / TEAMS.length;
+    const good = L.filter(x => x.b >= avgB - .1 && x.a >= .6), notes = [];
     const need = r == 'P' ? 1 : r == 'D' ? 4 : r == 'C' ? 4 : 2;
     if (good.length < need) notes.push(good.length ? `solo ${good.length} sopra la media della lega` : 'nessuno sopra la media della lega');
     else if (good.length >= need + 2) notes.push(`${good.length - need} buoni in più: merce di scambio`);
-    const inj = L.filter(x => LONG.includes(x.n)); if (inj.length) notes.push('fuori a lungo: ' + inj.map(x => sn(x.n)).join(', '));
+    const inj = L.filter(x => LONG.includes(x.n)); if (inj.length) notes.push('infortunati: ' + inj.map(x => { const m = dsMiss(x.n, x.p.st); return sn(x.n) + (m ? ` (ancora ~${m} giornat${m == 1 ? 'a' : 'e'})` : ' (rientro vicino)') }).join(', '));
     return { r, rk, lv: rk <= 3 ? 'forte' : rk <= 7 ? 'nella media' : 'debole', notes, avg: avgStart } });
   const weakR = diag.slice().sort((a, b) => b.rk - a.rk)[0];
 
   /* --- 2. svincolati utili --- */
   const free = LG.map((p, i) => ({ i, p })).filter(x => !USED.has(x.i) && x.p[3] >= 3 && !LONG.includes(x.p[0]) && !outNews(x.p) && (INJN[x.p[0]] != 'infortunato' && INJN[x.p[0]] != 'squalificato'))
     .map(x => { const p = x.p, Tq = tech(p[2], p, x.i, p[1], null), l = (p[8] || []).slice(-3), fo = l.length >= 2 ? l.reduce((s, v) => s + Math.min(v, 12), 0) / l.length : null;
-      return { n: p[0], t: p[1], r: p[2], v: Tq.neu * dsAvN(p[0], INJN[p[0]], p[3]), lg: p, fo, fm: FMR(p), pres: p[3], pct: PCT[p[0]] } });
+      const a = dsAvN(p[0], INJN[p[0]], p[3]);
+      return { n: p[0], t: p[1], r: p[2], b: Tq.neu, a, v: Tq.neu * a, lg: p, fo, fm: FMR(p), pres: p[3], pct: PCT[p[0]] } });
   const fa = [];
   free.forEach(x => {
     let best = null;
@@ -74,24 +108,23 @@ function dsBuild() {
   /* --- 3. scambi (1 per 1 e 2 per 2, stessi ruoli: le rose di Leghe hanno un numero fisso per ruolo) --- */
   const S = standings(), pos = t => S.findIndex(s => s.t == t) + 1, myPos = pos(MY), myPt = (S.find(s => s.t == MY) || {}).pt || 0;
   const rival = t => { const s = S.find(x => x.t == t); return s && (Math.abs(s.pt - myPt) <= 4 || pos(t) <= 3) };
-  const trades = [];
-  const give1 = mine.filter(x => !MUST.includes(x.n) && x.v > 0);
+  const trades = [], SM = dsPrep(mine);
+  const give1 = mine.filter(x => !MUST.includes(x.n) && x.v > 0), key2 = (x, y) => [x.r, y.r].sort().join('');
   TEAMS.filter(t => t != MY).forEach(t => {
-    const his = T[t], H0 = val[t], get = his.filter(x => x.v > 0 && !LONG.includes(x.n));
-    const evalT = (gv, rc) => {
-      const me2 = mine.filter(x => !gv.includes(x)).concat(rc.map(x => ({ ...x, o: MY }))), hi2 = his.filter(x => !rc.includes(x)).concat(gv.map(x => ({ ...x, o: t })));
-      return { gm: dsTeamVal(me2) - V0, gt: dsTeamVal(hi2) - H0 } };
+    const his = T[t], H0 = val[t], SH = dsPrep(his), get = his.filter(x => x.v > 0 && !LONG.includes(x.n));
+    /* prima i controlli che costano poco (equilibrio, fantamedia), poi il guadagno di lui, infine il tuo */
+    const tryT = (gv, rc, g) => { if (dsFair(gv, rc) < .9 || !dsFMok(gv, rc)) return; const gt = dsSwap(SH, rc, gv) - H0; if (gt < -.05) return;
+      const gm = dsSwap(SM, gv, rc) - V0; if (gm >= g) trades.push({ t, give: gv, get: rc, gm, gt }) };
+    /* 1 per 1 stesso ruolo: quasi sempre un gioco a somma zero, esce solo se le panchine sono molto diverse */
     for (const b of get) for (const a of give1) {
       if (a.r != b.r) continue;
-      const e = evalT([a], [b]); if (e.gm >= .15 && e.gt >= -.05 && dsFair([a], [b]) >= .9 && dsFMok([a], [b])) trades.push({ t, give: [a], get: [b], ...e }) }
-    /* 2 per 2: due dei miei che servono meno, per due suoi */
-    const spare = give1.filter(x => dsTeamVal(mine.filter(z => z !== x)) - V0 > -.35).sort((a, b) => b.v - a.v).slice(0, 8);
-    const hisTop = get.slice().sort((a, b) => b.v - a.v).slice(0, 12), key2 = (x, y) => [x.r, y.r].sort().join('');
-    for (let i = 0; i < spare.length; i++) for (let j = i + 1; j < spare.length; j++) {
-      const k = key2(spare[i], spare[j]);
-      for (let u = 0; u < hisTop.length; u++) for (let w = u + 1; w < hisTop.length; w++) {
-        if (key2(hisTop[u], hisTop[w]) != k) continue;
-        const e = evalT([spare[i], spare[j]], [hisTop[u], hisTop[w]]); if (e.gm >= .25 && e.gt >= 0 && dsFair([spare[i], spare[j]], [hisTop[u], hisTop[w]]) >= .9 && dsFMok([spare[i], spare[j]], [hisTop[u], hisTop[w]])) trades.push({ t, give: [spare[i], spare[j]], get: [hisTop[u], hisTop[w]], ...e }) } } });
+      tryT([a], [b], .15) }
+    /* 2 per 2 con gli stessi ruoli in tutto (anche ruoli diversi: es. un tuo centrocampista + un tuo attaccante per un suo
+       centrocampista + un suo attaccante). È qui che nascono gli scambi utili a entrambi: ognuno rinforza il reparto dove è più corto. */
+    const hisTop = get.slice().sort((a, b) => b.v - a.v).slice(0, 14), HP = {};
+    for (let u = 0; u < hisTop.length; u++) for (let w = u + 1; w < hisTop.length; w++) (HP[key2(hisTop[u], hisTop[w])] ||= []).push([hisTop[u], hisTop[w]]);
+    for (let i = 0; i < give1.length; i++) for (let j = i + 1; j < give1.length; j++)
+      for (const rc of HP[key2(give1[i], give1[j])] || []) tryT([give1[i], give1[j]], rc, .2) });
   trades.forEach(x => { x.fair = dsFair(x.give, x.get); x.acc = x.gt >= .2 && x.fair >= 1 ? 3 : x.gt >= 0 && x.fair >= .97 ? 2 : 1; x.riv = rival(x.t) && x.gt > .2; x.sc = x.gm + .5 * Math.min(x.gt, .5) - (x.riv ? .3 : 0) - (x.acc == 1 ? .3 : 0) });
   trades.sort((a, b) => b.sc - a.sc);
   const trTop = [], seenT = {}, seenP = new Set();
@@ -120,7 +153,9 @@ function dsPlan(R) {
   if (!SEAS) SEAS = season(0); const base = SEAS.find(o => o.t == MY);
   const fa = R.faTop[0], tr = R.trTop.find(x => !fa || !x.give.some(g => g.n == fa.out.n));
   if (!fa && !tr) return null;
-  const gm = (fa ? fa.g : 0) + (tr ? tr.gm : 0), am = tr ? { [tr.t]: tr.gt * .6 } : null, s = dsSeason(gm, am);
+  /* le due mosse insieme (non sempre si sommano: possono toccare lo stesso reparto) */
+  const M = R.T[MY], after = M.filter(x => !(fa && x === fa.out) && !(tr && tr.give.includes(x))).concat(fa ? [fa.x] : [], tr ? tr.get : []);
+  const gm = dsTeamVal(after) - R.V0, am = tr ? { [tr.t]: tr.gt * .6 } : null, s = dsSeason(gm, am);
   return { fa, tr, gm, base, s } }
 
 /* ---------- vista ---------- */
