@@ -20,7 +20,7 @@ Ultimo aggiornamento: 11 dicembre 2026 (app v1.0.6).
 
 ## Da fare (nessun blocco, solo tempo)
 
-- **Revisione profonda del consiglio di formazione** (priorità 1): valori attesi giocatore per giocatore, probabilità di giocare, scelta del modulo, ballottaggi, modificatore, e spiegazioni concrete invece di frasi generiche.
+- **Formazione, seconda parte**: taratura del modificatore e del voto atteso con dati veri delle giornate passate (servono formazioni e voti delle giornate 1-11, o almeno i modificatori presi), correlazione tra compagni di squadra.
 
 - **Calendario Serie A oltre la giornata successiva**: nel calendario di lega gli incroci di Serie A ci sono solo per questa giornata e la prossima (servirebbe il calendario completo da fantacalcio.it, bloccato dall'ambiente cloud). Usarlo anche nel DS.
 - **xG aggiornati in automatico** nell'app (oggi restano quelli del file iniziale).
@@ -30,6 +30,8 @@ Ultimo aggiornamento: 11 dicembre 2026 (app v1.0.6).
 - **Verificare "Aggiorna" sul telefono vero** (finora provato solo nel browser).
 
 ## Fatte di recente
+
+- Revisione del consiglio di formazione (11/12): 11 scelti con i cambi automatici, modulo consigliato usato davvero, numeri coerenti tra pronostico/moduli/ballottaggi, riquadro "Perché questa formazione".
 
 - Calendario con difficoltà (11/12): scheda Lega con le prossime 4 partite, colori e spiegazioni.
 

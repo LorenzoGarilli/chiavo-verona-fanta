@@ -30,6 +30,7 @@ button,select{font:inherit;color:inherit}:focus-visible{outline:3px solid var(--
 .tip{padding:10px 0;border-top:1px solid var(--line);line-height:1.45}.tip:first-of-type{border-top:0;padding-top:0}
 .more{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:16px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--surf);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}.more span{color:var(--mut)}
 .mv{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}.mv:first-of-type{border-top:0;padding-top:4px}.mv>div{min-width:0}.mv .pill{flex:none}
+.why2 ul{margin:0;padding:0 8px 0 26px;font-size:14px;line-height:1.5}.why2 li{margin:6px 0}.why2 p{font-size:12px;margin:10px 8px 0}
 </style></head><body>
 
 <style>
@@ -415,9 +416,23 @@ const P=[];for(const o in RO)RO[o].forEach(([n,c,r])=>{const li=LMAP[n],lg=li!=n
  const pct=PCT[n]!=null&&!OVR[n]&&st!='infortunato'&&st!='squalificato'?PCT[n]:null,pv=pct!=null?pct/100:(AVL[st]??1);P.push({i:P.length,li,n,r,o,cost:c,lg,pct,T,base:T.neu,fo:T.fo,pres:lg?lg[3]:0,m:T.fix+T.dfx,h:T.hm,t,st,opp:fx?fx.opp:null,home:fx?fx.home:null,ko:fx?fx.ko:null,xp:T.xp,pv,xfp:T.xp*pv})});
 const lab=p=>p.pct!=null&&p.st!='infortunato'&&p.st!='squalificato'?(p.pct>=75?(p.xp>=7.2?['Da schierare','k-top']:['Titolare','k-ok']):p.pct>=45?['Ballottaggio','k-warn']:['In dubbio','k-warn']):p.st=='infortunato'||p.st=='squalificato'?['Fuori','k-bad']:p.st=='dubbio'?['In dubbio','k-warn']:p.st=='riserva'?['Riserva','k-mut']:p.st=='ballottaggio'?['Ballottaggio','k-warn']:p.xp>=7.2?['Da schierare','k-top']:['Titolare','k-ok'];
 const pill=p=>{const[l,k]=lab(p);return`<span class="pill ${k}">${l}${p.pct!=null&&p.pct<95&&k!='k-bad'?' '+p.pct+'%':''}</span>`};
-let mod=LS.get('modPref','3-4-3'),opn=NXT?(NXT.h==MY?NXT.a:NXT.h):TEAMS[1],N,ME,OP,REC,tab=LS.get('tab','g'),sim=null,CUS=LS.get('xi_g'+CURG,null),official=LS.get('off_g'+CURG,null),stF='me',stR='',stS=['fm',-1];
+let mod=LS.get('modPref',null)||'4-4-2',opn=NXT?(NXT.h==MY?NXT.a:NXT.h):TEAMS[1],N,ME,OP,REC,tab=LS.get('tab','g'),sim=null,CUS=LS.get('xi_g'+CURG,null),official=LS.get('off_g'+CURG,null),stF='me',stR='',stS=['fm',-1];
 if(!FORM[mod])mod='3-4-3';
-function best(o,cus,NN){NN=NN||N;const d=P.filter(p=>p.o==o).sort((a,b)=>b.xfp-a.xfp);let xi=[];for(const r in NN){const must=o==MY?d.filter(p=>p.r==r&&isMust(p)):[],pref=[...must,...(cus?d.filter(p=>p.r==r&&cus.includes(p.n)&&!must.includes(p)):[])].slice(0,NN[r]);xi=xi.concat(pref,d.filter(p=>p.r==r&&!pref.includes(p)).slice(0,NN[r]-pref.length))}const rest=d.filter(p=>!xi.includes(p));const bn=rest.filter(p=>p.r=='P').slice(0,1);['D','C','A'].forEach(r=>{const q=rest.find(p=>p.r==r&&p.pv>0)||rest.find(p=>p.r==r);if(q)bn.push(q)});rest.filter(p=>!bn.includes(p)).forEach(p=>bn.push(p));return{d,xi,bench:bn}}
+/* valore atteso di un reparto con i cambi automatici: titolari (voto atteso × prob. che giochi) + riserve dello stesso ruolo,
+   in ordine di panchina, che entrano quando un titolare non gioca. Così un titolare incerto ma forte vale anche per chi lo copre. */
+function roleEV(st,bn){let A=[1],s=0;st.forEach(p=>{s+=p.xp*p.pv;const q=1-p.pv,nA=new Array(A.length+1).fill(0);A.forEach((v,k)=>{nA[k]+=v*p.pv;nA[k+1]+=v*q});A=nA});
+ const gt=k=>{let t=0;for(let j=k+1;j<A.length;j++)t+=A[j];return t};let Pl=[1],sub=0;
+ bn.forEach(b=>{let pr=0;Pl.forEach((v,k)=>pr+=v*gt(k));sub+=b.xp*b.pv*pr;const nP=new Array(Pl.length+1).fill(0);Pl.forEach((v,k)=>{nP[k]+=v*(1-b.pv);nP[k+1]+=v*b.pv});Pl=nP});return{s,sub,t:s+sub}}
+/* ordine di panchina nello stesso ruolo: prima chi rende di più quando gioca (se non gioca si passa al successivo), in fondo chi non gioca quasi mai */
+const benchOrd=L=>L.slice().sort((a,b)=>(b.pv>=.05)-(a.pv>=.05)||b.xp-a.xp);
+const combos=(a,k)=>{const out=[];const go=(i,c)=>{if(c.length==k){out.push(c.slice());return}for(let j=i;j<=a.length-(k-c.length);j++){c.push(a[j]);go(j+1,c);c.pop()}};if(k<=0)return[[]];if(k>a.length)return[a.slice()];go(0,[]);return out};
+function best(o,cus,NN){NN=NN||N;const d=P.filter(p=>p.o==o).sort((a,b)=>b.xfp-a.xfp);let xi=[],bn=[];const ev={};
+ for(const r of['P','D','C','A']){const k=NN[r]||0,pool=d.filter(p=>p.r==r),must=o==MY?pool.filter(p=>isMust(p)):[],forced=[...must,...(cus?pool.filter(p=>cus.includes(p.n)&&!must.includes(p)):[])].slice(0,k),free=pool.filter(p=>!forced.includes(p)).slice(0,10);
+  /* a parità quasi esatta meglio chi è sicuro di giocare (meno cambi da sprecare, meno sorprese): piccolo premio 0,1 × prob. */
+  let bst=null;for(const c of combos(free,k-forced.length)){const st=forced.concat(c),rest=benchOrd(pool.filter(p=>!st.includes(p))),e=roleEV(st,rest),sc=e.t+.1*st.reduce((u,p)=>u+p.pv,0);if(!bst||sc>bst.sc+1e-9)bst={st,rest,e,sc}}
+  if(!bst)bst={st:forced,rest:benchOrd(pool.filter(p=>!forced.includes(p))),e:roleEV(forced,[])};
+  xi=xi.concat(bst.st.slice().sort((a,b)=>b.xfp-a.xfp));bn=bn.concat(bst.rest);ev[r]=bst.e}
+ return{d,xi,bench:bn,ev}}
 function recalc(){const[a,b,c]=FORM[mod];N={P:1,D:a,C:b,A:c};ME=best(MY,CUS);REC=best(MY,null);OP=best(opn,null,opN());applyLU();sim=null}
 /* modulo dell'avversario: il suo più forte, indipendente dal tuo (finché non carichi la sua formazione) */
 let OPMK='',OPN=null;function opN(){if(OPMK==opn&&OPN)return OPN;const d=P.filter(p=>p.o==opn).sort((a,b)=>b.xfp-a.xfp);let bk=null,bv=-1;for(const k in FORM){const[a,b,c]=FORM[k],NN={P:1,D:a,C:b,A:c};let s=a>=4?1.5:0;for(const r in NN)s+=d.filter(p=>p.r==r).slice(0,NN[r]).reduce((t,p)=>t+p.xfp,0);if(s>bv){bv=s;bk=NN}}OPMK=opn;return OPN=bk}
@@ -425,10 +440,12 @@ const SD={P:1.5,D:1.2,C:1.5,A:2.2},MODS=[[6,1],[6.25,2],[6.5,3],[6.75,4],[7,5]],
 const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let q=Math.imul(s^s>>>15,1|s);q=q+Math.imul(q^q>>>7,61|q)^q;return((q^q>>>14)>>>0)/4294967296};
 const corr=(a,b)=>{const n=a.length;let ma=0,mb=0;for(let i=0;i<n;i++){ma+=a[i];mb+=b[i]}ma/=n;mb/=n;let c=0,va=0,vb=0;for(let i=0;i<n;i++){c+=(a[i]-ma)*(b[i]-mb);va+=(a[i]-ma)**2;vb+=(b[i]-mb)**2}return c/Math.sqrt(va*vb||1)};
 const pc=(a,q)=>Float64Array.from(a).sort()[Math.floor(q*(a.length-1))];
+/* peso della simulazione della partita rispetto allo storico in lega: uguale ovunque (pronostico, moduli, ballottaggi) */
+const SIMK=.8;
 function runSim(){const n=6000,r=rng(11),a=side(ME.xi,n,r),b=side(OP.xi,n,r),g=t=>Math.max(0,Math.floor((t-RULES.first)/RULES.step)+1),[m1,s1]=MS(H[MY]),[m2,s2]=MS(H[opn]);
  const R={w:0,d:0,l:0},Hs={w:0,d:0,l:0},sc={};for(let i=0;i<n;i++){const x=g(a.tot[i]),y=g(b.tot[i]);x>y?R.w++:x==y?R.d++:R.l++;const k=x+'-'+y;sc[k]=(sc[k]||0)+1;const hx=g(m1+gs(r)*s1),hy=g(m2+gs(r)*s2);hx>hy?Hs.w++:hx==hy?Hs.d++:Hs.l++}
  const mg=a.tot.map((v,i)=>v-b.tot[i]),av=x=>x.reduce((s,v)=>s+v,0)/n,P2=o=>({w:o.w/n,d:o.d/n,l:o.l/n});
- const pr=P2(R),ph=P2(Hs),lv=LIVE&&Date.now()>=DEADLINE,k=lv?1:.8;/* 80% simulazione della partita, 20% storico in lega (prima era 50/50 e gonfiava le percentuali) */sim={pr,ph,lv,w:k*pr.w+(1-k)*ph.w,d:k*pr.d+(1-k)*ph.d,l:k*pr.l+(1-k)*ph.l,ma:av(a.tot),mo:av(b.tot),qa:[.1,.9].map(q=>pc(a.tot,q)),qo:[.1,.9].map(q=>pc(b.tot,q)),mod:av(a.mdf),
+ const pr=P2(R),ph=P2(Hs),lv=LIVE&&Date.now()>=DEADLINE,k=lv?1:SIMK;/* 80% simulazione della partita, 20% storico in lega (prima era 50/50 e gonfiava le percentuali) */sim={pr,ph,lv,w:k*pr.w+(1-k)*ph.w,d:k*pr.d+(1-k)*ph.d,l:k*pr.l+(1-k)*ph.l,ma:av(a.tot),mo:av(b.tot),qa:[.1,.9].map(q=>pc(a.tot,q)),qo:[.1,.9].map(q=>pc(b.tot,q)),mod:av(a.mdf),
  sc:Object.entries(sc).sort((x,y)=>y[1]-x[1]).slice(0,4).map(([k,v])=>[k,v/n]),dr:ME.xi.map((p,j)=>[p,corr(a.pts[j],mg)]).sort((x,y)=>y[1]-x[1]).slice(0,3)}}
 let MODV={},BEST='3-4-3';function bestMod(){const keep=mod;for(const k in FORM){mod=k;recalc();const s=side(REC.xi,12000,rng(7));MODV[k]=s.tot.reduce((x,v)=>x+v,0)/12000}mod=keep;BEST=Object.keys(MODV).sort((a,b)=>MODV[b]-MODV[a])[0]}
 const vt=p=>LIVE&&Date.now()>=DEADLINE?VOTES[p.n]:null;
@@ -569,7 +586,9 @@ function closeSheet(){$('#sheet').classList.remove('on')}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 function swapIn(a,b){const A=P[a],B=P[b],xi=ME.xi.map(p=>p.n),ia=xi.indexOf(A.n),ib=xi.indexOf(B.n);if(ia>=0&&ib<0)xi[ia]=B.n;else if(ib>=0&&ia<0)xi[ib]=A.n;CUS=xi;LS.set('xi_g'+CURG,CUS);closeSheet();recalc();draw()}
 function resetXI(){CUS=null;LS.set('xi_g'+CURG,null);recalc();draw()}
-function setMod(v){mod=v;LS.set('modPref',v);recalc();draw()}
+function setMod(v){if(v=='auto'){LS.set('modPref',null);mod=(modRank()[0]||{}).k||mod}else{mod=v;LS.set('modPref',v)}recalc();draw()}
+/* modulo: se non l'hai scelto tu, si usa quello consigliato dalla simulazione (prima restava il 3-4-3 di partenza anche quando il consigliato era un altro) */
+function autoMod(){if(LS.get('modPref',null)||CUS)return;const k=Date.now()<DEADLINE?(modRank()[0]||{}).k:BEST;if(k&&k!=mod){mod=k;recalc()}}
 function setRule(k,v){RULES[k]=v;LS.set('rules',RULES);WINK='';MODK='';bestMod();recalc();draw()}
 function saveOff(){official={txt:exp(),ts:Date.now()};LS.set('off_g'+CURG,official);draw()}
 function cp(){const done=()=>{$('#lg').textContent='Formazione copiata.'};try{navigator.clipboard.writeText(exp()).then(done,sel0)}catch(e){sel0()}}
@@ -739,12 +758,14 @@ const mtch=p=>p.t&&p.opp?`<span class="p2m" aria-label="${esc2(p.t)} contro ${es
 P.forEach(p=>{if(p.pct==null&&(p.st=='riserva'||p.st=='sconosciuto')){p.pv=Math.max(.02,Math.min(.5,.8*(p.pres||0)/14));p.xfp=p.xp*p.pv}});
 P.forEach(p=>{if(p.pct==null&&p.st=='dubbio'&&(p.pres||0)<8){p.pv=.15;p.xfp=p.xp*p.pv}});
 P.forEach(p=>{if(p.r=='P'){const e=evPar(p);if(e&&e.gk){p.xp=e.vb-e.lam+Math.exp(-e.lam)+3*e.ps;p.xfp=p.xp*p.pv}}});
+/* chi è incerto (sotto il 75%) spesso gioca poco o entra a partita in corso: il voto atteso quando gioca si avvicina al 6 (xp0 = valore pieno). È una stima. */
+const adjXP=p=>{if(p.xp0==null)p.xp0=p.xp;const c=p.pv>0&&p.pv<.75&&p.xp0>6?(p.xp0-6)*(1-p.pv)*.5:0;p.xp=p.xp0-c;p.xfp=p.xp*p.pv;p._ev=undefined};P.forEach(adjXP);
 /* intoccabili: giocano sempre, tranne se infortunati o squalificati */
 let MUST=LS.get('must',null);if(!Array.isArray(MUST))MUST=['Varela G.'];
 const isMust=p=>MUST.includes(p.n)&&p.st!='infortunato'&&p.st!='squalificato';
 function togMust(i){const p=P[i];MUST=MUST.includes(p.n)?MUST.filter(n=>n!=p.n):[...MUST,p.n];LS.set('must',MUST);MODK='';BALK='';WINK='';recalc();draw();openP(i)}
 function setOvr(i,v){const p=P[i],o=LS.get('ovr',{});o[p.n]=v||'';LS.set('ovr',o);if(v){p.st=v;p.pct=null;p.pv=AVL[v]}else{p.st=stOf0(p.n,p.lg);p.pct=PCT[p.n]!=null&&p.st!='infortunato'&&p.st!='squalificato'?PCT[p.n]:null;p.pv=p.pct!=null?p.pct/100:(AVL[p.st]??1);if(p.pct==null&&p.st=='riserva')p.pv=Math.max(.02,Math.min(.5,.8*(p.pres||0)/14))}
- if(!p.pct&&p.st=='dubbio'&&(p.pres||0)<8)p.pv=.15;
+ if(!p.pct&&p.st=='dubbio'&&(p.pres||0)<8)p.pv=.15;adjXP(p);
  OVR[p.n]=v||undefined;p.xfp=p.xp*p.pv;WINK='';MODK='';BALK='';sim=null;recalc();draw();openP(i)}
 const stOf0=(n,lg)=>{const s=OVR[n];OVR[n]=undefined;const r=stOf(n,lg);OVR[n]=s;return r};
 function ovrRow(p){const cur=OVR[p.n]||'',B=[['titolare','Gioca'],['ballottaggio','Ballottaggio'],['dubbio','In dubbio'],['infortunato','Fuori']];
@@ -812,13 +833,13 @@ const esc2=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let MODR=null,MODK='';
 function modRank(){const key=opn+'|'+(LIVE&&Date.now()>=DEADLINE);if(MODK==key&&MODR)return MODR;
  if(!sim)runSim();const HPH=sim&&sim.ph;const n=6000,g=t=>Math.max(0,Math.floor((t-RULES.first)/RULES.step)+1),b=side(OP.xi,n,rng(9)),keep=mod,r=[];
- for(const k in FORM){mod=k;recalc();const a=side(REC.xi,n,rng(5),REC.bench);let w=0,d=0;for(let i=0;i<n;i++){const x=g(a.tot[i]),y=g(b.tot[i]);if(x>y)w++;else if(x==y)d++}const lv=LIVE&&Date.now()>=DEADLINE,kk=lv?1:.5,H0=HPH||{w:0,d:0},ww=kk*w/n+(1-kk)*H0.w,dd=kk*d/n+(1-kk)*H0.d;r.push({k,w:ww,d:dd,e:3*ww+dd,e0:(3*w+d)/n,ws:w/n,ds:d/n})}
+ for(const k in FORM){mod=k;recalc();const a=side(REC.xi,n,rng(5),REC.bench);let w=0,d=0;for(let i=0;i<n;i++){const x=g(a.tot[i]),y=g(b.tot[i]);if(x>y)w++;else if(x==y)d++}const lv=LIVE&&Date.now()>=DEADLINE,kk=lv?1:SIMK,H0=HPH||{w:0,d:0},ww=kk*w/n+(1-kk)*H0.w,dd=kk*d/n+(1-kk)*H0.d,av=x=>x.reduce((u,v)=>u+v,0)/n;r.push({k,w:ww,d:dd,e:3*ww+dd,e0:(3*w+d)/n,ws:w/n,ds:d/n,ma:av(a.tot),md:av(a.mdf)})}
  mod=keep;recalc();r.sort((a,b)=>b.e-a.e);if(r[1]&&r[0].e0-r[1].e0<.05&&FORM[r[1].k][2]>FORM[r[0].k][2])r.unshift(r.splice(1,1)[0]);MODK=key;return MODR=r}
 function modNote(k){if(!RULES.mod||FORM[k][0]<4)return'';const keep=mod;mod=k;recalc();const d=REC.xi.filter(p=>p.r=='D').sort((a,b)=>a.pv-b.pv)[0];mod=keep;recalc();return d&&d.pv<.85?' · se gioca '+sn(d.n):FORM[mod][0]<4?' · con il modificatore':''}
 function modRow(){const R=modRank(),b=R[0],z=R[R.length-1],pc=x=>Math.round(x.w*100)+'%';
  return`<div class="mods"><button class="mc ${mod==b.k?'on':''}" onclick="setMod('${b.k}')"><small>${mod==b.k?'Modulo consigliato ✓':'Modulo consigliato · tocca per usarlo'}</small><b>${b.k}</b><span>vinci ${pc(b)} · partita ${Math.round(b.ws*100)}%${modNote(b.k)}</span></button>${z.k!=b.k?`<div class="mc bad"><small>Da evitare</small><b>${z.k}</b><span>vinci ${pc(z)} · partita ${Math.round(z.ws*100)}%</span></div>`:''}</div>
  <button class="lk ctr mall" onclick="MODALL=!MODALL;draw()" aria-expanded="${MODALL}">${MODALL?'Nascondi i moduli':'Tutti i moduli'}</button>
- ${MODALL?`<div class="card2 mlist"><div class="mhd"><span>Modulo</span><span>con lo storico</span><span>solo partita</span></div>${R.map(x=>`<button class="mrow${x.k==mod?' cur':''}${x.k==b.k?' best':''}" onclick="setMod('${x.k}')"><b>${x.k}</b><span class="mbar"><u style="width:${Math.max(3,Math.round(x.w/R[0].w*100))}%"></u></span><span class="mpc">${pc(x)}</span><span class="mps">${Math.round(x.ws*100)}%</span><span class="mtag">${x.k==mod?'in uso':x.k==b.k?'consigliato':''}</span></button>`).join('')}<p class="mnote">Probabilità di vincere contro ${esc2(opn)} con la formazione migliore per ogni modulo. «Con lo storico» mescola a metà la simulazione e i risultati che avete fatto finora in lega; «solo partita» è soltanto la simulazione di questa giornata. Tocca un modulo per usarlo.</p></div>`:''}`}
+ ${MODALL?`<div class="card2 mlist"><div class="mhd"><span>Modulo</span><span>con lo storico</span><span>solo partita</span></div>${R.map(x=>`<button class="mrow${x.k==mod?' cur':''}${x.k==b.k?' best':''}" onclick="setMod('${x.k}')"><b>${x.k}</b><span class="mbar"><u style="width:${Math.max(3,Math.round(x.w/R[0].w*100))}%"></u></span><span class="mpc">${pc(x)}</span><span class="mps">${Math.round(x.ws*100)}%</span><span class="mtag">${x.k==mod?'in uso':x.k==b.k?'consigliato':''}</span></button>`).join('')}<p class="mnote">Probabilità di vincere contro ${esc2(opn)} con la formazione migliore per ogni modulo. «Con lo storico» mescola la simulazione (80%) e i risultati che avete fatto finora in lega (20%); «solo partita» è soltanto la simulazione di questa giornata. Tocca un modulo per usarlo.</p></div>`:''}`}
 let MODALL=false;
 /* ballottaggi: ogni scambio titolare/riserva è simulato contro l'avversario (stessi numeri casuali, così conta solo la differenza) */
 let BALR=null,BALK='';
@@ -838,7 +859,7 @@ function balApply(pi,qi,mk){const A=P[pi],B=P[qi],xi=ME.xi.map(p=>p.n==A.n?B.n:p
 function balSide(z,on){const e=evPar(z),fo=z.r!='P'&&z.lg&&z.lg[8]&&z.lg[8].length?z.lg[8].slice(-3).map(v=>f(v,1)).join(' '):'',
   ch=e&&e.gk?'porta inviolata '+Math.round(Math.exp(-e.lam)*100)+'%':e&&e.lg!=null?'gol '+Math.round((1-Math.exp(-e.lg))*100)+'% · assist '+Math.round((1-Math.exp(-e.la))*100)+'%':'';
  return`<button class="bs2 ${on?'on':''}" onclick="openP(${z.i})"><span class="bn"><b>${sn(z.n)}</b></span>${z.opp?`<span class="bl">${z.home?'in casa contro ':'in trasferta contro '}${esc2(z.opp)}</span>`:''}<span class="bl"><em>${z.pv>0?Math.round(z.pv*100)+'%':'0%'}</em> gioca · voto ${f(z.xp,1)}</span>${ch?`<span class="bl">${ch}</span>`:''}${fo?`<span class="bl">ultimi ${fo}</span>`:''}</button>`}
-function balRow(x){const{p,q,mk,de}=x,kk=LIVE&&Date.now()>=DEADLINE?1:.5,pc=v=>Math.round(Math.abs(v*kk)*1000)/10,v=de>=.015?'good':de<=-.015?'bad':'',
+function balRow(x){const{p,q,mk,de}=x,kk=LIVE&&Date.now()>=DEADLINE?1:SIMK,pc=v=>Math.round(Math.abs(v*kk)*1000)/10,v=de>=.015?'good':de<=-.015?'bad':'',
  ps=v=>kk<1?` (partita ${v>0?'+':'−'}${f(Math.round(Math.abs(v)*1000)/10,1)}%)`:'',t=de>=.015?`Metti ${sn(q.n)}: +${f(pc(de),1)}% di vittoria${ps(de)}${mk?' · passi al '+mk:''}`:de<=-.015?`Tieni ${sn(p.n)}: con ${sn(q.n)} −${f(pc(de),1)}%${ps(de)}`:`Testa a testa: cambia meno dell'1% di vittoria`;
  return`<div class="bal2"><div class="bh"><b>${sn(p.n)} o ${sn(q.n)}?</b></div><div class="bp">${balSide(p,1)}${balSide(q,0)}</div>
  <div class="bv ${v}"><span>${t}</span><button class="sw2" onclick="balApply(${p.i},${q.i},${mk?`'${mk}'`:'null'})">${de>=.015?'Scambia':'Scambia comunque'}</button></div></div>`}
@@ -847,12 +868,27 @@ function mband(){const de=document.documentElement;if(de&&de.dataset&&!de.datase
  <div class="mw"><b>${W}%</b><small>di vincere<br>${f(s.ma,0)} – ${f(s.mo,0)} punti attesi</small></div>
  <div class="mb"><i class="w" style="width:${W}%"></i><i class="d" style="width:${D}%"></i><i class="l" style="flex:1"></i></div>
  <div class="ml"><span>vinci ${W}%</span><span>pari ${D}%</span><span>perdi ${L}%</span></div></button>`}
+/* perché questa formazione: modulo, scelte al limite reparto per reparto, rischi, partite di Serie A. Numeri veri del modello, niente frasi generiche. */
+function whyXI(){const out=[],seen=new Set(),pc=v=>Math.round(v*100)+'%',vv=x=>f(x,1),R=modRank(),cur=R.find(x=>x.k==mod),alt=R.find(x=>x.k!=mod);
+ if(cur&&alt){const dw=cur.ws-alt.ws,md=FORM[mod][0]>=4&&RULES.mod?cur.md:0;
+  out.push(`<b>Modulo ${mod}</b>: ${dw>=.005?`vinci il ${pc(cur.ws)} contro il ${pc(alt.ws)} del ${alt.k}`:dw<=-.005?`il ${alt.k} farebbe meglio (${pc(alt.ws)} contro ${pc(cur.ws)})`:`praticamente pari con il ${alt.k}`} (solo partita). Punti attesi ${vv(cur.ma)}${md>=.3?`, di cui +${vv(md)} di modificatore in media con 4 difensori`:''}.`)}
+ ['P','D','C','A'].forEach(r=>{const st=ME.xi.filter(p=>p.r==r&&!isMust(p)),bn=ME.bench.filter(q=>q.r==r&&q.pv>=.25);if(!st.length||!bn.length)return;
+  const p=st.slice().sort((a,b)=>a.xfp-b.xfp)[0],q=bn.slice().sort((a,b)=>b.xfp-a.xfp)[0],P1=sn(p.n),Q=sn(q.n),fx=z=>z.opp?(z.home?' in casa con '+z.opp:' fuori con '+z.opp):'';
+  let t;if(q.xp>p.xp+.05&&q.pv<p.pv)t=`${Q} vale di più quando gioca (${vv(q.xp)} contro ${vv(p.xp)}) ma gioca al ${pc(q.pv)}, ${P1} al ${pc(p.pv)}: tienilo come primo cambio`;
+  else if(p.pv<q.pv-.05)t=`${P1} gioca al ${pc(p.pv)} ma quando gioca vale ${vv(p.xp)} contro ${vv(q.xp)}; se salta entra ${Q}`;
+  else{const dfx=(p.T.fix+p.T.dfx+p.T.hm)-(q.T.fix+q.T.dfx+q.T.hm);const z=dfx>0?p:q,ez=z.T.fix+z.T.dfx+z.T.hm;t=`voto atteso ${vv(p.xp)} contro ${vv(q.xp)}${Math.abs(dfx)>=.2?` (${sn(z.n)} ha la partita ${ez<0?'meno difficile':'più facile'}:${fx(z)})`:''}`}
+  seen.add(p.n);out.push(`<b>${P1}</b> titolare e non <b>${Q}</b>: ${t}.`)});
+ ME.xi.filter(p=>p.pv<.75&&!seen.has(p.n)).forEach(p=>{const q=ME.bench.find(z=>z.r==p.r&&z.pv>=.5);out.push(`<b>${sn(p.n)}</b> gioca al ${pc(p.pv)}${isMust(p)?' (sempre titolare)':''}: ${q?`se non gioca entra ${sn(q.n)} (${vv(q.xp)})`:'in panchina non c’è un cambio sicuro dello stesso ruolo'}.`)});
+ const fxL=ME.xi.filter(p=>p.opp&&Math.abs(p.T.fix+p.T.dfx)>=.4).sort((a,b)=>Math.abs(b.T.fix+b.T.dfx)-Math.abs(a.T.fix+a.T.dfx)).slice(0,2);
+ fxL.forEach(p=>{const d=p.T.fix+p.T.dfx;out.push(`<b>${sn(p.n)}</b>: partita ${d>0?'facile':'difficile'} (${p.home?'in casa con':'fuori con'} ${esc2(p.opp)}), ${sg(d)} sul voto atteso.`)});
+ return out.length?`<div class="sh2">Perché questa formazione</div><div class="card2 why2"><ul>${out.map(t=>`<li>${t}</li>`).join('')}</ul><p class="mut">Stime del modello: voto atteso = fantamedia corretta per forma, xG, avversario e casa/fuori; le probabilità di giocare vengono da fantacalcio.it.</p></div>`:''}
 function vPre2(){const C=chk(),W=winPlan();if(!sim)runSim();const t=W.top;
  return ttl(UP('Chiude '+kof(DEADLINE)),'Formazione')+mband()+
  `<div class="hero pre"><div class="ph"><label class="ms">${mod}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><select aria-label="Modulo" onchange="setMod(this.value)">${(()=>{const M=modRank();return Object.keys(FORM).map(k=>{const x=M.find(y=>y.k==k);return`<option value="${k}" ${k==mod?'selected':''}>${k}${x?' · vinci '+Math.round(x.w*100)+'% (partita '+Math.round(x.ws*100)+'%)':''}</option>`}).join('')})()}</select></label><span class="mut2">Vinci <b>${Math.round(sim.w*100)}%</b>${sim.lv?'':`<small class="pm"> · partita ${Math.round(sim.pr.w*100)}%</small>`}</span></div>${pitch2(ME.xi,false)}</div>
  ${modRow()}
+ ${whyXI()}
  ${(()=>{const B=balPairs();return B.length?`<div class="sh2">Ballottaggi</div>${B.map(balRow).join('')}<p class="balh">Ogni scambio è simulato 4.000 volte contro ${esc2(opn)}, con chi entra dalla panchina e il modificatore. In evidenza chi è in formazione ora.</p>`:''})()}
- ${C.filter(p=>!balPairs().some(x=>x.p==p)).map(p=>{const alt=ME.bench.filter(q=>q.r==p.r).sort((a,b)=>b.pv-a.pv)[0];return`<button class="row2" onclick="openP(${p.i})"><span class="dt ${p.pv>0?'':'r'}"></span><span class="rt"><b>${sn(p.n)} ${p.pv>0?'al '+Math.round(p.pv*100)+'%':'non gioca'}</b><small>${alt?'Se salta, entra '+sn(alt.n):'Nessun sostituto in panchina'}</small></span>${CHEV}</button>`}).join('')}
+ ${C.filter(p=>p.pv<=0).map(p=>`<button class="row2" onclick="openP(${p.i})"><span class="dt r"></span><span class="rt"><b>${sn(p.n)} non gioca</b><small>Toglilo dalla formazione</small></span>${CHEV}</button>`).join('')}
  ${t&&t.kind=='mod'&&false?`<button class="row2" onclick="applyWin()"><span class="dt b"></span><span class="rt"><b>${t.kind=='mod'?'Passa al '+t.mod:'Metti '+sn(t.inn.n)+' per '+sn(t.out.n)}</b><small>Vittoria +${Math.max(1,Math.round((t.r.w-W.base.w)*100))}%</small></span><span class="ap">Applica</span></button>`:''}
  ${isCus()?`<button class="lk ctr" onclick="resetXI()">Torna alla formazione consigliata</button>`:''}
  ${typeof readyRow=='function'?readyRow():''}
@@ -872,7 +908,7 @@ function vMatch(){if(Date.now()>=DEADLINE)return vLive2();if(!sim)runSim();const
  <div class="pb"><i class="w" style="flex:${Math.max(W,1)}"></i><i class="d" style="flex:${Math.max(D,1)}"></i><i class="l" style="flex:${Math.max(L,1)}"></i></div>
  <div class="pbl"><span><b class="bw">${W}%</b> vinci</span><span><b>${D}%</b> pari</span><span><b>${L}%</b> perdi</span></div>
  <div class="pbl2">Solo questa partita: <b>${Math.round(s.pr.w*100)}%</b> vinci · <b>${Math.round(s.pr.d*100)}%</b> pari · <b>${Math.max(0,100-Math.round(s.pr.w*100)-Math.round(s.pr.d*100))}%</b> perdi</div></div>
- <div class="why"><div>Il risultato più probabile è <b>${s.sc[0][0]}</b>, ma esce solo nel ${Math.round(s.sc[0][1]*100)}% dei casi.</div><div class="wm">Ho simulato la giornata 6.000 volte: per ogni giocatore voto, gol, assist e cartellini, per i portieri i gol subiti, sempre contro la squadra che affronta davvero. La barra mescola a metà questa simulazione e i punteggi che tu e ${esc2(opn)} avete fatto finora in lega; la riga sotto è solo la simulazione di questa giornata.</div></div>
+ <div class="why"><div>Il risultato più probabile è <b>${s.sc[0][0]}</b>, ma esce solo nel ${Math.round(s.sc[0][1]*100)}% dei casi.</div><div class="wm">Ho simulato la giornata 6.000 volte: per ogni giocatore voto, gol, assist e cartellini, per i portieri i gol subiti, sempre contro la squadra che affronta davvero. La barra mescola questa simulazione (80%) e i punteggi che tu e ${esc2(opn)} avete fatto finora in lega; la riga sotto è solo la simulazione di questa giornata.</div></div>
  <div class="lbl">REPARTO PER REPARTO</div><div class="card2"><div class="duh"><span>Tu</span><span>${esc2(opn)}</span></div>${['P','D','C','A'].map(row).join('')}
  <div class="du"><span class="dv ${ma>mb+.3?'w':''}">+${f(ma,1)}</span><span class="dc"><b>Modificatore difesa</b><small>${ma>0&&mb>0?'lo prendete tutti e due':ma>0?'solo tu: lui gioca con 3 difensori':mb>0?'solo lui: tu giochi con 3 difensori':'nessuno dei due: difese a 3'}</small></span><span class="dv ${mb>ma+.3?'l':''}">+${f(mb,1)}</span></div></div>
  <div class="hint">Punti attesi in questa giornata: contano contro chi gioca ognuno e quanto è sicuro di giocare. Sopra i tuoi giocatori, sotto i suoi.</div>
@@ -916,6 +952,6 @@ function doneUpd(){const q=LS.get('upd_req',null);if(!q)return;LS.set('upd_req',
  else if(q.k=='ris')toast('✓ Risultati salvati: classifica e probabilità ricalcolate.');
  else if(q.warn&&q.warn.length)toast(`Aggiornamento parziale: ${q.warn.join('; ')}.`);
  else toast(q.v!=VUPD||q.d!=DUPD?`✓ Aggiornamento completato. Voti al ${VUPD}, infortuni e formazioni al ${DUPD}.`:`✓ Aggiornamento completato: hai già i dati più recenti (voti al ${VUPD}, infortuni al ${DUPD}).`)}
-bestMod();recalc();draw();doneUpd();
+bestMod();recalc();autoMod();draw();doneUpd();
 if(typeof appReady=='function')appReady();
 </script></body></html>
