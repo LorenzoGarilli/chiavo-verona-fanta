@@ -22,6 +22,12 @@ let fail = 0;
   const up = A.matchLegaf([['Martinez Jo.', 'Inter', 'P', 1, -1, 0, 6, 6, [6]], ['Zè Pedro', 'Cagliari', 'D', 1, 0, 0, 6, 6, [6]]], 'Cagliari',
     [{ full: 'Zé Pedro', gk: false, pres: 14, gol: 1, ass: 0, mv: 6.1, fm: 6.3, ult: [6, 7, 6.5] }]);
   assert.deepStrictEqual(Object.keys(up), ['1']); assert.strictEqual(up[1][3], 14);
+  const LGr = [['Paz N.', 'Como', 'C', 13, 4, 4, 6, 7.7, [7]], ['Douvikas', 'Como', 'A', 13, 6, 1, 6, 7.5, [7]], ['Butez', 'Como', 'P', 13, -10, 0, 6, 6, [6]], ['Thuram', 'Inter', 'A', 13, 6, 2, 6, 7.4, [7]], ['Martinez L.', 'Inter', 'A', 12, 5, 1, 6, 7.2, [7]]];
+  const rg = A.parseRigoristi('Menu Como Inter Notizie. Rigoristi: Como 1° Nico Paz 2° Anastasios Douvikas — Inter 1° Lautaro Martinez 2° Marcus Thuram. Altre notizie', LGr, ['Como', 'Inter']);
+  assert.deepStrictEqual(rg, { Como: ['Paz N.', 'Douvikas'], Inter: ['Martinez L.', 'Thuram'] });
+  const sp = (cls, n) => ({ classList: { contains: c => c == cls }, nextSibling: { textContent: n + ' ' } });
+  assert.deepStrictEqual(A.legafCards({ querySelectorAll: () => [sp('g', 3), sp('r', 1)], getAttribute: () => '6' }), { y: 3, rd: 1 });
+  assert.strictEqual(A.matchLegaf([['Zè Pedro', 'Cagliari', 'D', 1, 0, 0, 6, 6, [6]]], 'Cagliari', [{ full: 'Zé Pedro', gk: false, pres: 14, gol: 1, ass: 0, mv: 6.1, fm: 6.3, ult: [6], y: 2, rd: 0 }])[0][9].join(), '2,0');
   console.log('== funzioni di aggiornamento OK');
   const O = require(path.join(www, 'ocr.js')); let ln = 0;
   const W = t => t.split('\n').flatMap((r, y) => { ln++; return r.split(' ').filter(Boolean).map((w, x) => ({ t: w, x: x * 50, y: y * 30, line: ln })) });

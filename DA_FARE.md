@@ -8,8 +8,8 @@ Ultimo aggiornamento: 11 dicembre 2026 (app v1.0.6).
 | Cosa | Perché è ferma | Cosa serve per sbloccarla |
 |---|---|---|
 | **Statistiche da fantacalcio.it** (cartellini, rigori, assist per giocatore) in "Aggiorna" | Dall'ambiente cloud fantacalcio.it è bloccato: senza vedere le pagine vere non si scrive il lettore | Consentire `www.fantacalcio.it` (e `legaf.it`) nell'ambiente cloud, oppure lavorarci dal PC |
-| **Rigoristi da fantacalcio.it** (`/serie-a/rigoristi`) | Stesso blocco di sopra | Come sopra |
-| **xA (assist attesi) da Understat** per correggere gli assist fortunati | Sito da verificare (non ho trovato pagine 2026-27) e bloccato dall'ambiente | Consentire `understat.com` e controllare che i dati ci siano |
+| **Rigoristi: verificare sul telefono** | Il lettore è fatto ma provato solo su testo finto (fantacalcio.it rifiuta il server cloud) | Dopo «Aggiorna», controllare in Altro → Rosa → Rigoristi → Tutte le squadre |
+| **xG aggiornati e xA (assist attesi)** | understat.com è chiuso («torniamo presto»); su legaf gli xG/xA sono fermi al 3/9; fantacalcio.it rifiuta il server cloud | Trovare una fonte aggiornata raggiungibile (richiesta dell'utente dell'11/12) |
 | **API-Football** (infortuni, statistiche) | Mai fornita la chiave; non verificato se c'è ancora un piano gratuito | Chiave gratuita dell'utente (da mettere nelle impostazioni, mai nel codice) e dominio `v3.football.api-sports.io` consentito |
 
 ## Priorità dell'utente (11/12)
@@ -29,6 +29,8 @@ Ultimo aggiornamento: 11 dicembre 2026 (app v1.0.6).
 - **Lettura screenshot: verificare la velocità sul telefono vero** (v1.0.9 restava ferma: Android rinominava ita.traineddata.gz; dalla v1.0.10 il file è già scompattato).
 
 ## Fatte di recente
+
+- Cartellini per giocatore (LEGAF) e rigoristi (fantacalcio.it, dal telefono) nel modello (11/12).
 
 - Grafica più snella (11/12): Partita senza testi lunghi e senza Mister; Formazione senza "Da evitare", ballottaggi solo se davvero in bilico (max 2), "Perché questa formazione" in 3-4 righe, avvisi solo se servono; Altro → Rosa nuova e compatta (`vRosa`: rosa per reparto, infermeria, gol vs xG); DS con 3 svincolati e 2 scambi, nota finale corta.
 - "Aggiorna" funziona sul telefono (confermato dall'utente l'11/12).

@@ -107,9 +107,16 @@ function parseLegafTeam(doc) {
     const c = l => tr.querySelector(`td[data-l="${l}"]`), dv = el => el ? num(el.getAttribute('data-v')) : null;
     const gk = !!c('Gol sub.'), pres = dv(c('Pres.')) || 0;
     const ult = [...tr.querySelectorAll('.sqt-voti i')].map(i => num(i.textContent)).filter(v => v != null);
-    R.push({ full: b.textContent.trim(), gk, pres, gol: gk ? -(dv(c('Gol sub.')) || 0) : (dv(c('Gol')) || 0), ass: dv(c('Ass.')) || 0,
+    const { y, rd } = legafCards(c('Cart.'));
+    R.push({ full: b.textContent.trim(), gk, pres, y, rd, gol: gk ? -(dv(c('Gol sub.')) || 0) : (dv(c('Gol')) || 0), ass: dv(c('Ass.')) || 0,
       mv: dv(c('MV')), fm: dv(c('FM')), ult: ult.slice(-3) }) });
   return { team, rows: R } }
+/* cartellini: <span class="sqt-cart g"></span>3 <span class="sqt-cart r"></span>1 (data-v = gialli + 3 × rossi) */
+function legafCards(td) {
+  if (!td) return { y: null, rd: null }; let y = 0, rd = 0, any = false;
+  td.querySelectorAll('.sqt-cart').forEach(sp => { any = true; const n = parseInt(String(sp.nextSibling && sp.nextSibling.textContent || '').trim()) || 0; if (sp.classList.contains('r')) rd += n; else y += n });
+  if (!any) y = num(td.getAttribute('data-v')) || 0;
+  return { y, rd } }
 /* aggancia le righe LEGAF alle righe di LG (stesso ordine: gli indici di LMAP e XGD restano validi) */
 function matchLegaf(lgRows, teamName, rows) {
   const upd = {}, tok = s => nz(s).split(' ').filter(w => w.length >= 3);
@@ -117,10 +124,30 @@ function matchLegaf(lgRows, teamName, rows) {
     if (nz(r[1]) != nz(teamName)) return; const t = tok(r[0]); if (!t.length) return;
     const c = rows.filter(x => { const f = tok(x.full); return t.every(w => f.includes(w)) && x.gk == (r[2] == 'P') });
     if (c.length != 1 || !c[0].pres) return; const x = c[0];
-    upd[i] = [r[0], r[1], r[2], x.pres, x.gol, x.ass, x.mv != null ? +x.mv.toFixed(2) : r[6], x.fm != null ? +x.fm.toFixed(2) : r[7], x.ult.length ? x.ult : r[8]] });
+    upd[i] = [r[0], r[1], r[2], x.pres, x.gol, x.ass, x.mv != null ? +x.mv.toFixed(2) : r[6], x.fm != null ? +x.fm.toFixed(2) : r[7], x.ult.length ? x.ult : r[8]].concat(x.y != null ? [[x.y, x.rd]] : []) });
   return upd }
 
+/* rigoristi (fantacalcio.it): non dipende dalla struttura della pagina. Nel testo cerca i nomi delle squadre;
+   dopo ogni nome, fino alla squadra successiva, cerca i giocatori di quella squadra (da LG) e li tiene nell'ordine
+   in cui compaiono (1° rigorista, 2°, 3°). Per ogni squadra tiene il tratto con più giocatori trovati (i menu
+   con l'elenco delle squadre non hanno giocatori dentro). */
+function parseRigoristi(text, lgRows, teams) {
+  const T = ' ' + nz(text) + ' ', hits = [];
+  teams.forEach(t => { const k = ' ' + nz(t) + ' '; let i = T.indexOf(k); while (i >= 0) { hits.push({ t, i, e: i + k.length }); i = T.indexOf(k, i + 1) } });
+  hits.sort((a, b) => a.i - b.i);
+  const out = {};
+  hits.forEach((h, j) => {
+    const seg = T.slice(h.e - 1, Math.min(j + 1 < hits.length ? hits[j + 1].i + 1 : T.length, h.e + 700));
+    const found = [];
+    lgRows.forEach(r => { if (r[1] != h.t || r[2] == 'P') return; const w = nz(r[0]).split(' ').filter(x => x.length >= 3); if (!w.length) return;
+      const pos = w.map(x => seg.indexOf(' ' + x + ' ')); if (pos.some(p => p < 0)) return; found.push({ n: r[0], p: Math.min(...pos) }) });
+    found.sort((a, b) => a.p - b.p);
+    const names = [...new Set(found.map(f => f.n))].slice(0, 3);
+    if (names.length && (!out[h.t] || names.length > out[h.t].length)) out[h.t] = names });
+  return out }
+
 /* ---------- applicazione all'avvio ---------- */
+var RIG = {}, RIGTS = 0;
 function repl(o, n) { for (const k in o) delete o[k]; Object.assign(o, n) }
 function applyDati() {
   G0 = CURG; const D = datiGet(); if (!D) return;
@@ -139,6 +166,7 @@ function applyDati() {
     if (D.DUPD) DUPD = D.DUPD;
     if (D.VOTES && D.VOTES.g == CURG) { repl(VOTES, D.VOTES.v); VUPD = D.VUPD || VUPD }
     if (D.LG) for (const i in D.LG) if (LG[i] && LG[i][0] == D.LG[i][0]) LG[i] = D.LG[i];
+    if (D.RIG && D.RIG.v) { RIG = D.RIG.v; RIGTS = D.RIG.ts }
     (D.CALR || []).forEach(r => { const m = CAL.find(m => m.g == r.g && m.h == r.h && m.a == r.a); if (m) { m.hs = r.hs; m.as = r.as; m.res = r.res; m.ok = true } });
   } catch (e) { console.warn('applyDati', e) } }
 function applyLGX(L) { const D = datiGet(); if (D && D.LGX && D.LGX.length) { L.length = 0; D.LGX.forEach(x => L.push(x)) } }
@@ -194,7 +222,7 @@ async function aggiornaTutto(say) {
     } catch (e) { warn.push('voti non letti (' + e.message + ')') } }
 
   /* 3. statistiche LEGAF (al massimo una volta ogni 12 ore: sono 20 pagine) */
-  if (!D.LGts || now - D.LGts > 12 * 3600e3) {
+  if (!D.LGts || now - D.LGts > 12 * 3600e3 || D.LGv != 2) {
     say('Leggo le statistiche da LEGAF…');
     try {
       const idx = await getText(LF + '/serie-a'), slugs = [...new Set((idx.match(/href="\/serie-a\/[a-z0-9_]+"/g) || []).map(s => s.slice(6, -1)))];
@@ -205,8 +233,17 @@ async function aggiornaTutto(say) {
         const ux = matchLegaf(lgx, tn, T.rows); for (const i in ux) lgx[i] = ux[i] } catch (e) {} finally { done++; say(`Leggo le statistiche da LEGAF… ${done}/${slugs.length}`) } };
       for (let i = 0; i < slugs.length; i += 5) await Promise.all(slugs.slice(i, i + 5).map(one));
       if (Object.keys(upd).length < 100) throw new Error('trovati pochi giocatori');
-      D.LG = Object.assign(D.LG || {}, upd); D.LGX = lgx; D.LGts = now;
+      D.LG = Object.assign(D.LG || {}, upd); D.LGX = lgx; D.LGts = now; D.LGv = 2;
     } catch (e) { warn.push('statistiche LEGAF non lette (' + e.message + ')') } }
+
+  /* 4. rigoristi (una volta al giorno) */
+  if (!D.RIG || now - D.RIG.ts > 24 * 3600e3) {
+    say('Leggo i rigoristi da fantacalcio.it…');
+    let ok = false;
+    for (const u of ['/rigoristi-serie-a', '/serie-a/rigoristi']) {
+      try { const doc = toDoc(await getText(FC + u)), r = parseRigoristi(doc.body ? doc.body.textContent : '', LG.concat(LGX), list);
+        if (Object.keys(r).length >= 12) { D.RIG = { ts: now, v: r }; RIG = r; RIGTS = now; ok = true; break } } catch (e) {} }
+    if (!ok) warn.push('rigoristi non letti') }
 
   D.ts = now; datiSet(D);
   if (warn.length >= 2 && !D.PCT && !D.VOTES && !D.LG) throw new Error(warn.join('; '));
@@ -217,4 +254,4 @@ function updStatLine() { const D = datiGet(); return D && D.LGts ? 'Aggiornate: 
 function updAge() { const D = datiGet(); if (!D || !D.ts) return 'dati del ' + String(DUPD).split(',')[0];
   const m = Math.round((Date.now() - D.ts) / 60e3); return m < 2 ? 'dati di adesso' : m < 60 ? `dati di ${m} min fa` : m < 1440 ? `dati di ${Math.round(m / 60)} h fa` : 'dati del ' + fmtNow(D.ts).split(',')[0] }
 
-if (typeof module != 'undefined') module.exports = { parseItDate, romeISO, romeOff, stagione, canonTeam, matchLegaf, nz };
+if (typeof module != 'undefined') module.exports = { parseRigoristi, legafCards, parseItDate, romeISO, romeOff, stagione, canonTeam, matchLegaf, nz };
