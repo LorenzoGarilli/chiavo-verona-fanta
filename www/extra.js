@@ -136,6 +136,7 @@ function openRis(g) {
   $('#sh').innerHTML = `<button class="x" onclick="closeSheet()" aria-label="Chiudi">×</button><h2>Risultati giornata ${g}</h2>
   <p class="mut" style="margin-top:0">Scrivi i fantapunti di ogni squadra come li vedi su Leghe Fantacalcio. I gol li calcolo io (${RULES.first} il primo, poi ogni ${RULES.step}).</p>
   ${gs.length > 1 ? `<div class="seg">${gs.map(x => `<button class="${x == g ? 'on' : ''}" onclick="openRis(${x})">G${x}</button>`).join('')}</div>` : ''}
+  ${typeof ocrBtn == 'function' ? ocrBtn(`shotRis(this,${g})`, '📷 Leggi da screenshot di Leghe') : ''}
   ${M.map((m, i) => `<div class="ris"><span>${xesc(m.h)}</span><input id="rh${i}" type="number" inputmode="decimal" step="0.5" value="${m.ok ? m.hs : ''}" aria-label="Punti ${xesc(m.h)}"><b>–</b><input id="ra${i}" type="number" inputmode="decimal" step="0.5" value="${m.ok ? m.as : ''}" aria-label="Punti ${xesc(m.a)}"><span>${xesc(m.a)}</span></div>`).join('')}
   <button class="btn wide" style="margin-top:12px" onclick="saveRis(${g})">Salva i risultati</button><p id="rismsg" class="mut" role="status"></p>`;
   $('#sheet').classList.add('on') }

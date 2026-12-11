@@ -5,7 +5,7 @@ const fs = require('fs'), path = require('path'), assert = require('assert');
 const www = path.join(__dirname, '..', 'www');
 const html = fs.readFileSync(path.join(www, 'index.html'), 'utf8');
 const main = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).sort((a, b) => b.length - a.length)[0];
-const pre = ['version.js', 'aggiorna.js', 'extra.js', 'ds.js', 'pagella.js', 'calendario.js'].map(f => fs.readFileSync(path.join(www, f), 'utf8')).join('\n;\n');
+const pre = ['version.js', 'aggiorna.js', 'extra.js', 'ds.js', 'pagella.js', 'calendario.js', 'ocr.js'].map(f => fs.readFileSync(path.join(www, f), 'utf8')).join('\n;\n');
 const LU = JSON.parse(fs.readFileSync(path.join(__dirname, 'formazioni_g12.json'), 'utf8'));
 let fail = 0;
 
@@ -23,6 +23,13 @@ let fail = 0;
     [{ full: 'Zé Pedro', gk: false, pres: 14, gol: 1, ass: 0, mv: 6.1, fm: 6.3, ult: [6, 7, 6.5] }]);
   assert.deepStrictEqual(Object.keys(up), ['1']); assert.strictEqual(up[1][3], 14);
   console.log('== funzioni di aggiornamento OK');
+  const O = require(path.join(www, 'ocr.js')); let ln = 0;
+  const W = t => t.split('\n').flatMap((r, y) => { ln++; return r.split(' ').filter(Boolean).map((w, x) => ({ t: w, x: x * 50, y: y * 30, line: ln })) });
+  const lu = O.ocrLineup(W('Maignan 6,5\nJimenez A. 7\nKevin Carlos 6\nZe Pedro 6\nPANCHINA\nDiego Carlos -\nMartinez Jo. -'), ['Maignan', 'Jimenez A.', 'Kevin Carlos', 'Diego Carlos', 'Zè Pedro', 'Martinez Jo.', 'Martinez L.'], () => 'D');
+  assert.deepStrictEqual(lu.xi, ['Maignan', 'Jimenez A.', 'Kevin Carlos', 'Zè Pedro']); assert.deepStrictEqual(lu.bench, ['Diego Carlos', 'Martinez Jo.']);
+  const rr = O.ocrResults(W('Paris Saint Madottain 1-2 Chiavo Verona\n71,5 76'), [{ h: 'Chiavo Verona', a: 'Paris Saint Madottain' }]);
+  assert.deepStrictEqual(rr[0], { hs: 76, as: 71.5 });
+  console.log('== lettura screenshot (funzioni) OK');
 }
 
 // 2. viste dell'app

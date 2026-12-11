@@ -15,5 +15,10 @@ for (const w of [600, 700]) {
   cp(path.join(nm, '@fontsource/barlow-condensed/files', f), path.join(www, 'fonts', f));
   faces.push(`@font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:${w};font-display:swap;src:url(${f}) format('woff2')}`);
 }
+/* lettura screenshot sul telefono (Tesseract, italiano) */
+cp(path.join(nm, 'tesseract.js/dist/tesseract.min.js'), path.join(www, 'vendor/ocr/tesseract.min.js'));
+cp(path.join(nm, 'tesseract.js/dist/worker.min.js'), path.join(www, 'vendor/ocr/worker.min.js'));
+for (const v of ['', 'simd-', 'relaxedsimd-']) cp(path.join(nm, `tesseract.js-core/tesseract-core-${v}lstm.wasm.js`), path.join(www, `vendor/ocr/tesseract-core-${v}lstm.wasm.js`));
+cp(path.join(nm, '@tesseract.js-data/ita/4.0.0_best_int/ita.traineddata.gz'), path.join(www, 'vendor/ocr/ita.traineddata.gz'));
 fs.writeFileSync(path.join(www, 'fonts/fonts.css'), faces.join('\n') + '\n');
 console.log('vendor ok');

@@ -10,7 +10,6 @@ Ultimo aggiornamento: 11 dicembre 2026 (app v1.0.6).
 | **Statistiche da fantacalcio.it** (cartellini, rigori, assist per giocatore) in "Aggiorna" | Dall'ambiente cloud fantacalcio.it è bloccato: senza vedere le pagine vere non si scrive il lettore | Consentire `www.fantacalcio.it` (e `legaf.it`) nell'ambiente cloud, oppure lavorarci dal PC |
 | **Rigoristi da fantacalcio.it** (`/serie-a/rigoristi`) | Stesso blocco di sopra | Come sopra |
 | **xA (assist attesi) da Understat** per correggere gli assist fortunati | Sito da verificare (non ho trovato pagine 2026-27) e bloccato dall'ambiente | Consentire `understat.com` e controllare che i dati ci siano |
-| **Lettura screenshot nell'APK** (formazione avversaria, risultati delle altre squadre) | Da scegliere la strada | Decisione dell'utente: chiave API Anthropic nelle impostazioni del telefono (~1 cent a screenshot) oppure lettura del testo sul telefono (gratis, meno affidabile) |
 | **API-Football** (infortuni, statistiche) | Mai fornita la chiave; non verificato se c'è ancora un piano gratuito | Chiave gratuita dell'utente (da mettere nelle impostazioni, mai nel codice) e dominio `v3.football.api-sports.io` consentito |
 
 ## Priorità dell'utente (11/12)
@@ -30,6 +29,8 @@ Ultimo aggiornamento: 11 dicembre 2026 (app v1.0.6).
 - **Verificare "Aggiorna" sul telefono vero** (finora provato solo nel browser).
 
 ## Fatte di recente
+
+- Lettura screenshot gratuita sul telefono (11/12): formazione (tua o avversaria) e risultati di giornata. Da verificare con screenshot veri di Leghe.
 
 - Revisione del consiglio di formazione (11/12): 11 scelti con i cambi automatici, modulo consigliato usato davvero, numeri coerenti tra pronostico/moduli/ballottaggi, riquadro "Perché questa formazione".
 

@@ -9,6 +9,7 @@
 <script src="ds.js"></script>
 <script src="pagella.js"></script>
 <script src="calendario.js"></script>
+<script src="ocr.js"></script>
 <style>
 /* VOICE: un'app sportiva calma, per decidere in un minuto
    IDEA: la distinta che l'allenatore porta in panchina: campo, avversario, pronostico
@@ -704,6 +705,7 @@ function editLU(key){const team=key=='op'?opn:MY,L=LUX[key],cur=key=='op'?OP:ME;
 function renderLU(note){const E=EDIT,ros=P.filter(p=>p.o==E.team),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),np=E.xi.filter(n=>{const p=ros.find(q=>q.n==n);return p&&p.r=='P'}).length,ok=E.xi.length==11&&np==1;
  $('#sh').innerHTML=`<button class="x" onclick="closeSheet()" aria-label="Chiudi">×</button><h2>${E.key=='op'?'Formazione di '+esc(E.team):'La tua formazione'}</h2>
  <p class="mut" style="margin-top:0">Guarda la formazione su Leghe Fantacalcio e tocca i giocatori: un tocco titolare, due panchina (nell'ordine in cui li tocchi), tre lo togli.</p>
+ ${typeof ocrBtn=='function'?ocrBtn('shotLU(this)','📷 Leggi da screenshot di Leghe'):''}
  <p id="lumsg" class="mut" role="status" style="margin:10px 0">${esc(note||'')}</p>
  <div class="lucnt"><b>${E.xi.length}/11</b> titolari · <b>${E.bench.length}</b> in panchina</div>
  ${['P','D','C','A'].map(r=>`<div class="sh2" style="margin:14px 0 6px">${RN[r]}</div><div class="luw">${ros.filter(p=>p.r==r).map(p=>{const t=E.xi.includes(p.n),b=E.bench.indexOf(p.n);return`<button class="luc${t?' t':b>=0?' b':''}" onclick="cycLU(${p.i})">${esc(sn(p.n))}${b>=0?` <i>${b+1}ª</i>`:''}</button>`}).join('')}</div>`).join('')}
@@ -711,7 +713,7 @@ function renderLU(note){const E=EDIT,ros=P.filter(p=>p.o==E.team),esc=s=>String(
  ${LUX[E.key]?`<button class="lnk2" onclick="clearLU()">${E.key=='op'?'Torna alla mia stima':'Torna alla formazione consigliata'}</button>`:''}`;
  $('#sheet').classList.add('on')}
 function cycLU(i){const n=P[i].n,E=EDIT;if(E.xi.includes(n)){E.xi=E.xi.filter(x=>x!=n);E.bench.push(n)}else if(E.bench.includes(n))E.bench=E.bench.filter(x=>x!=n);else if(E.xi.length<11)E.xi.push(n);else E.bench.push(n);renderLU('')}
-async function shotLU(inp){const fl=inp.files&&inp.files[0],E=EDIT,msg=$('#lumsg');if(!fl||!E)return;msg.textContent='Leggo lo screenshot…';
+async function shotLUai(inp){const fl=inp.files&&inp.files[0],E=EDIT,msg=$('#lumsg');if(!fl||!E)return;msg.textContent='Leggo lo screenshot…';
  try{const sp=await claude.use('sample');if(!sp)throw new Error('qui la lettura delle immagini non è disponibile');const lim=sp.limits?await sp.limits():{images:true};if(!lim||!lim.images)throw new Error('qui la lettura delle immagini non è disponibile');
   const ros=P.filter(p=>p.o==E.team).map(p=>p.n+' ('+p.r+')').join(', ');
   const out=await sp.json(`Nell'immagine c'è la formazione schierata su Leghe Fantacalcio dalla squadra "${E.team}" per una giornata di fantacalcio. Rosa completa della squadra, con nome esatto e ruolo (P portiere, D difensore, C centrocampista, A attaccante): ${ros}.\nRispondi solo con JSON nel formato {"xi":["..."],"bench":["..."]}: in xi gli 11 titolari, in bench i giocatori in panchina nell'ordine in cui compaiono dall'alto verso il basso o da sinistra a destra. Usa esattamente i nomi della rosa. Se un nome non si legge, non metterlo.`,{images:[fl],modelTier:'default'});

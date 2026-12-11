@@ -19,7 +19,9 @@
     "@capacitor/cli": "^7.0.0",
     "@fontsource/barlow-condensed": "^5.0.0",
     "@fontsource/inter": "^5.0.0",
+    "@tesseract.js-data/ita": "^1.0.0",
     "node-forge": "^1.4.4",
+    "tesseract.js": "^7.0.0",
     "xlsx": "0.18.5"
   }
 }
