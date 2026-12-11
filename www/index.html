@@ -33,6 +33,18 @@ button,select{font:inherit;color:inherit}:focus-visible{outline:3px solid var(--
 .mv{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}.mv:first-of-type{border-top:0;padding-top:4px}.mv>div{min-width:0}.mv .pill{flex:none}
 .why2 ul{margin:0;padding:0 8px 0 26px;font-size:14px;line-height:1.5}.why2 li{margin:6px 0}.why2 p{font-size:12px;margin:10px 8px 0}
 .rr{display:flex;align-items:center;gap:10px;width:100%;padding:10px 8px;border:0;border-bottom:1px solid var(--line);background:none;font:inherit;text-align:left;color:inherit}.rr:last-child{border:0}.rr .rn{flex:1;min-width:0}.rr .rn small{display:block;color:var(--mut);font-size:12px}.rr .rf{font:600 15px Inter,sans-serif;min-width:36px;text-align:right}
+.m2h{gap:14px!important}.m2tm{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}.m2tm>div{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;min-width:0}.m2tm b{font-size:13px;line-height:1.2}.m2vs{margin-top:18px;color:var(--mut);font-size:13px}
+.m2p{display:flex;justify-content:space-between;text-align:center}.m2p>div{flex:1}.m2p b{display:block;font:700 30px/1.1 'Barlow Condensed',Inter,sans-serif}.m2p small{color:var(--mut);font-size:12px}.m2p .w b{color:var(--acc)}
+.m2x{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}.m2x b{color:var(--ink)}
+.m2k{padding:4px 12px}.m2r{border-bottom:1px solid var(--line)}.m2r:last-child{border:0}.m2r summary{list-style:none;cursor:pointer}.m2r summary::-webkit-details-marker{display:none}
+.m2s,.m2r summary{display:flex;align-items:center;gap:10px;padding:12px 0}.m2v{width:44px;text-align:center;font:600 18px Inter,sans-serif;color:var(--mut)}.m2v.up{color:var(--blu)}.m2v.dn{color:var(--bad)}
+.m2c{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px}.m2c b{font-size:15px}.m2c small{font-size:12px;color:var(--mut)}
+.m2t{position:relative;width:100%;height:6px;border-radius:3px;background:var(--line)}.m2t u{position:absolute;left:50%;top:-3px;width:2px;height:12px;background:var(--mut);opacity:.5}.m2t i{position:absolute;top:0;height:6px;border-radius:3px}.m2t i.me{background:var(--blu)}.m2t i.op{background:var(--bad)}
+.m2d{display:flex;gap:12px;padding:0 0 12px;font-size:12px}.m2d>div{flex:1;display:flex;flex-direction:column;gap:3px}.m2d small{color:var(--mut);font-weight:600}.m2d span{display:flex;justify-content:space-between}
+.m2z{display:flex;gap:8px}.m2z button{flex:1;min-width:0;background:var(--surf);border:0;border-radius:18px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:3px;font:inherit;color:inherit}.m2z b{font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.m2z em{font:700 20px Inter,sans-serif;font-style:normal;color:var(--bad)}.m2z small{font-size:11px;color:var(--mut);text-align:center}
+.m2a{display:flex;flex-wrap:wrap;gap:8px}.m2a button{display:flex;align-items:center;gap:6px;background:var(--surf);border:0;border-radius:99px;padding:8px 12px;font:inherit;font-size:14px;color:inherit}.m2a i{width:8px;height:8px;border-radius:50%;background:var(--bad)}.m2a i.lv{background:#F2A516}
+.m2e{display:flex;justify-content:space-between;align-items:center;width:100%;background:var(--surf);border:1.5px dashed var(--line);border-radius:16px;padding:12px 14px;margin:0 0 8px;font:inherit;color:inherit}.m2e span{color:var(--blu);font-weight:600}.m2e.ok{border-style:solid}
+.m2f{display:flex;gap:8px;margin-top:10px}.m2f>div{background:var(--surf);border-radius:16px;padding:10px 12px;display:flex;flex-direction:column}.m2f small{font-size:11px;color:var(--mut)}.m2f b{font:700 20px Inter,sans-serif}.m2f span{font-size:12px;color:var(--mut)}.m2f .pr{flex:1}.m2f .pr span{color:var(--ink);font-size:13px;margin-top:4px}
 </style></head><body>
 
 <style>
@@ -932,25 +944,31 @@ ICO.p='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="
 /* scheda Partita: pronostico e confronto reparto per reparto, sui punti attesi in questa giornata */
 function vMatch(){if(Date.now()>=DEADLINE)return vLive2();if(!sim)runSim();const s=sim,W=Math.round(s.w*100),D=Math.round(s.d*100),L=Math.max(0,100-W-D);
  const A=side(ME.xi,3000,rng(41)),B=side(OP.xi,3000,rng(42)),mm=x=>x.reduce((a,v)=>a+v,0)/x.length,ma=mm(A.mdf),mb=mm(B.mdf),RL={P:'Porta',D:'Difesa',C:'Centrocampo',A:'Attacco'};
- const nm=xs=>xs.map(p=>sn(p.n)+' '+f(p.xfp,1)+(p.r=='P'&&p.opp?(p.home?' (in casa con ':' (fuori con ')+esc2(p.opp)+')':'')).join(' · ');
+ /* barra a due lati: quanto è più forte chi è avanti in quel reparto (punti attesi) */
+ const bar=(sa,sb,lab,sub,det)=>{const d=sa-sb,mx=Math.max(1.5,Math.abs(d)),w=Math.min(50,Math.abs(d)/mx*50),cl=Math.abs(d)<.3?'eq':d>0?'me':'op';
+  const inner=`<span class="m2v ${cl=='me'?'up':''}">${f(sa,1)}</span><span class="m2c"><b>${lab}</b><span class="m2t"><i class="${cl}" style="${d>=0?'right:50%':'left:50%'};width:${cl=='eq'?0:w}%"></i><u></u></span><small>${sub}</small></span><span class="m2v ${cl=='op'?'dn':''}">${f(sb,1)}</span>`;
+  return det?`<details class="m2r"><summary>${inner}</summary><div class="m2d">${det}</div></details>`:`<div class="m2r"><div class="m2s">${inner}</div></div>`};
+ const who=(a,b)=>Math.abs(a-b)<.3?'alla pari':a>b?`meglio tu, +${f(a-b,1)}`:`meglio lui, +${f(b-a,1)}`;
+ const ps=xs=>xs.map(p=>`<span>${sn(p.n)} <b>${f(p.xfp,1)}</b></span>`).join('');
  const row=r=>{const a=ME.xi.filter(p=>p.r==r),b=OP.xi.filter(p=>p.r==r),sa=a.reduce((t,p)=>t+p.xfp,0),sb=b.reduce((t,p)=>t+p.xfp,0);
-  return`<div class="du"><span class="dv ${sa>sb+.3?'w':''}">${f(sa,1)}</span><span class="dc"><b>${RL[r]}</b><small>${nm(a)}</small><small class="o">${nm(b)}</small></span><span class="dv ${sb>sa+.3?'l':''}">${f(sb,1)}</span></div>`};
- const sc=s.sc[0][0].split('-'),dz=[...OP.xi].sort((a,b)=>b.xfp-a.xfp).slice(0,3),inj=INJ.filter(x=>x.o==opn);
+  return bar(sa,sb,RL[r],who(sa,sb),`<div><small>Tu</small>${ps(a)}</div><div><small>${esc2(sn(opn))}</small>${ps(b)}</div>`)};
+ const sc=s.sc[0][0],dz=[...OP.xi].sort((a,b)=>b.xfp-a.xfp).slice(0,3),inj=INJ.filter(x=>x.o==opn);
  const pre=CAL.filter(m=>m.ok&&((m.h==MY&&m.a==opn)||(m.a==MY&&m.h==opn))).map(m=>`G${m.g} ${m.h==MY?'in casa':'fuori'} ${m.res}`).join(' · ');
+ const [m1]=MS(H[MY]),[m2]=MS(H[opn]);
  return ttl('GIORNATA '+CURG+' · CHIUDE '+UP(kof(DEADLINE)),'Partita')+
- `<div class="hero"><div class="sc3"><div class="tm"><span class="cr me">${ini2(MY)}</span><b>${esc2(MY)}</b></div><div class="gl"><span>${sc[0]}</span><i>–</i><span>${sc[1]}</span></div><div class="tm"><span class="cr">${ini2(opn)}</span><b>${esc2(opn)}</b></div></div>
- <div class="pts"><span>${f(s.ma)}</span><small>punti attesi</small><span>${f(s.mo)}</span></div>
+ `<div class="hero m2h"><div class="m2tm"><div><span class="cr me">${ini2(MY)}</span><b>${esc2(MY)}</b></div><span class="m2vs">vs</span><div><span class="cr">${ini2(opn)}</span><b>${esc2(opn)}</b></div></div>
+ <div class="m2p"><div class="w"><b>${W}%</b><small>vinci</small></div><div><b>${D}%</b><small>pari</small></div><div class="l"><b>${L}%</b><small>perdi</small></div></div>
  <div class="pb"><i class="w" style="flex:${Math.max(W,1)}"></i><i class="d" style="flex:${Math.max(D,1)}"></i><i class="l" style="flex:${Math.max(L,1)}"></i></div>
- <div class="pbl"><span><b class="bw">${W}%</b> vinci</span><span><b>${D}%</b> pari</span><span><b>${L}%</b> perdi</span></div>
- <div class="pbl2">Solo questa partita: <b>${Math.round(s.pr.w*100)}%</b> vinci · <b>${Math.round(s.pr.d*100)}%</b> pari · <b>${Math.max(0,100-Math.round(s.pr.w*100)-Math.round(s.pr.d*100))}%</b> perdi</div></div>
- <div class="hint" style="margin:6px 8px 0">Risultato più probabile <b>${s.sc[0][0]}</b> (${Math.round(s.sc[0][1]*100)}% dei casi).</div>
- <div class="lbl">REPARTO PER REPARTO</div><div class="card2"><div class="duh"><span>Tu</span><span>${esc2(opn)}</span></div>${['P','D','C','A'].map(row).join('')}
- <div class="du"><span class="dv ${ma>mb+.3?'w':''}">+${f(ma,1)}</span><span class="dc"><b>Modificatore difesa</b><small>${ma>0&&mb>0?'lo prendete tutti e due':ma>0?'solo tu: lui gioca con 3 difensori':mb>0?'solo lui: tu giochi con 3 difensori':'nessuno dei due: difese a 3'}</small></span><span class="dv ${mb>ma+.3?'l':''}">+${f(mb,1)}</span></div></div>
- <div class="lbl">I SUOI PIÙ PERICOLOSI</div><div class="card2 lst">${dz.map(p=>`<button class="li2 bt" onclick="openP(${p.i})"><span class="av3">${p.r}</span><span class="rt"><b>${sn(p.n)}</b><small>${esc2(p.t||'')}${p.opp?' · contro '+esc2(p.opp):''}</small></span><span class="nm2">${f(p.xfp,1)}</span></button>`).join('')}</div>
- ${inj.length?`<div class="lbl">ASSENTI O IN DUBBIO</div><div class="card2 lst">${inj.slice(0,4).map(x=>`<div class="li2"><span class="rt"><b>${sn(x.n)}</b><small>${esc2(x.p||'')}</small></span></div>`).join('')}</div>`:''}
- <div class="lbl">LA SUA FORMAZIONE</div><div class="card2">${pitch2(OP.xi,false)}</div>
- <button class="row2 act" onclick="editLU('op')"><span class="rt"><b>${LUX.op?'Formazione inserita da te · modifica':'È una stima · inserisci la sua formazione'}</b><small>${LUX.op?'I conti usano la formazione che hai caricato':'Quando la schiera, i conti diventano esatti'}</small></span>${CHEV}</button>
- <div class="foot">Media in lega: tu ${f(MS(H[MY])[0])}, lui ${f(MS(H[opn])[0])}${pre?' · Precedenti: '+pre:''}</div>`}
+ <div class="m2x"><span><b>${f(s.ma)}</b> – <b>${f(s.mo)}</b> punti attesi</span><span>più probabile <b>${sc}</b></span></div></div>
+ <div class="lbl">CHI È PIÙ FORTE <small class="mut">tocca per i giocatori</small></div><div class="card2 m2k">${['P','D','C','A'].map(row).join('')}
+ ${bar(ma,mb,'Modificatore',ma>0&&mb>0?'lo prendete tutti e due':ma>0?'solo tu: lui ha 3 difensori':mb>0?'solo lui: tu hai 3 difensori':'nessuno: difese a 3','')}</div>
+ <div class="lbl">I SUOI PIÙ PERICOLOSI</div><div class="m2z">${dz.map(p=>`<button onclick="openP(${p.i})"><span class="av3">${p.r}</span><b>${sn(p.n)}</b><em>${f(p.xfp,1)}</em><small>${p.opp?'contro '+esc2(p.opp):esc2(p.t||'')}</small></button>`).join('')}</div>
+ ${inj.length?`<div class="lbl">GLI MANCANO</div><div class="m2a">${inj.map(x=>`<button onclick="toast(${esc2(JSON.stringify(sn(x.n)+': '+(x.p||x.lv||''))).replace(/"/g,'&quot;')})"><i class="${x.lv=='lieve'?'lv':'hv'}"></i>${sn(x.n)}</button>`).join('')}</div>`:''}
+ <div class="lbl">LA SUA FORMAZIONE</div>
+ <button class="m2e ${LUX.op?'ok':''}" onclick="editLU('op')"><b>${LUX.op?'✓ Inserita da te':'È una stima'}</b><span>${LUX.op?'Modifica':'Inserisci la sua formazione'} ›</span></button>
+ <div class="card2">${pitch2(OP.xi,false)}</div>
+ <div class="m2f"><div><small>Media in lega</small><b>${f(m1)}</b><span>tu</span></div><div><small>&nbsp;</small><b>${f(m2)}</b><span>lui</span></div>${pre?`<div class="pr"><small>Precedenti</small><span>${pre}</span></div>`:''}</div>
+ <div class="hint" style="margin:8px 8px 0">Stime: per l'80% da questa partita (${Math.round(s.pr.w*100)}% vinci da sola), per il 20% dalle medie in lega.</div>`}
 function vOggi(){return Date.now()<DEADLINE?vPre2():vLive2()}
 function bestMove(){if(!SEAS)SEAS=season(0);if(!SMV){if(!MK)vS();SMV=MK.prop.map(({p,x})=>({p,x,g:xiGain(p,x)})).filter(m=>m.g>=.2).sort((a,b)=>b.g-a.g).slice(0,2).map(m=>({...m,s:season(m.g*.6,1500).find(o=>o.t==MY)}))}return SMV[0]||null}
 function vMerc(){const A=alarms(),bm=bestMove(),me=SEAS.find(o=>o.t==MY),pc=v=>Math.round(v*100)+'%';if(!MK)vS();const sell=MK.myx.filter(x=>x.d>=1.5&&!(x.x90>=.55));

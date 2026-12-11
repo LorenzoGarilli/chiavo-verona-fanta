@@ -111,6 +111,15 @@ function parseLegafTeam(doc) {
     R.push({ full: b.textContent.trim(), gk, pres, y, rd, gol: gk ? -(dv(c('Gol sub.')) || 0) : (dv(c('Gol')) || 0), ass: dv(c('Ass.')) || 0,
       mv: dv(c('MV')), fm: dv(c('FM')), ult: ult.slice(-3) }) });
   return { team, rows: R } }
+/* classifica di Serie A (pagina /serie-a di LEGAF): la tabella con le colonne PG, GF, GS → partite, gol fatti, gol subiti */
+function parseClassifica(doc) {
+  const out = {};
+  doc.querySelectorAll('table').forEach(tb => {
+    const th = [...tb.querySelectorAll('th')].map(x => x.textContent.trim()), iP = th.indexOf('PG'), iF = th.indexOf('GF'), iS = th.indexOf('GS');
+    if (iP < 0 || iF < 0 || iS < 0) return;
+    tb.querySelectorAll('tbody tr').forEach(tr => { const td = [...tr.querySelectorAll('td')], a = tr.querySelector('.c-sq a') || tr.querySelector('a'); if (!a || td.length <= iS) return;
+      const v = [iP, iF, iS].map(i => parseInt(td[i].textContent)); if (v.every(x => x >= 0)) out[a.textContent.trim()] = v }) });
+  return out }
 /* cartellini: <span class="sqt-cart g"></span>3 <span class="sqt-cart r"></span>1 (data-v = gialli + 3 × rossi) */
 function legafCards(td) {
   if (!td) return { y: null, rd: null }; let y = 0, rd = 0, any = false;
@@ -166,6 +175,10 @@ function applyDati() {
     if (D.DUPD) DUPD = D.DUPD;
     if (D.VOTES && D.VOTES.g == CURG) { repl(VOTES, D.VOTES.v); VUPD = D.VUPD || VUPD }
     if (D.LG) for (const i in D.LG) if (LG[i] && LG[i][0] == D.LG[i][0]) LG[i] = D.LG[i];
+    /* forza delle squadre: partite e gol fatti/subiti aggiornati dalla classifica; gli xG di squadra restano quelli del file
+       ma riscalati sulle partite giocate (stessa media a partita), così la forza = metà gol veri, metà xG */
+    if (D.TAB && D.TAB.v && typeof XS == 'object') for (const t in D.TAB.v) { const x = XS[t], [pg, gf, gs] = D.TAB.v[t]; if (!x || !(pg > 0) || pg < x[0]) continue; const k = pg / x[0];
+      XS[t] = [pg, gf, gs, +(x[3] * k).toFixed(2), +(x[4] * k).toFixed(2)].concat(x.slice(5).map(v => Math.round(v * k))) }
     if (D.RIG && D.RIG.v) { RIG = D.RIG.v; RIGTS = D.RIG.ts }
     (D.CALR || []).forEach(r => { const m = CAL.find(m => m.g == r.g && m.h == r.h && m.a == r.a); if (m) { m.hs = r.hs; m.as = r.as; m.res = r.res; m.ok = true } });
   } catch (e) { console.warn('applyDati', e) } }
@@ -222,18 +235,19 @@ async function aggiornaTutto(say) {
     } catch (e) { warn.push('voti non letti (' + e.message + ')') } }
 
   /* 3. statistiche LEGAF (al massimo una volta ogni 12 ore: sono 20 pagine) */
-  if (!D.LGts || now - D.LGts > 12 * 3600e3 || D.LGv != 2) {
+  if (!D.LGts || now - D.LGts > 12 * 3600e3 || D.LGv != 3) {
     say('Leggo le statistiche da LEGAF…');
     try {
       const idx = await getText(LF + '/serie-a'), slugs = [...new Set((idx.match(/href="\/serie-a\/[a-z0-9_]+"/g) || []).map(s => s.slice(6, -1)))];
       if (slugs.length < 15) throw new Error('pagina cambiata');
+      try { const C = parseClassifica(toDoc(idx)), v = {}; for (const t in C) v[canonTeam(t, list)] = C[t]; if (Object.keys(v).length >= 18) D.TAB = { ts: now, v } } catch (e) {}
       const upd = {}, lgx = LGX.map(r => r.slice()); let done = 0;
       const one = async s => { try { const T = parseLegafTeam(toDoc(await getText(LF + s))); if (!T.team || !T.rows.length) return;
         const tn = canonTeam(T.team, list); Object.assign(upd, matchLegaf(LG, tn, T.rows));
         const ux = matchLegaf(lgx, tn, T.rows); for (const i in ux) lgx[i] = ux[i] } catch (e) {} finally { done++; say(`Leggo le statistiche da LEGAF… ${done}/${slugs.length}`) } };
       for (let i = 0; i < slugs.length; i += 5) await Promise.all(slugs.slice(i, i + 5).map(one));
       if (Object.keys(upd).length < 100) throw new Error('trovati pochi giocatori');
-      D.LG = Object.assign(D.LG || {}, upd); D.LGX = lgx; D.LGts = now; D.LGv = 2;
+      D.LG = Object.assign(D.LG || {}, upd); D.LGX = lgx; D.LGts = now; D.LGv = 3;
     } catch (e) { warn.push('statistiche LEGAF non lette (' + e.message + ')') } }
 
   /* 4. rigoristi (una volta al giorno) */
@@ -250,8 +264,8 @@ async function aggiornaTutto(say) {
   return { warn } }
 
 /* testo per il pannello Aggiorna e per la testata */
-function updStatLine() { const D = datiGet(); return D && D.LGts ? 'Aggiornate: ' + fmtNow(D.LGts) + '. Fonte: LEGAF. Gli xG restano quelli del file iniziale.' : 'Quelle del file iniziale. Fonte: LEGAF.' }
+function updStatLine() { const D = datiGet(); return D && D.LGts ? 'Aggiornate: ' + fmtNow(D.LGts) + '. Fonte: LEGAF (anche gol fatti e subiti delle squadre). Gli xG restano quelli del file iniziale.' : 'Quelle del file iniziale. Fonte: LEGAF.' }
 function updAge() { const D = datiGet(); if (!D || !D.ts) return 'dati del ' + String(DUPD).split(',')[0];
   const m = Math.round((Date.now() - D.ts) / 60e3); return m < 2 ? 'dati di adesso' : m < 60 ? `dati di ${m} min fa` : m < 1440 ? `dati di ${Math.round(m / 60)} h fa` : 'dati del ' + fmtNow(D.ts).split(',')[0] }
 
-if (typeof module != 'undefined') module.exports = { parseRigoristi, legafCards, parseItDate, romeISO, romeOff, stagione, canonTeam, matchLegaf, nz };
+if (typeof module != 'undefined') module.exports = { parseClassifica, parseRigoristi, legafCards, parseItDate, romeISO, romeOff, stagione, canonTeam, matchLegaf, nz };

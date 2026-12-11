@@ -54,3 +54,5 @@ html[data-stile=a] .ttl{color:#0E1B2E}
 html[data-stile=b] .chv,html[data-stile=b] .gl i{color:#4A5675}
 html[data-stile=b] .p2c.pend{border-color:#3A4766}
 html[data-stile=b] .dsrk u{background:var(--gold2)}
+
+html[data-stile=b] .m2p .w b{color:var(--gold2)}html[data-stile=b] .m2t i.me{background:var(--gold2)}html[data-stile=b] .m2v.up{color:var(--gold2)}
