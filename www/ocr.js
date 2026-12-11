@@ -66,19 +66,42 @@ function ocrResults(words, matches) {
 /* ---------- lettura vera (solo nel telefono / browser) ---------- */
 function ocrLoadLib() {
   return new Promise((ok, ko) => { if (typeof Tesseract != 'undefined') return ok(); const s = document.createElement('script'); s.src = OCR_DIR + 'tesseract.min.js'; s.onload = () => ok(); s.onerror = () => ko(new Error('libreria di lettura non trovata')); document.head.appendChild(s) }) }
-/* solo le immagini piccole vengono ingrandite (su quelle grandi l'ingrandimento peggiora la lettura: 7 letto come 1) */
+/* le immagini piccole vengono ingrandite (su quelle grandi l'ingrandimento peggiora la lettura: 7 letto come 1);
+   quelle molto grandi rimpicciolite a 1100 px di larghezza (sul telefono la lettura è molto più veloce, il testo resta leggibile) */
+function ocrScale(w) { return w < 700 ? 2 : w > 1300 ? 1100 / w : 1 }
 function ocrPrep(file) {
-  return new Promise((ok) => { const img = new Image(), u = URL.createObjectURL(file); img.onload = () => { const k = img.width < 700 ? 2 : 1, c = document.createElement('canvas'); c.width = img.width * k; c.height = img.height * k; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.filter = 'grayscale(1) contrast(1.15)'; x.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok({ c, k }) }; img.onerror = () => { URL.revokeObjectURL(u); ok({ c: file, k: 1 }) }; img.src = u }) }
+  return new Promise((ok, ko) => { const img = new Image(), u = URL.createObjectURL(file);
+    img.onload = () => { const k = ocrScale(img.width), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.filter = 'grayscale(1) contrast(1.15)'; x.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok({ c, k }) };
+    img.onerror = () => { URL.revokeObjectURL(u); ko(new Error('immagine non leggibile: usa uno screenshot PNG o JPG')) }; img.src = u }) }
+
+/* stato della lettura: fase e percentuale, così si vede che sta lavorando (e dove si ferma, se si ferma) */
+const OCR_FASI = { 'loading tesseract core': 'carico il motore', 'initializing tesseract': 'avvio il motore', 'loading language traineddata': 'carico l’italiano', 'loading language traineddata (from cache)': 'carico l’italiano', 'initializing api': 'quasi pronto', 'recognizing text': 'leggo il testo' };
+let OCRS = { fase: '', pct: 0, say: null, t0: 0, lbl: '' };
+function ocrTick() { const o = OCRS; if (!o.say) return; const sec = Math.round((Date.now() - o.t0) / 1000); o.say(`${o.lbl}${o.fase ? ' · ' + o.fase : ''}${o.pct ? ' ' + o.pct + '%' : ''} · ${sec} s`) }
+function ocrLog(m) { if (!m || !m.status) return; OCRS.fase = OCR_FASI[m.status] || OCRS.fase; OCRS.pct = m.progress > 0 && m.progress < 1 ? Math.round(m.progress * 100) : 0; ocrTick() }
+/* se una fase non finisce entro il tempo, si ferma e lo dice (prima poteva restare appesa senza messaggio) */
+function ocrTimeout(pr, ms, what) { let h; return Promise.race([pr, new Promise((_, ko) => { h = setTimeout(() => ko(new Error(`${what}: troppo tempo, fermata dopo ${Math.round(ms / 1000)} s${OCRS.fase ? ' (era a: ' + OCRS.fase + ')' : ''}`)), ms) })]).finally(() => clearTimeout(h)) }
+let OCRWP = null;
+function ocrWorker() {
+  if (OCRW) return Promise.resolve(OCRW);
+  if (!OCRWP) OCRWP = ocrLoadLib().then(() => Tesseract.createWorker('ita', 1, { workerPath: OCR_DIR + 'worker.min.js', corePath: OCR_DIR, langPath: OCR_DIR, gzip: true, workerBlobURL: false, cacheMethod: 'none', logger: ocrLog, errorHandler: e => console.warn('ocr', e) }))
+    .then(w => (OCRW = w)).catch(e => { OCRWP = null; throw e });
+  return OCRWP }
+/* parte appena tocchi il pulsante: il motore si prepara mentre scegli lo screenshot */
+function ocrWarm() { try { ocrWorker().catch(() => {}) } catch (e) {} }
+async function ocrReset() { const w = OCRW; OCRW = null; OCRWP = null; try { w && await w.terminate() } catch (e) {} }
 async function ocrWords(files, say) {
-  await ocrLoadLib();
-  if (!OCRW) { say && say('Preparo la lettura (la prima volta ci vuole qualche secondo)…');
-    OCRW = await Tesseract.createWorker('ita', 1, { workerPath: OCR_DIR + 'worker.min.js', corePath: OCR_DIR, langPath: OCR_DIR, gzip: true, workerBlobURL: false, cacheMethod: 'none' }) }
-  const out = []; let line = 0;
-  for (let f = 0; f < files.length; f++) {
-    say && say(files.length > 1 ? `Leggo lo screenshot ${f + 1} di ${files.length}…` : 'Leggo lo screenshot…');
-    const { c, k } = await ocrPrep(files[f]), r = await OCRW.recognize(c, {}, { blocks: true }), off = f * 1e5;
-    (r.data.blocks || []).forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(l => { line++; (l.words || []).forEach(w => out.push({ t: w.text, x: w.bbox.x0 / k, y: off + w.bbox.y0 / k, line })) }))) }
-  return out }
+  OCRS = { fase: '', pct: 0, say, t0: Date.now(), lbl: 'Preparo la lettura' }; const tk = setInterval(ocrTick, 1000); ocrTick();
+  try {
+    await ocrTimeout(ocrWorker(), 90000, 'Preparazione della lettura');
+    const out = []; let line = 0;
+    for (let f = 0; f < files.length; f++) {
+      OCRS.lbl = files.length > 1 ? `Screenshot ${f + 1} di ${files.length}` : 'Leggo lo screenshot'; OCRS.fase = ''; OCRS.pct = 0; ocrTick();
+      const { c, k } = await ocrPrep(files[f]), r = await ocrTimeout(OCRW.recognize(c, {}, { blocks: true }), 120000, 'Lettura'), off = f * 1e5;
+      (r.data.blocks || []).forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(l => { line++; (l.words || []).forEach(w => out.push({ t: w.text, x: w.bbox.x0 / k, y: off + w.bbox.y0 / k, line })) }))) }
+    return out }
+  catch (e) { await ocrReset(); throw e }
+  finally { clearInterval(tk); OCRS.say = null } }
 
 /* formazione: sostituisce la vecchia lettura con l'IA (che nell'app non c'è) */
 async function shotLU(inp) {
@@ -104,9 +127,9 @@ async function shotRis(inp, g) {
   catch (e) { say('Non sono riuscito a leggere lo screenshot (' + (e && e.message || 'errore') + '). Scrivili a mano.') }
   finally { if (inp) inp.value = '' } }
 
-const ocrBtn = (fn, label) => `<label class="ocrb"><input type="file" accept="image/*" multiple onchange="${fn}"><span>${label}</span></label>`;
+const ocrBtn = (fn, label) => `<label class="ocrb" onclick="ocrWarm()"><input type="file" accept="image/*" multiple onchange="${fn}"><span>${label}</span></label>`;
 if (typeof document != 'undefined' && document.createElement) (function () {
   const s = document.createElement('style');
   s.textContent = `.ocrb{display:flex;align-items:center;justify-content:center;gap:8px;border:1.5px dashed var(--line,#ccd);border-radius:14px;padding:12px;margin:8px 0 4px;font-weight:600;color:var(--acc,#123E85);cursor:pointer}.ocrb input{display:none}`;
   document.head && document.head.appendChild(s) })();
-if (typeof module != 'undefined') module.exports = { ocrNorm, ocrLev, ocrEq, ocrKey, ocrFindNames, ocrLineup, ocrResults };
+if (typeof module != 'undefined') module.exports = { ocrScale, ocrNorm, ocrLev, ocrEq, ocrKey, ocrFindNames, ocrLineup, ocrResults };

@@ -26,7 +26,7 @@ Ultimo aggiornamento: 11 dicembre 2026 (app v1.0.6).
 - **Taratura del modificatore**: confrontare con i modificatori veri presi nelle ultime giornate.
 - **Correlazione tra compagni di squadra** nella simulazione (oggi i voti sono indipendenti).
 - **Crediti nel DS**: oggi gli svincolati sono proposti senza sapere quanti crediti hai.
-- **Lettura screenshot da verificare con screenshot veri di Leghe** (provata solo su immagini finte): se sbaglia, mandare uno screenshot e sistemare i parser in `ocr.js`.
+- **Lettura screenshot: verificare la velocità sul telefono vero** (con la v1.0.10 si vede avanzamento e, se si blocca, il motivo).
 
 ## Fatte di recente
 
