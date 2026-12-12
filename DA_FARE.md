@@ -9,7 +9,6 @@ Ultimo aggiornamento: 11 dicembre 2026 (app v1.0.6).
 |---|---|---|
 | **Statistiche da fantacalcio.it** (cartellini, rigori, assist per giocatore) in "Aggiorna" | Dall'ambiente cloud fantacalcio.it è bloccato: senza vedere le pagine vere non si scrive il lettore | Consentire `www.fantacalcio.it` (e `legaf.it`) nell'ambiente cloud, oppure lavorarci dal PC |
 | **Rigoristi: verificare sul telefono** | Il lettore è fatto ma provato solo su testo finto (fantacalcio.it rifiuta il server cloud) | Dopo «Aggiorna», controllare in Altro → Rosa → Rigoristi → Tutte le squadre |
-| **xG aggiornati e xA (assist attesi)** | xgstats.com li ha aggiornati ma le condizioni vietano la copia automatica senza permesso; playerstats.football idem; understat chiuso; statz.ai/fbref rifiutano il server | Permesso scritto da xgstats (email preparata l'11/12). Pesano poco sulla formazione (stessa formazione con e senza xG), di più sul DS |
 | **API-Football** (infortuni, statistiche) | Mai fornita la chiave; non verificato se c'è ancora un piano gratuito | Chiave gratuita dell'utente (da mettere nelle impostazioni, mai nel codice) e dominio `v3.football.api-sports.io` consentito |
 
 ## Priorità dell'utente (11/12)

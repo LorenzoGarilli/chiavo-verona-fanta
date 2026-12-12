@@ -156,6 +156,57 @@ function parseRigoristi(text, lgRows, teams) {
   return out }
 
 /* ---------- applicazione all'avvio ---------- */
+/* ---------- xGstats.com: xG e xA (uso autorizzato dal sito, con credito e link a xgstats.com) ----------
+   Classifica Serie A: partite, gol, xG fatti e subiti di ogni squadra. Pagina squadra: minuti, gol, assist e xG di
+   ogni giocatore. Pagina giocatore: xA (expected assists) della stagione in corso. */
+const XGS = 'https://xgstats.com';
+const xnum = s => { const t = String(s == null ? '' : s).replace(/[,\s]/g, '').trim(); if (!t || /^[—–-]$/.test(t)) return null; const v = parseFloat(t); return isFinite(v) ? v : null };
+function xgsTable(doc, need) {
+  for (const tb of doc.querySelectorAll('table')) { const h = [...tb.querySelectorAll('thead th, tr:first-child th')].map(x => x.textContent.trim());
+    if (need.every(k => h.includes(k))) return { tb, h } } return null }
+function parseXgsLeague(doc) {
+  const T = xgsTable(doc, ['MP', 'GF', 'GA', 'xGF', 'xGA']); if (!T) return { teams: {}, slugs: [] };
+  const ix = k => T.h.indexOf(k), teams = {}, slugs = [];
+  T.tb.querySelectorAll('tbody tr').forEach(tr => { const td = tr.querySelectorAll('td'), a = tr.querySelector('a[href^="/teams/"]'); if (!a) return;
+    const v = ['MP', 'GF', 'GA', 'xGF', 'xGA'].map(k => xnum(td[ix(k)] && td[ix(k)].textContent));
+    if (v.some(x => x == null)) return; teams[a.textContent.trim()] = v; slugs.push(a.getAttribute('href')) });
+  return { teams, slugs } }
+function parseXgsTeam(doc) {
+  const h1 = doc.querySelector('h1'), team = h1 ? h1.textContent.trim() : '', T = xgsTable(doc, ['Player', 'Min', 'Goals', 'Assists', 'xG']); if (!T) return { team, rows: [] };
+  const ix = k => T.h.indexOf(k), rows = [];
+  T.tb.querySelectorAll('tbody tr').forEach(tr => { const td = tr.querySelectorAll('td'), a = tr.querySelector('a[href^="/players/"]'); if (!a) return;
+    const c = k => td[ix(k)] ? td[ix(k)].textContent : '', role = tr.querySelector('.role__badge'), pos = role ? role.textContent.trim() : (c('Pos').match(/GK|DF|MF|FW/) || [''])[0];
+    const min = xnum(c('Min')) || 0; const gl = xnum(c('Goals')) || 0, as = xnum(c('Assists')) || 0, xg0 = xnum(c('xG')) || 0;
+    rows.push({ full: a.textContent.trim(), url: a.getAttribute('href'), gk: pos == 'GK' && !(xg0 > 0 || gl > 0 || as > 0), min, gol: xnum(c('Goals')) || 0, ass: xnum(c('Assists')) || 0, xg: min ? (xnum(c('xG')) || 0) : null }) });
+  return { team, rows } }
+/* xA della stagione (es. "2026-27"): nel primo riquadro "statistiche dettagliate" di quella stagione, la voce
+   "Expected assists" (valore nel primo elemento del dd; il secondo è "per 90") */
+function parseXgsXA(doc, season) {
+  const P = [...doc.querySelectorAll('p')].filter(p => /season below/.test(p.textContent)), k = P.findIndex(p => p.textContent.includes(season + ' season below'));
+  if (k < 0) return null; const a = P[k], b = P[k + 1], inS = el => (a.compareDocumentPosition(el) & 4) && (!b || (b.compareDocumentPosition(el) & 2));
+  const dts = [...doc.querySelectorAll('dt')].filter(inS); if (!dts.length) return null;
+  const dt = dts.find(d => d.textContent.trim() == 'Expected assists'); if (!dt) return 0;
+  const dd = dt.nextElementSibling, v = dd && (dd.firstElementChild || dd).textContent; const x = xnum(v); return x == null ? null : x }
+/* abbina i giocatori di una squadra alle righe di LG (stesso metodo di LEGAF: tutte le parole del cognome nel nome completo) */
+const xz = s => nz(String(s || '').replace(/[ıİ]/g, 'i').replace(/[øØ]/g, 'o').replace(/[ðđĐ]/g, 'd').replace(/[łŁ]/g, 'l').replace(/[æÆ]/g, 'ae').replace(/ß/g, 'ss'));
+function matchXgs(lgRows, teamName, rows) {
+  const out = {}, tok = s => xz(s).split(' ').filter(w => w.length >= 3);
+  lgRows.forEach(r => { if (nz(r[1]) != nz(teamName)) return; const t = tok(r[0]); if (!t.length) return;
+    const same = rows.filter(x => x.gk == (r[2] == 'P'));
+    let c = same.filter(x => { const f = tok(x.full); return t.every(w => f.includes(w)) });
+    /* nomi doppi tipo "Zambo Anguissa" contro "Frank Anguissa": basta la parola più lunga, se è l'unico */
+    if (!c.length) { const w = t.slice().sort((a, b) => b.length - a.length)[0]; if (w.length >= 5) c = same.filter(x => tok(x.full).includes(w)) }
+    if (c.length > 1) { const ini = (xz(r[0]).match(/ ([a-z])$/) || [])[1]; if (ini) c = c.filter(x => xz(x.full).startsWith(ini)) }
+    if (c.length > 1) { const end = t.join(' '); const e = c.filter(x => xz(x.full).endsWith(end)); if (e.length) c = e }
+    if (c.length != 1) return; const x = c[0]; out[nz(r[0]) + '|' + nz(r[1])] = [x.min, x.xg, x.ass, x.url] });
+  return out }
+/* in index.html, dopo l'unione di LGX: xG, assist veri e xA di xGstats al posto dei vecchi xG del file */
+function applyXGS(L, X) { const D = datiGet(); if (!D || !D.XGS || !D.XGS.v) return; const A = D.XA || {};
+  L.forEach((r, i) => { const v = D.XGS.v[nz(r[0]) + '|' + nz(r[1])]; if (!v || r[2] == 'P') return; const a = A[v[3]];
+    X[i] = [v[0], v[1] == null ? 0 : v[1], a ? a[0] : null, v[2], v[3]] }) }
+/* credito richiesto da xGstats: scritta con link alla loro pagina */
+function xgsLink(path, txt) { const u = XGS + (path || '/leagues/serie-a'); return `<a href="${u}" onclick="openUrl('${u}');return false">${txt || 'xGstats.com'}</a>` }
+
 var RIG = {}, RIGTS = 0;
 function repl(o, n) { for (const k in o) delete o[k]; Object.assign(o, n) }
 function applyDati() {
@@ -179,6 +230,9 @@ function applyDati() {
        ma riscalati sulle partite giocate (stessa media a partita), così la forza = metà gol veri, metà xG */
     if (D.TAB && D.TAB.v && typeof XS == 'object') for (const t in D.TAB.v) { const x = XS[t], [pg, gf, gs] = D.TAB.v[t]; if (!x || !(pg > 0) || pg < x[0]) continue; const k = pg / x[0];
       XS[t] = [pg, gf, gs, +(x[3] * k).toFixed(2), +(x[4] * k).toFixed(2)].concat(x.slice(5).map(v => Math.round(v * k))) }
+    /* xG di squadra di xGstats (stessa media a partita, sulle partite che ha XS) */
+    if (D.XGS && D.XGS.T && typeof XS == 'object') for (const t in D.XGS.T) { const x = XS[t], [mp, , , xgf, xga] = D.XGS.T[t]; if (!x || !(mp > 0)) continue;
+      x[3] = +(xgf / mp * x[0]).toFixed(2); x[4] = +(xga / mp * x[0]).toFixed(2) }
     if (D.RIG && D.RIG.v) { RIG = D.RIG.v; RIGTS = D.RIG.ts }
     (D.CALR || []).forEach(r => { const m = CAL.find(m => m.g == r.g && m.h == r.h && m.a == r.a); if (m) { m.hs = r.hs; m.as = r.as; m.res = r.res; m.ok = true } });
   } catch (e) { console.warn('applyDati', e) } }
@@ -250,6 +304,31 @@ async function aggiornaTutto(say) {
       D.LG = Object.assign(D.LG || {}, upd); D.LGX = lgx; D.LGts = now; D.LGv = 3;
     } catch (e) { warn.push('statistiche LEGAF non lette (' + e.message + ')') } }
 
+  /* 3b. xG e xA da xGstats.com (squadre ogni 12 ore; xA dalla pagina di ogni giocatore delle rose, a rate) */
+  if (!D.XGS || now - D.XGS.ts > 12 * 3600e3 || D.XGSv != 1) {
+    say('Leggo gli xG da xGstats.com…');
+    try {
+      const L = parseXgsLeague(toDoc(await getText(XGS + '/leagues/serie-a')));
+      if (L.slugs.length < 18) throw new Error('pagina cambiata');
+      const T = {}; for (const t in L.teams) T[canonTeam(t, list)] = L.teams[t];
+      const v = {}, all = LG.concat(LGX); let done = 0;
+      const one = async u => { try { const R = parseXgsTeam(toDoc(await getText(XGS + u))); if (R.rows.length) Object.assign(v, matchXgs(all, canonTeam(R.team, list), R.rows)) }
+        catch (e) {} finally { done++; say(`Leggo gli xG da xGstats.com… ${done}/${L.slugs.length}`) } };
+      for (let i = 0; i < L.slugs.length; i += 4) await Promise.all(L.slugs.slice(i, i + 4).map(one));
+      if (Object.keys(v).length < 150) throw new Error('trovati pochi giocatori');
+      D.XGS = { ts: now, v, T }; D.XGSv = 1;
+    } catch (e) { warn.push('xG non letti da xGstats (' + e.message + ')') } }
+  if (D.XGS && D.XGS.v) {
+    const A = D.XA = D.XA || {}, nxt = CAL.find(m => m.g == g && (m.h == MY || m.a == MY)), op = nxt ? (nxt.h == MY ? nxt.a : nxt.h) : null, seen = new Set();
+    const todo = P.filter(p => p.o && p.r != 'P' && p.lg).map(p => ({ p, v: D.XGS.v[nz(p.lg[0]) + '|' + nz(p.lg[1])] }))
+      .filter(x => x.v && x.v[0] > 0 && !seen.has(x.v[3]) && seen.add(x.v[3])).filter(x => { const a = A[x.v[3]]; return !a || (a[2] != x.v[0] && now - a[1] > 2 * 864e5) || now - a[1] > 7 * 864e5 })
+      .sort((a, b) => ((b.p.o == MY) * 2 + (b.p.o == op)) - ((a.p.o == MY) * 2 + (a.p.o == op)) || b.v[0] - a.v[0]).slice(0, 60);
+    if (todo.length) { let done = 0, ok = 0; const ss = stagione(now);
+      const one = async x => { try { const doc = toDoc(await getText(XGS + x.v[3])), xa = parseXgsXA(doc, ss); if (xa != null) { A[x.v[3]] = [xa, now, x.v[0]]; ok++ } }
+        catch (e) {} finally { done++; say(`Leggo gli xA da xGstats.com… ${done}/${todo.length}`) } };
+      for (let i = 0; i < todo.length; i += 3) await Promise.all(todo.slice(i, i + 3).map(one));
+      if (!ok) warn.push('xA non letti da xGstats') } }
+
   /* 4. rigoristi (una volta al giorno) */
   if (!D.RIG || now - D.RIG.ts > 24 * 3600e3) {
     say('Leggo i rigoristi da fantacalcio.it…');
@@ -260,12 +339,16 @@ async function aggiornaTutto(say) {
     if (!ok) warn.push('rigoristi non letti') }
 
   D.ts = now; datiSet(D);
-  if (warn.length >= 2 && !D.PCT && !D.VOTES && !D.LG) throw new Error(warn.join('; '));
+  if (warn.length >= 2 && !D.PCT && !D.VOTES && !D.LG && !D.XGS) throw new Error(warn.join('; '));
   return { warn } }
 
 /* testo per il pannello Aggiorna e per la testata */
-function updStatLine() { const D = datiGet(); return D && D.LGts ? 'Aggiornate: ' + fmtNow(D.LGts) + '. Fonte: LEGAF (anche gol fatti e subiti delle squadre). Gli xG restano quelli del file iniziale.' : 'Quelle del file iniziale. Fonte: LEGAF.' }
+function updStatLine() { const D = datiGet(); return D && D.LGts ? 'Aggiornate: ' + fmtNow(D.LGts) + '. Fonte: LEGAF (anche gol fatti e subiti delle squadre).' + (D.XGS ? ' xG e xA: xGstats.com.' : ' Gli xG restano quelli del file iniziale.') : 'Quelle del file iniziale. Fonte: LEGAF.' }
+/* in fondo al pannello Aggiorna: fonti dei dati e credito con link a xGstats (richiesto dal sito per usare i dati) */
+function updFonti() { const D = datiGet(), x = D && D.XGS ? fmtNow(D.XGS.ts) : null;
+  return `<h3 style="margin-top:22px">Da dove arrivano i dati</h3><p class="mut" style="margin-top:0">Statistiche dei giocatori e classifica: LEGAF. Voti, probabili formazioni, infortuni e rigoristi: fantacalcio.it.</p>
+  <p class="mut">xG e xA di giocatori e squadre: i dati arrivano da ${xgsLink('/leagues/serie-a', 'xGstats.com')}${x ? ' (letti il ' + x + ')' : ''}. Grazie a xGstats per il permesso di usarli.</p>` }
 function updAge() { const D = datiGet(); if (!D || !D.ts) return 'dati del ' + String(DUPD).split(',')[0];
   const m = Math.round((Date.now() - D.ts) / 60e3); return m < 2 ? 'dati di adesso' : m < 60 ? `dati di ${m} min fa` : m < 1440 ? `dati di ${Math.round(m / 60)} h fa` : 'dati del ' + fmtNow(D.ts).split(',')[0] }
 
-if (typeof module != 'undefined') module.exports = { parseClassifica, parseRigoristi, legafCards, parseItDate, romeISO, romeOff, stagione, canonTeam, matchLegaf, nz };
+if (typeof module != 'undefined') module.exports = { updFonti, xgsLink, parseXgsLeague, parseXgsTeam, parseXgsXA, matchXgs, applyXGS, parseClassifica, parseRigoristi, legafCards, parseItDate, romeISO, romeOff, stagione, canonTeam, matchLegaf, nz };

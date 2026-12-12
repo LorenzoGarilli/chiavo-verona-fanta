@@ -404,12 +404,12 @@ const GV={P:0,D:4.8,C:3.2,A:2.4},AV={P:0,D:1.7,C:1.8,A:2.0};
 function tech(r,lg,li,t,fx){const X=lg?XGD[li]:null,B=baseOf(r,lg);
  if(!lg||!lg[3])return{xp:B.b,neu:B.b,base:B.b,fo:null,fa:0,luck:0,att:0,fix:0,dfx:0,hm:0,cs:null,lam:null,X:null,gx:null};
  const pr=lg[3],sh=(pr*lg[7]+6*AVR[r])/(pr+6),fa=B.fo!=null?.25*(B.fo-sh):0;
- const gx=X&&r!='P'?.6*X[1]+.4*lg[4]:lg[4],luck=r=='P'?0:Math.max(-1,Math.min(1,GV[r]*(gx-lg[4])/pr))*pr/(pr+6);
- const att=GV[r]*(r=='P'?0:gx/pr)+AV[r]*lg[5]/pr,own=t?rate(t):[AVG,AVG],lam0=own[1],cs0=Math.exp(-lam0);
+ const gx=X&&r!='P'?.6*X[1]+.4*lg[4]:lg[4],ax=X&&r!='P'&&X[2]!=null&&X[3]!=null?.6*(X[2]-X[3]):0,luck=r=='P'?0:Math.max(-1,Math.min(1,(GV[r]*(gx-lg[4])+AV[r]*ax)/pr))*pr/(pr+6);
+ /* ax: assist attesi in più (xA) rispetto agli assist veri, xGstats */const att=GV[r]*(r=='P'?0:gx/pr)+AV[r]*(lg[5]+ax)/pr,own=t?rate(t):[AVG,AVG],lam0=own[1],cs0=Math.exp(-lam0);
  const neu=sh+fa+luck;let fix=0,dfx=0,hm=0,lam=lam0,cs=cs0;
  if(fx){const[oa,od]=rate(fx.opp),odf=1+.7*(Math.max(.6,Math.min(1.6,od/AVG))-1),hf=fx.home?1.1:.92;lam=oa*own[1]/AVG*(fx.home?.92:1.08);cs=Math.exp(-lam);
   fix=att*(odf*hf-1);hm=fx.home?.1:-.05;dfx=r=='P'?(lam0-lam)+(cs-cs0):r=='D'?.6*(cs-cs0):0}
- return{xp:neu+fix+dfx+hm,neu,base:sh,fo:B.fo,fa,luck,att,fix,dfx,hm,cs,lam,X,gx}}
+ return{xp:neu+fix+dfx+hm,neu,base:sh,fo:B.fo,fa,luck,ax,att,fix,dfx,hm,cs,lam,X,gx}}
 /* portieri: la fantamedia LEGAF non sottrae i gol subiti; la correggiamo per valori, classifiche e statistiche */
 const AGC=(()=>{let s=0,n=0;LG.forEach(p=>{if(p[2]=='P'){s+=p[4];n+=p[3]}});return n?s/n:-1.3})();
 const FMR=p=>!p?null:p[2]=='P'&&p[3]?p[7]+p[4]/p[3]:p[7];
@@ -424,6 +424,7 @@ if(RUP&&RUP.RO&&RUP.RO[MY]){for(const k in RO)delete RO[k];Object.assign(RO,RUP.
 const LGX=[["Diego Carlos", "Parma", "D", 7, 0, 0, 5.4, 5.21, [5.5, 4.5, 6.5]]];
 if(typeof applyLGX=='function')applyLGX(LGX);
 LGX.forEach(x=>{if(LMAP[x[0]]==null&&!LG.some(y=>y[0]==x[0]&&y[1]==x[1])){LG.push(x);LMAP[x[0]]=LG.length-1}});
+if(typeof applyXGS=='function')applyXGS(LG,XGD);
 for(const o in RO)RO[o].forEach(([n,,r])=>{const i=LMAP[n];if(i!=null&&LG[i]&&(LG[i][2]=='P')!=(r=='P'))delete LMAP[n]});
 const USED=new Set(Object.values(LMAP));
 const P=[];for(const o in RO)RO[o].forEach(([n,c,r])=>{const li=LMAP[n],lg=li!=null?LG[li]:null,t=lg?lg[1]:(INFO[n]?INFO[n][0]:null),st=stOf(n,lg),fx=t&&FX[t],T=tech(r,lg,li,t,fx);
@@ -575,10 +576,10 @@ function vL(){const S=standings(),next=CAL.filter(m=>!m.ok&&(m.h==MY||m.a==MY)).
  <div class="card"><h2>Regole della lega</h2><div class="ctrl"><label>Primo gol a <select onchange="setRule('first',+this.value)">${[60,64,66,68,70,72].map(v=>`<option ${v==RULES.first?'selected':''}>${v}</option>`).join('')}</select></label><label>poi ogni <select onchange="setRule('step',+this.value)">${[4,5,6,8,10].map(v=>`<option ${v==RULES.step?'selected':''}>${v}</option>`).join('')}</select></label></div>
  <div class="ctrl" style="margin-top:8px"><label>Cambi massimi <select onchange="setRule('subs',+this.value)">${[3,5].map(v=>`<option ${v==MAXS()?'selected':''}>${v}</option>`).join('')}</select></label><label><input type="checkbox" ${RULES.mod?'checked':''} onchange="setRule('mod',this.checked)"> Modificatore difesa</label></div>
  <p class="mut">Modificatore della tua lega: con almeno 4 difensori schierati, media dei voti senza bonus/malus di portiere e 3 migliori difensori. Da 6 +1, da 6,25 +2, da 6,5 +3, da 6,75 +4, da 7 +5.</p></div>
- ${HIST.length?`<div class="card"><h2>Quanto funzionano i consigli</h2>${tbl([['Giornata'],['Prevista',1],['Reale',1],['Col senno di poi',1]],HIST.map(h=>[h.g,f(h.prev),f(h.real),f(h.best)]))}<p class="mut">Punti lasciati in panchina in totale: ${f(HIST.reduce((s,h)=>s+h.best-h.real,0))}.</p></div>`:''}<div class="card"><h2>Fonti</h2><p class="mut">Rose e calendario: i tuoi file. Statistiche giocatori: LEGAF. xG di squadra: StatMuse. Voti di giornata: Leghe Fantacalcio via SOS Fanta, o stampa. Probabili, infortuni e orari: Sky Sport, DAZN, Fantamaster, Pazzi di Fanta, Calcionews24, Goal. Dati del 6 dicembre 2026.</p></div></div></div>`}
+ ${HIST.length?`<div class="card"><h2>Quanto funzionano i consigli</h2>${tbl([['Giornata'],['Prevista',1],['Reale',1],['Col senno di poi',1]],HIST.map(h=>[h.g,f(h.prev),f(h.real),f(h.best)]))}<p class="mut">Punti lasciati in panchina in totale: ${f(HIST.reduce((s,h)=>s+h.best-h.real,0))}.</p></div>`:''}<div class="card"><h2>Fonti</h2><p class="mut">Rose e calendario: i tuoi file. Statistiche giocatori: LEGAF. xG e xA di giocatori e squadre: xGstats.com. Voti di giornata: Leghe Fantacalcio via SOS Fanta, o stampa. Probabili, infortuni e orari: Sky Sport, DAZN, Fantamaster, Pazzi di Fanta, Calcionews24, Goal. Dati del 6 dicembre 2026.</p></div></div></div>`}
 function brk(p){const T=p.T;if(!T||!p.pres)return'<p class="mut">Nessuna presenza: stima prudente sulla media del ruolo.</p>';const R=[['Base: fantamedia ponderata',T.base,'fantamedia stagionale avvicinata alla media del ruolo se le presenze sono poche']];
  if(Math.abs(T.fa)>=.01)R.push(['Forma recente',T.fa,'ultimi fantavoti '+(T.fa>0?'sopra':'sotto')+' la sua media']);
- if(p.r!='P')R.push(['Correzione xG',T.X?T.luck:null,T.X?`${p.lg[4]} gol con ${f(T.X[1])} xG: ${Math.abs(T.luck)<.05?'segna quanto crea':T.luck<0?'sta segnando più delle occasioni, ci aspettiamo un calo':'ha creato più di quanto ha segnato, ci aspettiamo più gol'}`:'xG non disponibile (fuori dalla top 60 statz.ai): nessuna correzione']);
+ if(p.r!='P')R.push([T.X&&T.X[2]!=null?'Correzione xG e xA':'Correzione xG',T.X?T.luck:null,T.X?`${p.lg[4]} gol con ${f(T.X[1])} xG${T.X[2]!=null?` · ${T.X[3]} assist con ${f(T.X[2])} xA`:''}: ${Math.abs(T.luck)<.05?'rende quanto crea':T.luck<0?'sta rendendo più delle occasioni, ci aspettiamo un calo':'ha creato più di quanto ha raccolto, ci aspettiamo di più'}`:'xG non disponibile: nessuna correzione']);
  if(p.opp){if(p.r!='P')R.push(['Bonus contro '+p.opp,T.fix,`bonus attesi a partita ${f(T.att,2)}, scalati per i gol che concede ${p.opp} e per casa/trasferta`]);
   if(DEF(p.r))R.push([p.r=='P'?'Gol subiti e imbattibilità':'Porta inviolata',T.dfx,`gol attesi contro ${f(T.lam,2)}, porta inviolata ${Math.round(T.cs*100)}%`]);
   R.push([p.home?'Casa':'Trasferta',T.hm,'effetto campo sul voto'])}
@@ -636,7 +637,7 @@ function openUpd(){const R=LS.get('ro_up',null),esc=s=>String(s).replace(/[&<>"'
  <label class="btn wide" style="display:flex;justify-content:center">Carica Excel delle rose<input type="file" accept=".xlsx,.xls,.csv" onchange="upRose(this)" style="display:none"></label>
  ${R?`<button class="btn sm" style="margin-top:10px" onclick="resetRose()">Torna alle rose iniziali</button>`:''}
  <p id="upmsg" class="mut" role="status" style="margin-top:10px"></p>
- <p class="mut">Le rose caricate restano solo su questo telefono.</p>`;
+ <p class="mut">Le rose caricate restano solo su questo telefono.</p>${typeof updFonti=='function'?updFonti():''}`;
  $('#sheet').classList.add('on');$('#sh').querySelector('.x').focus()}
 const go=(t,d)=>{tab=t;LS.set('tab',t);if(d){det=d;LS.set('det',d)}draw();scrollTo(0,0)};
 const ICO={g:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M12 4v16M3 12h18"/><circle cx="12" cy="12" r="3"/></svg>',m:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>',x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>'};
@@ -663,8 +664,8 @@ function vRosa(){const RN2={P:'Portieri',D:'Difensori',C:'Centrocampisti',A:'Att
  const list=['P','D','C','A'].map(r=>`<div class="lbl">${RN2[r].toUpperCase()}</div><div class="card2 lst">${mine.filter(p=>p.r==r).sort((a,b)=>b.pv-a.pv||(b.lg?FMR(b.lg):0)-(a.lg?FMR(a.lg):0)).map(row).join('')}</div>`).join('');
  const inj=INJ.filter(x=>x.o==MY),cut=t=>{t=String(t||'').replace(/\s+/g,' ').trim();return t.length>90?t.slice(0,88).replace(/\s\S*$/,'')+'…':t};
  const injH=inj.length?`<div class="lbl">INFERMERIA</div><div class="card2 lst">${inj.map(x=>`<div class="li2"><span class="rt"><span style="display:flex;gap:8px;align-items:center"><b>${esc2(sn(x.n))}</b><span class="pill ${x.lv=='lieve'?'k-warn':'k-bad'}">${esc2(x.lv||'')}</span></span><small>${esc2(cut(x.ret||x.p))}</small></span></div>`).join('')}</div>`:'';
- const xg=mine.filter(p=>p.r!='P'&&p.lg&&XGD[p.li]).map(p=>({p,d:p.lg[4]-XGD[p.li][1]})).filter(o=>Math.abs(o.d)>=1.5).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).slice(0,4);
- const xgH=xg.length?`<div class="lbl">GOL E XG</div><div class="card2 lst">${xg.map(({p,d})=>`<div class="li2"><span class="rt"><b>${esc2(sn(p.n))}</b><small>${p.lg[4]} gol con ${f(XGD[p.li][1],1)} xG: ${d>0?'segna sopra le occasioni, i gol possono calare':'segna meno di quanto crea, i gol possono arrivare'}</small></span></div>`).join('')}</div>`:'';
+ const xg=mine.filter(p=>p.r!='P'&&p.lg&&XGD[p.li]).map(p=>{const X=XGD[p.li],da=X[2]!=null&&X[3]!=null?X[3]-X[2]:0;return{p,X,d:p.lg[4]-X[1],da,s:Math.abs(p.lg[4]-X[1])+Math.abs(da)}}).filter(o=>Math.abs(o.d)>=1.5||Math.abs(o.da)>=1.5).sort((a,b)=>b.s-a.s).slice(0,4);
+ const xgH=xg.length?`<div class="lbl">GOL, ASSIST, XG E XA</div><div class="card2 lst">${xg.map(({p,X,d,da})=>`<div class="li2"><span class="rt"><b>${esc2(sn(p.n))}</b><small>${p.lg[4]} gol con ${f(X[1],1)} xG${X[2]!=null?` · ${X[3]} assist con ${f(X[2],1)} xA`:''}: ${d+da*.5>0?'rende sopra le occasioni, può calare':'rende meno di quanto crea, può crescere'}</small></span></div>`).join('')}</div>`:'';
 const rg=mine.filter(p=>p.rig>=0).sort((a,b)=>a.rig-b.rig),nT=Object.keys(typeof RIG=='object'&&RIG||{}).length;
  const rgH=`<div class="lbl">RIGORISTI</div><div class="card2 lst">${nT?(rg.length?rg.map(p=>`<div class="li2"><span class="rt"><b>${esc2(sn(p.n))}</b><small>${p.rig+1}° rigorista · ${esc2(p.lg[1])}${p.penx>.02?' · il 1° rischia di non giocare':''}</small></span></div>`).join(''):'<div class="li2"><span class="rt"><small>Nessuno dei tuoi giocatori tira i rigori.</small></span></div>')+`<details class="li2"><summary class="mut">Tutte le squadre (${nT} lette da fantacalcio.it${RIGTS?', '+new Date(RIGTS).toLocaleDateString('it-IT',{day:'numeric',month:'short'}):''})</summary><small>${Object.keys(RIG).sort().map(t=>`<b>${esc2(t)}</b>: ${RIG[t].map(sn).map(esc2).join(', ')}`).join('<br>')}</small></details>`:'<div class="li2"><span class="rt"><small>Si leggono da fantacalcio.it con ↻ Aggiorna.</small></span></div>'}</div>`;
  return list+injH+rgH+xgH+'<div class="hint">Numero = fantamedia. Tocca un giocatore per i dettagli e per cambiare la sua disponibilità.</div>'}

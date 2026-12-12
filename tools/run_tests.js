@@ -26,6 +26,11 @@ let fail = 0;
   const rg = A.parseRigoristi('Menu Como Inter Notizie. Rigoristi: Como 1° Nico Paz 2° Anastasios Douvikas — Inter 1° Lautaro Martinez 2° Marcus Thuram. Altre notizie', LGr, ['Como', 'Inter']);
   assert.deepStrictEqual(rg, { Como: ['Paz N.', 'Douvikas'], Inter: ['Martinez L.', 'Thuram'] });
   const sp = (cls, n) => ({ classList: { contains: c => c == cls }, nextSibling: { textContent: n + ' ' } });
+  /* xGstats: abbinamento nomi (lettere speciali, nomi doppi, cognomi uguali, portieri finti) */
+  const xr = [{ full: 'Giovanni Di Lorenzo', url: '/p/1', gk: false, min: 900, xg: 0.5, ass: 1 }, { full: 'Lorenzo Lucca', url: '/p/2', gk: false, min: 300, xg: 2, ass: 0 },
+    { full: 'Frank Anguissa', url: '/p/3', gk: false, min: 800, xg: 1, ass: 2 }, { full: 'Rasmus Højlund', url: '/p/4', gk: false, min: 700, xg: 4, ass: 1 }, { full: 'Alex Meret', url: '/p/5', gk: true, min: 900, xg: null, ass: 0 }];
+  const xm = A.matchXgs([['Di Lorenzo', 'Napoli', 'D'], ['Zambo Anguissa', 'Napoli', 'C'], ['Hojlund', 'Napoli', 'A'], ['Meret', 'Napoli', 'P'], ['Lucca', 'Napoli', 'A']], 'Napoli', xr);
+  assert.deepStrictEqual(Object.keys(xm).length, 5); assert.strictEqual(xm['di lorenzo|napoli'][3], '/p/1'); assert.strictEqual(xm['zambo anguissa|napoli'][3], '/p/3'); assert.strictEqual(xm['hojlund|napoli'][1], 4);
   assert.deepStrictEqual(A.legafCards({ querySelectorAll: () => [sp('g', 3), sp('r', 1)], getAttribute: () => '6' }), { y: 3, rd: 1 });
   assert.strictEqual(A.matchLegaf([['Zè Pedro', 'Cagliari', 'D', 1, 0, 0, 6, 6, [6]]], 'Cagliari', [{ full: 'Zé Pedro', gk: false, pres: 14, gol: 1, ass: 0, mv: 6.1, fm: 6.3, ult: [6], y: 2, rd: 0 }])[0][9].join(), '2,0');
   console.log('== funzioni di aggiornamento OK');
