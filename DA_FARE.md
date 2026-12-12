@@ -8,6 +8,7 @@ Ultimo aggiornamento: 12 dicembre 2026 (app v1.0.26).
 | Cosa | Perché è ferma | Cosa serve per sbloccarla |
 |---|---|---|
 | **Statistiche da fantacalcio.it** (cartellini, rigori, assist per giocatore) in "Aggiorna" | Dall'ambiente cloud fantacalcio.it è bloccato: senza vedere le pagine vere non si scrive il lettore | Consentire `www.fantacalcio.it` (e `legaf.it`) nell'ambiente cloud, oppure lavorarci dal PC |
+| **Rigoristi: verificare sul telefono** | Il lettore è fatto ma provato solo su testo finto (fantacalcio.it rifiuta il server cloud) | Dopo «Aggiorna», controllare in Altro → Rosa → Rigoristi → Tutte le squadre |
 | **API-Football** (infortuni, statistiche) | Mai fornita la chiave; non verificato se c'è ancora un piano gratuito | Chiave gratuita dell'utente (da mettere nelle impostazioni, mai nel codice) e dominio `v3.football.api-sports.io` consentito |
 
 ## Priorità dell'utente (11/12)
