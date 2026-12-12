@@ -140,12 +140,23 @@ async function liveUpdate(rel) {
   const U = UPD(); if (!U || !rel || !rel.web) return false;
   if ((await nativeBuild()) < rel.web.nmin) return false;
   const d = xget('web_dl', null); if (d && d.tag == rel.tag) return true;
-  try { const b = await U.download({ url: rel.web.url, version: rel.tag.replace(/^v/, '') }); await U.next({ id: b.id }); xset('web_dl', { tag: rel.tag, id: b.id }); return true }
-  catch (e) { console.warn('aggiornamento', e); return false } }
+  try { const b = await U.download({ url: rel.web.url, version: rel.tag.replace(/^v/, '') }); await U.next({ id: b.id }); xset('web_dl', { tag: rel.tag, id: b.id }); xset('web_err', null); return true }
+  catch (e) { console.warn('aggiornamento', e); xset('web_err', String(e && e.message || e).slice(0, 120)); return false } }
+/* «controlla aggiornamenti» e avviso nel pannello: prima prova a scaricare la nuova versione dentro l'app, poi (solo se non si può) l'APK */
+async function checkNow() {
+  xtoast('Controllo gli aggiornamenti…', null, null, 30000);
+  const rel = await checkVersion(true);
+  if (!rel) { xtoast('Non riesco a controllare: sei connesso?'); return }
+  if (!vnewer(rel.tag, window.APP_VERSION)) { xtoast('Hai già l’ultima versione'); openUpd(); return }
+  if (UPD() && rel.web) xtoast(`Scarico la versione ${rel.tag}…`, null, null, 60000);
+  if (await liveUpdate(rel)) { xset('ver_seen_' + rel.tag, true); openUpd(); xtoast(`Versione ${rel.tag} scaricata`, 'Attiva ora', liveNow, 15000); return }
+  const why = !UPD() ? 'manca il componente di aggiornamento' : !rel.web ? 'la versione non ha il pacchetto' : (await nativeBuild()) < rel.web.nmin ? 'serve un APK più recente' : (xget('web_err', null) || 'errore sconosciuto');
+  openUpd(); xtoast(`Non si aggiorna da sola (${why}): installa l’APK`, 'Scarica', () => openUrl(rel.url), 20000) }
 async function liveNow() { const d = xget('web_dl', null), U = UPD(); if (d && U) try { await U.set({ id: d.id }) } catch (e) { xtoast('Non riesco: chiudi e riapri l’app') } }
 function openUrl(u) { window.open(u, '_system') }
 function newVerBanner() { const c = xget('ver_chk', null); if (!c || !c.rel || !vnewer(c.rel.tag, window.APP_VERSION)) return '';
   const d = xget('web_dl', null); if (d && d.tag == c.rel.tag) return `<a class="xnew" href="#" onclick="liveNow();return false"><b>Versione ${xesc(c.rel.tag)} pronta</b><br><span class="mut">Si attiva alla prossima apertura. Tocca per attivarla subito.</span></a>`;
+  if (c.rel.web && UPD()) return `<a class="xnew" href="#" onclick="checkNow();return false"><b>Nuova versione ${xesc(c.rel.tag)} disponibile</b><br><span class="mut">Tocca per scaricarla: si installa da sola, i tuoi dati restano.</span></a>`;
   return `<a class="xnew" href="#" onclick="openUrl('${xesc(c.rel.url)}');return false"><b>Nuova versione ${xesc(c.rel.tag)} disponibile</b><br><span class="mut">Tocca per scaricare l’APK e installalo sopra a questa: i tuoi dati restano.</span></a>` }
 
 /* ---------- risultati di lega a mano ---------- */
@@ -178,7 +189,7 @@ function updExtra() {
   <label class="xset"><span>Avvisami prima della chiusura<small>1 ora e 15 minuti prima, e se un tuo titolare diventa incerto</small></span><input class="xsw" type="checkbox" ${NOTIF() ? 'checked' : ''} onchange="setNotif(this.checked)"></label>
   <h3 style="margin-top:18px">Backup</h3><p class="mut" style="margin-top:0">Formazioni, “sempre titolare”, rose caricate e risultati sono salvati solo su questo telefono.</p>
   <div style="display:flex;gap:8px;margin-bottom:18px"><button class="btn" style="flex:1" onclick="exportBackup()">Esporta</button><label class="btn" style="flex:1;display:flex;justify-content:center">Importa<input type="file" accept="application/json,.json" onchange="importBackup(this)" style="display:none"></label></div>
-  <p class="mut">Versione ${xesc(window.APP_VERSION)} · <a href="#" onclick="checkVersion(true).then(()=>openUpd());return false">controlla aggiornamenti</a></p>` }
+  <p class="mut">Versione ${xesc(window.APP_VERSION)} · <a href="#" onclick="checkNow();return false">controlla aggiornamenti</a></p>` }
 
 /* ---------- 2. avvio ---------- */
 async function appReady() {
