@@ -1,14 +1,13 @@
 # Da fare — Chiavo Verona · Fanta
 
 Lista delle cose rimaste in sospeso, con il motivo. Si aggiorna ogni volta che si chiude o si rimanda qualcosa.
-Ultimo aggiornamento: 11 dicembre 2026 (app v1.0.6).
+Ultimo aggiornamento: 12 dicembre 2026 (app v1.0.26).
 
 ## Bloccate (serve qualcosa prima)
 
 | Cosa | Perché è ferma | Cosa serve per sbloccarla |
 |---|---|---|
 | **Statistiche da fantacalcio.it** (cartellini, rigori, assist per giocatore) in "Aggiorna" | Dall'ambiente cloud fantacalcio.it è bloccato: senza vedere le pagine vere non si scrive il lettore | Consentire `www.fantacalcio.it` (e `legaf.it`) nell'ambiente cloud, oppure lavorarci dal PC |
-| **Rigoristi: verificare sul telefono** | Il lettore è fatto ma provato solo su testo finto (fantacalcio.it rifiuta il server cloud) | Dopo «Aggiorna», controllare in Altro → Rosa → Rigoristi → Tutte le squadre |
 | **API-Football** (infortuni, statistiche) | Mai fornita la chiave; non verificato se c'è ancora un piano gratuito | Chiave gratuita dell'utente (da mettere nelle impostazioni, mai nel codice) e dominio `v3.football.api-sports.io` consentito |
 
 ## Priorità dell'utente (11/12)
@@ -16,18 +15,36 @@ Ultimo aggiornamento: 11 dicembre 2026 (app v1.0.6).
 - Niente doppioni dell'app Leghe Fantacalcio: **live, parziali e notifiche della partita ci sono già lì** e sono fatte bene → non farli.
 - Il valore dell'app è **l'analisi della squadra e il consiglio di formazione**: oggi l'utente lo giudica "fuffa". È la priorità numero uno: revisione profonda di modello e scheda Formazione.
 
+## Adesso: 1-2 giornate di prova (dal 12/12)
+
+- Usare l'app per le giornate 12-13 e raccogliere tutto quello che non torna nel live e alla chiusura (screenshot o backup da ↻ Aggiorna → Backup → Esporta).
+- A fine giornata controllare la **Pagella**: dove il modello sbaglia (modificatore, % delle riserve, voto atteso).
+- Pubblicazione sul Play Store: messa da parte dall'utente (12/12). Ostacoli: licenze dei dati (fantacalcio.it, LEGAF, xGstats), marchio «Fantacalcio», rose senza API. Passo intermedio proposto: versione per gli altri 9 allenatori della lega (regole configurabili, scelta della squadra, rosa da Excel).
+
+## Idee nuove (12/12, nell'ordine proposto)
+
+1. **La giornata rigiocata** (Pagella, dopo la chiusura): con i voti veri rigiocare le scelte — l'altro modulo, la formazione perfetta col senno di poi, quanti punti ha dato/tolto la panchina, che risultato sarebbe uscito. Serve anche a tarare il modello.
+2. **Per chi tifare** (durante la giornata): per ogni partita di Serie A ancora da giocare, gli eventi che spostano di più la tua % di vittoria (gol/assist dei tuoi e dei suoi, porta inviolata, s.v.) e la partita del weekend che conta di più. Con la simulazione condizionata (stessi numeri casuali).
+3. **La classifica della fortuna**: ogni giornata il tuo punteggio contro tutte e 9 le squadre (classifica senza calendario), punti attesi contro punti veri, chi è il più fortunato/sfortunato della lega. Bastano i risultati di giornata (`CALR`).
+4. **Il grafico della giornata**: la % di vittoria dalla chiusura al fischio finale, salvata a ogni aggiornamento dei voti, con i momenti in cui è saltata e il perché.
+5. **La cartolina per WhatsApp**: immagine prima (squadre, %, giocatore chiave) e dopo la partita (risultato, pagella), da condividere nel gruppo della lega.
+
+Regola: niente doppioni dell'app Leghe (live, parziali, notifiche).
+
 ## Da fare (nessun blocco, solo tempo)
 
 - **Formazione, seconda parte**: taratura del modificatore e del voto atteso con dati veri delle giornate passate (servono formazioni e voti delle giornate 1-11, o almeno i modificatori presi), correlazione tra compagni di squadra.
 
 - **Calendario Serie A oltre la giornata successiva**: nel calendario di lega gli incroci di Serie A ci sono solo per questa giornata e la prossima (servirebbe il calendario completo da fantacalcio.it, bloccato dall'ambiente cloud). Usarlo anche nel DS.
-- **xG aggiornati in automatico** nell'app (oggi restano quelli del file iniziale).
 - **Taratura del modificatore**: confrontare con i modificatori veri presi nelle ultime giornate.
 - **Correlazione tra compagni di squadra** nella simulazione (oggi i voti sono indipendenti).
 - **Crediti nel DS**: oggi gli svincolati sono proposti senza sapere quanti crediti hai.
 - **Lettura screenshot: verificare la velocità sul telefono vero** (v1.0.9 restava ferma: Android rinominava ita.traineddata.gz; dalla v1.0.10 il file è già scompattato).
 
 ## Fatte di recente
+
+- 12/12 (v1.0.21-1.0.26): DS solo con scambi credibili per l'altro allenatore; pannello Aggiorna rifatto; voti «55» = senza voto (causa dei 102 punti previsti, trovata col backup); +1 porta inviolata nei voti live; probabilità di avere un voto per le riserve; piano B dei moduli e avviso sul modulo scelto; chi non entra in campo fa scattare il cambio o il posto vuoto.
+- xG e xA da xGstats.com in Aggiorna (12/12, v1.0.14), con credito in fondo al pannello.
 
 - Aggiornamento automatico della parte web: **verificato sul telefono con la v1.0.18** (12/12). Le versioni 1.0.14-1.0.17 sono state installate a mano (mancava l'impronta SHA-256 richiesta dal plugin).
 
