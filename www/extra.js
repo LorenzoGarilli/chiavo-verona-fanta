@@ -188,18 +188,68 @@ function saveRis(g) {
   if (!n) { document.getElementById('rismsg').textContent = 'Scrivi almeno una partita.'; return }
   D.CALR = R; datiSet(D); LS.set('upd_req', { k: 'ris', ts: Date.now() }); location.reload() }
 
-/* ---------- pannello Aggiorna: impostazioni in più ---------- */
-function updExtra() {
-  const st = xget('stile', 'a');
-  return `${newVerBanner()}
-  <h3>Stile</h3><div class="seg" id="stsel" style="display:flex;margin-bottom:18px">${STILI.map(([k, n]) => `<button data-s="${k}" class="${k == st ? 'on' : ''}" onclick="setStile('${k}')">${n}</button>`).join('')}</div>
-  <h3>Risultati di lega</h3><p class="mut" style="margin-top:0">Leghe Fantacalcio non li condivide con altre app: inseriscili tu a fine giornata, servono per classifica e probabilità.</p>
-  <button class="btn wide" onclick="openRis()" style="margin-bottom:18px">Inserisci i risultati</button>
-  <h3>Promemoria</h3>
-  <label class="xset"><span>Avvisami prima della chiusura<small>1 ora e 15 minuti prima, e se un tuo titolare diventa incerto</small></span><input class="xsw" type="checkbox" ${NOTIF() ? 'checked' : ''} onchange="setNotif(this.checked)"></label>
-  <h3 style="margin-top:18px">Backup</h3><p class="mut" style="margin-top:0">Formazioni, “sempre titolare”, rose caricate e risultati sono salvati solo su questo telefono.</p>
-  <div style="display:flex;gap:8px;margin-bottom:18px"><button class="btn" style="flex:1" onclick="exportBackup()">Esporta</button><label class="btn" style="flex:1;display:flex;justify-content:center">Importa<input type="file" accept="application/json,.json" onchange="importBackup(this)" style="display:none"></label></div>
-  <p class="mut">Versione ${xesc(window.APP_VERSION)} · <a href="#" onclick="checkNow();return false">controlla aggiornamenti</a>${webStLine()}</p>` }
+/* ---------- pannello Aggiorna (rifatto il 12/12): stato dei dati + un solo pulsante grande, poi elenchi raggruppati ---------- */
+function updAgeMin() { const D = datiGet(); return D && D.ts ? (Date.now() - D.ts) / 60e3 : null }
+function updPanel(R, UNMl) {
+  const D = datiGet() || {}, m = updAgeMin(), st = xget('stile', 'a'), short = t => String(t || '').replace(/(\d+) (\w{3})\w*/, '$1 $2');
+  const age = m == null ? 'Dati del file iniziale' : m < 2 ? 'Aggiornati adesso' : m < 60 ? `Aggiornati ${Math.round(m)} min fa` : m < 1440 ? `Aggiornati ${Math.round(m / 60)} h fa` : 'Aggiornati il ' + fmtNow(D.ts).split(',')[0];
+  const lv = m == null || m > 720 ? 'old' : m > 180 ? 'mid' : 'ok';
+  const row = (k, v) => `<div><small>${k}</small><b>${xesc(short(v))}</b></div>`;
+  const chev = '<i class="uch" aria-hidden="true">›</i>';
+  return `<h2 class="uh">Aggiorna</h2>
+  <div class="uhero"><div class="uage"><span class="udot ${lv}"></span>${age}</div>
+    <div class="ugrid">${row('Voti', VUPD)}${row('Formazioni', DUPD)}${row('Statistiche', D.LGts ? fmtNow(D.LGts) : 'file iniziale')}</div>
+    <button class="ubig" onclick="reqUpd(this)"><span class="usp" aria-hidden="true"></span><span class="ubt">Aggiorna adesso</span></button>
+    <p id="updmsg" class="umsg" role="status">Si aggiorna anche da solo quando apri l’app, se i dati hanno più di 3 ore.</p></div>
+  ${newVerBanner()}
+  <div class="ulbl">Lega</div>
+  <div class="ugrp">
+    <button class="urow" onclick="openRis()"><span><b>Risultati di giornata</b><small>Leghe non li condivide: inseriscili a fine giornata</small></span>${chev}</button>
+    <label class="urow"><span><b>Rose della lega</b><small>${R ? `“${xesc(R.name)}” del ${new Date(R.ts).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })}` : 'Quelle del file iniziale'} · carica l’Excel dopo un acquisto</small></span>${chev}<input type="file" accept=".xlsx,.xls,.csv" onchange="upRose(this)" style="display:none"></label>
+    ${R ? `<button class="urow" onclick="resetRose()"><span><b class="ured">Torna alle rose iniziali</b></span></button>` : ''}
+  </div>
+  <p id="upmsg" class="umsg" role="status"></p>
+  ${UNMl && UNMl.length ? `<p class="umsg">Senza statistiche (nomi non riconosciuti): ${UNMl.map(xesc).join(', ')}.</p>` : ''}
+  <div class="ulbl">Impostazioni</div>
+  <div class="ugrp">
+    <div class="urow ustatic"><span><b>Stile</b></span></div>
+    <div class="useg" id="stsel">${STILI.map(([k, n]) => `<button data-s="${k}" class="${k == st ? 'on' : ''}" onclick="setStile('${k}')">${n}</button>`).join('')}</div>
+    <label class="urow"><span><b>Promemoria</b><small>1 ora e 15 minuti prima della chiusura, e se un tuo titolare diventa incerto</small></span><input class="xsw" type="checkbox" ${NOTIF() ? 'checked' : ''} onchange="setNotif(this.checked)"></label>
+    <div class="urow ustatic ucol"><span><b>Backup</b><small>Formazioni, rose e risultati sono solo su questo telefono</small></span>
+      <span class="ubk"><button class="upill" onclick="exportBackup()">Esporta</button><label class="upill">Importa<input type="file" accept="application/json,.json" onchange="importBackup(this)" style="display:none"></label></span></div>
+  </div>
+  <div class="ufoot">Versione ${xesc(window.APP_VERSION)} · <a href="#" onclick="checkNow();return false">Controlla aggiornamenti</a>${webStLine()}</div>
+  ${typeof updFonti == 'function' ? updFonti() : ''}` }
+/* vecchio blocco, usato solo se index.html non chiama updPanel */
+function updExtra() { return newVerBanner() }
+(() => { const c = document.createElement('style'); c.textContent = `
+#sh .uh{margin:0 0 14px;font-size:28px;letter-spacing:-.02em}
+.uhero{background:var(--bg);border-radius:20px;padding:16px 16px 12px;margin-bottom:16px}
+.uage{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:700;letter-spacing:-.01em}
+.udot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--ok,#1C8A4C)}.udot.mid{background:var(--warn2,#F5A524)}.udot.old{background:var(--bad,#C2372B)}
+.ugrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.ugrid div{background:var(--surf);border-radius:12px;padding:8px 10px;min-width:0}
+.ugrid small{display:block;color:var(--mut);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.ugrid b{display:block;font-size:13px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ubig{width:100%;min-height:54px;border:0;border-radius:16px;background:var(--acc,#123E85);color:#fff;font:inherit;font-size:17px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;box-shadow:0 6px 18px color-mix(in srgb,var(--acc,#123E85) 30%,transparent);transition:transform .1s}
+.ubig:active{transform:scale(.98)}.ubig:disabled{opacity:.85}
+.usp{width:18px;height:18px;border-radius:50%;border:2.5px solid #ffffff55;border-top-color:#fff;display:none}
+.ubig:disabled .usp{display:block;animation:uspin .8s linear infinite}@keyframes uspin{to{transform:rotate(360deg)}}
+.ubig::before{content:'↻';font-size:20px;line-height:1}.ubig:disabled::before{display:none}
+.umsg{color:var(--mut);font-size:13px;margin:10px 2px 0;text-align:center}.umsg:empty{display:none}
+.ulbl{color:var(--mut);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin:20px 4px 8px}
+.ugrp{background:var(--bg);border-radius:16px;overflow:hidden}
+.urow{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:12px 14px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;min-height:52px}
+.ugrp>.urow:first-child{border-top:0}.urow.ustatic{cursor:default}
+.urow span{min-width:0}.urow b{display:block;font-weight:600}.urow small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+.ured{color:var(--bad,#C2372B)}.uch{font-style:normal;color:var(--mut);font-size:22px;line-height:1}
+.useg{display:flex;gap:2px;margin:-4px 14px 12px;background:color-mix(in srgb,var(--mut) 16%,transparent);border-radius:10px;padding:2px}
+.useg button{flex:1;border:0;background:none;border-radius:8px;padding:8px 4px;font:inherit;font-size:13px;font-weight:600;color:var(--ink);cursor:pointer;min-height:36px}
+.useg button.on{background:var(--surf);box-shadow:0 1px 3px #0002}
+.urow.ucol{flex-direction:column;align-items:stretch}.ubk{display:flex;gap:8px;flex:none}.ucol .upill{flex:1;text-align:center;padding:10px 12px}.upill{border:0;background:var(--surf);color:var(--acc,#123E85);border-radius:16px;padding:7px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.ufoot{text-align:center;color:var(--mut);font-size:13px;margin:22px 0 0}.ufoot a{color:var(--acc,#123E85);font-weight:600;text-decoration:none}
+.xnew{margin:0 0 4px}
+.ufonti{color:var(--mut);font-size:13px;margin:16px 4px 8px;text-align:center}.ufonti b{display:block;color:var(--ink);font-size:13px;margin-bottom:4px}.ufonti p{margin:0 0 6px}.ufonti a{color:var(--acc,#123E85);font-weight:600}`; document.head.appendChild(c) })();
 
 /* ---------- 2. avvio ---------- */
 async function appReady() {

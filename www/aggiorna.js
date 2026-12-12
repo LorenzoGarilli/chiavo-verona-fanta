@@ -346,8 +346,8 @@ async function aggiornaTutto(say) {
 function updStatLine() { const D = datiGet(); return D && D.LGts ? 'Aggiornate: ' + fmtNow(D.LGts) + '. Fonte: LEGAF (anche gol fatti e subiti delle squadre).' + (D.XGS ? ' xG e xA: xGstats.com.' : ' Gli xG restano quelli del file iniziale.') : 'Quelle del file iniziale. Fonte: LEGAF.' }
 /* in fondo al pannello Aggiorna: fonti dei dati e credito con link a xGstats (richiesto dal sito per usare i dati) */
 function updFonti() { const D = datiGet(), x = D && D.XGS ? fmtNow(D.XGS.ts) : null;
-  return `<h3 style="margin-top:22px">Da dove arrivano i dati</h3><p class="mut" style="margin-top:0">Statistiche dei giocatori e classifica: LEGAF. Voti, probabili formazioni, infortuni e rigoristi: fantacalcio.it.</p>
-  <p class="mut">xG e xA di giocatori e squadre: i dati arrivano da ${xgsLink('/leagues/serie-a', 'xGstats.com')}${x ? ' (letti il ' + x + ')' : ''}. Grazie a xGstats per il permesso di usarli.</p>` }
+  return `<div class="ufonti"><b>Da dove arrivano i dati</b><p>Statistiche dei giocatori e classifica: LEGAF. Voti, probabili formazioni, infortuni e rigoristi: fantacalcio.it.</p>
+  <p>xG e xA di giocatori e squadre: i dati arrivano da ${xgsLink('/leagues/serie-a', 'xGstats.com')}${x ? ' (letti il ' + x + ')' : ''}. Grazie a xGstats per il permesso di usarli.</p></div>` }
 function updAge() { const D = datiGet(); if (!D || !D.ts) return 'dati del ' + String(DUPD).split(',')[0];
   const m = Math.round((Date.now() - D.ts) / 60e3); return m < 2 ? 'dati di adesso' : m < 60 ? `dati di ${m} min fa` : m < 1440 ? `dati di ${Math.round(m / 60)} h fa` : 'dati del ' + fmtNow(D.ts).split(',')[0] }
 

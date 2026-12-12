@@ -625,6 +625,7 @@ async function upRose(inp){const fl=inp.files&&inp.files[0],msg=$('#upmsg');if(!
  catch(e){msg.textContent='Non sono riuscito a leggere il file: '+e.message+'. Usa l’Excel “Rose” esportato da Leghe Fantacalcio.'}}
 async function resetRose(){LS.set('ro_up',null);await pushSync('sync/rose',null);LS.set('upd_req',{k:'reset',ts:Date.now()});location.reload()}
 function openUpd(){const R=LS.get('ro_up',null),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+ if(typeof updPanel=='function'){$('#sh').innerHTML=`<button class="x" onclick="closeSheet()" aria-label="Chiudi">×</button>${updPanel(R,UNM)}`}else
  $('#sh').innerHTML=`<button class="x" onclick="closeSheet()" aria-label="Chiudi">×</button><h2>Aggiorna tutto</h2>
  <div class="mv"><div><b>Voti della giornata</b><div class="mut">Aggiornati: ${esc(VUPD)}. Fonte: fantacalcio.it (voti della redazione, quelli di Leghe Fantacalcio).</div></div></div>
  <div class="mv"><div><b>Probabili formazioni, infortuni, orari</b><div class="mut">Aggiornati: ${esc(DUPD)}. Fonte: fantacalcio.it.</div></div></div>
@@ -1015,8 +1016,8 @@ ICO.x='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="
 const MKL=typeof vDS=='function'?'DS':'Mercato',TABS=Date.now()<DEADLINE?[['g','Formazione'],['p','Partita'],['m',MKL],['c',typeof vCal=='function'?'Lega':'Classifica'],['x','Altro']]:[['g','Partita'],['m',MKL],['c',typeof vCal=='function'?'Lega':'Classifica'],['x','Altro']],VIEW={g:vOggi,p:vMatch,m:typeof vDS=='function'?vDS:vMerc,c:typeof vCal=='function'?vCal:vClass,x:vDet2};if(tab=='p'&&Date.now()>=DEADLINE)tab='g';if(!VIEW[tab]){det={s:'r',t:'t',l:'l'}[tab]||det;tab='x'}
 function head(){if(!sim)runSim();$('#gday').textContent=`Giornata ${NXT?NXT.g:''} · ${NXT?NXT.sa+'ª Serie A':''}${typeof updAge=='function'?' · '+updAge():''}`}
 function draw(){head();if(typeof pgSave=='function')pgSave();$('#tabs').innerHTML=TABS.map(([k,l])=>`<button class="${k==tab?'on':''}" ${k==tab?'aria-current="page"':''} onclick="tab='${k}';LS.set('tab',tab);draw();scrollTo(0,0)">${ICO[k]||''}<span>${l}</span></button>`).join('');$('#view').innerHTML=(VIEW[tab]||vOggi)();const ca=$('#coachA');if(ca)ca.textContent=COACHA}
-async function reqUpd(b){if(b){b.disabled=true;b.textContent='Aggiorno…'}const msg=document.getElementById('updmsg');
- let r=null;try{r=await aggiornaTutto(t=>{if(msg)msg.textContent=t})}catch(e){if(msg)msg.textContent='Non riesco ad aggiornare: '+(e&&e.message||e)+'. Controlla la connessione e riprova.';if(b){b.disabled=false;b.textContent='↻ Riprova'}return}
+async function reqUpd(b){const bt=b&&(b.querySelector('.ubt')||b);if(b){b.disabled=true;bt.textContent='Aggiorno…'}const msg=document.getElementById('updmsg');
+ let r=null;try{r=await aggiornaTutto(t=>{if(msg)msg.textContent=t})}catch(e){if(msg)msg.textContent='Non riesco ad aggiornare: '+(e&&e.message||e)+'. Controlla la connessione e riprova.';if(b){b.disabled=false;bt.textContent=b.querySelector('.ubt')?'Riprova':'↻ Riprova'}return}
  LS.set('upd_req',{k:'dati',ts:Date.now(),v:VUPD,d:DUPD,warn:r&&r.warn||[]});setTimeout(()=>location.reload(),200)}
 function toast(t){const e=document.createElement('div');e.className='toast';e.setAttribute('role','status');e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.classList.add('off'),6000);setTimeout(()=>e.remove(),6600)}
 function doneUpd(){const q=LS.get('upd_req',null);if(!q)return;LS.set('upd_req',null);if(Date.now()-q.ts>120000)return;
