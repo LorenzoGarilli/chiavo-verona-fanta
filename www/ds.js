@@ -46,6 +46,20 @@ const dsAv = q => dsAvN(q.n, q.st, q.pres);
 const dsFM = xs => xs.reduce((s, x) => s + (x.p && x.p.lg ? FMR(x.p.lg) : 6), 0) / xs.length;
 /* mai cedere chi ha una fantamedia chiaramente più alta di chi arriva */
 const dsFMok = (gv, rc) => dsFM(rc) >= dsFM(gv) - .15;
+/* come lo vede l'altro allenatore: non guarda i nostri numeri ma fantamedia, gol e assist e quanto l'ha pagato all'asta.
+   Valore percepito = fantamedia + 0,4 × (quota di costo nel ruolo − 0,5). Uno scambio è credibile solo se
+   (1) ciò che dai vale, a occhio, almeno quanto ciò che chiedi (tolleranza 0,1) e
+   (2) il più forte che chiedi non è nettamente più forte del più forte che dai (fantamedia +0,3 al massimo):
+   nessuno cede la sua stella per due giocatori normali. */
+let DS_CQ = null;
+const dsCQ = x => { const c = (x.p && x.p.cost) || 1, L = DS_CQ && DS_CQ[x.r]; if (!L || !L.length) return .5;
+  let k = 0; while (k < L.length && L[k] < c) k++; let e = k; while (e < L.length && L[e] == c) e++; return ((k + e) / 2) / L.length };
+const dsFm1 = x => x.p && x.p.lg ? FMR(x.p.lg) : 6;
+const dsPerc = x => dsFm1(x) + .4 * (dsCQ(x) - .5);
+const dsReal = (gv, rc) => {
+  if (rc.reduce((s, x) => s + dsPerc(x), 0) > gv.reduce((s, x) => s + dsPerc(x), 0) + .1) return false;
+  const top = xs => Math.max(...xs.map(dsFm1));
+  return top(rc) <= top(gv) + .3 };
 const dsFair = (gv, rc) => gv.reduce((s, x) => s + x.v, 0) / Math.max(.01, rc.reduce((s, x) => s + x.v, 0));
 /* valore quando gioca per la stagione: tech().neu (con xG e xA) + cartellini e rigori (cpSeason) */
 const dsB = q => q.base + (q.cps || 0);
@@ -74,6 +88,7 @@ function dsBuild() {
   /* forza per reparto: punti attesi per posto (1 P, 3 D, 4 C, 3 A), riserve comprese */
   const str = {}; TEAMS.forEach(t => { str[t] = {}; for (const r in DS_NEED) str[t][r] = dsRole(T[t].filter(x => x.r == r), DS_NEED[r])[DS_NEED[r]] / DS_NEED[r] });
   const rank = (t, r) => 1 + TEAMS.filter(u => str[u][r] > str[t][r]).length;
+  DS_CQ = { P: [], D: [], C: [], A: [] }; P.forEach(p => p.o && DS_CQ[p.r] && DS_CQ[p.r].push(p.cost || 1)); for (const r in DS_CQ) DS_CQ[r].sort((a, b) => a - b);
   const mine = T[MY], V0 = val[MY];
 
   /* --- 1. diagnosi --- */
@@ -115,7 +130,7 @@ function dsBuild() {
   TEAMS.filter(t => t != MY).forEach(t => {
     const his = T[t], H0 = val[t], SH = dsPrep(his), get = his.filter(x => x.v > 0 && !LONG.includes(x.n));
     /* prima i controlli che costano poco (equilibrio, fantamedia), poi il guadagno di lui, infine il tuo */
-    const tryT = (gv, rc, g) => { if (dsFair(gv, rc) < .9 || !dsFMok(gv, rc)) return; const gt = dsSwap(SH, rc, gv) - H0; if (gt < -.05) return;
+    const tryT = (gv, rc, g) => { if (dsFair(gv, rc) < .9 || !dsFMok(gv, rc) || !dsReal(gv, rc)) return; const gt = dsSwap(SH, rc, gv) - H0; if (gt < -.05) return;
       const gm = dsSwap(SM, gv, rc) - V0; if (gm >= g) trades.push({ t, give: gv, get: rc, gm, gt }) };
     /* 1 per 1 stesso ruolo: quasi sempre un gioco a somma zero, esce solo se le panchine sono molto diverse */
     for (const b of get) for (const a of give1) {
@@ -184,7 +199,7 @@ function vDS() {
   const faH = `<div class="lbl">SVINCOLATI CHE TI SERVONO</div>${R.faTop.length ? `<div class="card2 lst">${R.faTop.slice(0, 3).map(m => `<div class="dsm"><span class="rl">${m.x.r}</span><div class="dmain"><b>${xesc(m.x.n)}</b> <span class="mut">${xesc(m.x.t)}</span><small>Al posto di ${xesc(sn(m.out.n))} · ${m.kind == 'in forma' ? 'in forma, ultimi voti ' + f(m.x.fo, 1) : 'fantamedia ' + f(m.x.fm, 2) + (m.x.pres ? ' in ' + m.x.pres : '')}</small></div><span class="dg">+${f(m.g, 1)}</span></div>`).join('')}</div>` : '<div class="card2"><p class="mut" style="margin:0 8px">Nessuno svincolato migliora davvero la tua rosa adesso.</p></div>'}`;
   const trH = `<div class="lbl">SCAMBI DA PROPORRE</div>${R.trTop.length ? R.trTop.slice(0, 2).map((x, i) => `<div class="card2 dst"><div class="dsh"><b>${xesc(x.t)}</b><span class="pill ${x.acc == 3 ? 'k-ok' : x.acc == 2 ? 'k-mut' : 'k-warn'}">${x.acc == 3 ? 'conviene anche a lui' : x.acc == 2 ? 'alla pari per lui' : 'difficile che accetti'}</span></div>
       <div class="dsx"><div><small>DAI</small>${x.give.map(g => `<div>${dsN(g)} <span class="mut">${g.r}</span></div>`).join('')}</div><span class="ar">→</span><div><small>RICEVI</small>${x.get.map(g => `<div>${dsN(g)} <span class="mut">${g.r}</span></div>`).join('')}</div></div>
-      <div class="mut dsmeta">Tu ${sg(x.gm)} punti a giornata · lui ${Math.abs(x.gt) < .05 ? 'pari' : sg(x.gt)}${x.riv ? ' · <b style="color:#E5484D">attenzione: è una tua rivale in classifica</b>' : ''}</div>
+      <div class="mut dsmeta">Fantamedia: dai ${f(dsFM(x.give), 2)}, ricevi ${f(dsFM(x.get), 2)}</div><div class="mut dsmeta">Tu ${sg(x.gm)} punti a giornata · lui ${Math.abs(x.gt) < .05 ? 'pari' : sg(x.gt)}${x.riv ? ' · <b style="color:#E5484D">attenzione: è una tua rivale in classifica</b>' : ''}</div>
       <button class="btn wide" style="margin-top:10px" onclick="dsShare(${i})">Proponi su WhatsApp</button></div>`).join('') : '<div class="card2"><p class="mut" style="margin:0 8px">Questa settimana non trovo scambi che convengano a te e che l’altro avrebbe motivo di accettare.</p></div>'}`;
   const seH = R.sell.length ? `<div class="lbl">DA USARE COME MERCE DI SCAMBIO</div><div class="card2 lst">${R.sell.map(s => `<div class="dsm"><span class="rl">${s.x.r}</span><div class="dmain"><b>${xesc(s.x.n)}</b><small>${xesc(s.why.join(' · '))}</small></div></div>`).join('')}</div>` : '';
   const foot = `<div class="hint" style="margin-top:16px">Stime (+ = punti a giornata in più) sulle rose ${ro ? 'del ' + new Date(ro.ts).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) : 'del file iniziale'}. Dopo un acquisto carica l’Excel delle rose da ↻ Aggiorna.</div>`;
@@ -205,5 +220,5 @@ const dsKey = () => [CURG, VUPD, DUPD, MUST.join(), (LS.get('ro_up', null) || {}
 .dsm .dg{font:700 20px "Barlow Condensed",sans-serif;color:#30A46C}
 .dst{margin-bottom:10px;padding:16px}.dsx{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin-top:10px}
 .dsx small{display:block;color:var(--mut);font-size:11px;letter-spacing:.04em}.dsx .ar{font-size:20px;color:var(--mut)}.dsx>div:last-child{text-align:right}
-.dsmeta{margin-top:10px;font-size:13px}`;
+.dsmeta{margin-top:6px;font-size:13px}`;
   document.head.appendChild(s) })();
