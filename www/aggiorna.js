@@ -224,7 +224,7 @@ function applyDati() {
       for (let i = LONG.length - 1; i >= 0; i--) if (D.INJN[LONG[i]] != 'infortunato') LONG.splice(i, 1);
       (D.INJ || []).forEach(x => { if (x.lv == 'lungo' && !LONG.includes(x.n)) LONG.push(x.n) }) }
     if (D.DUPD) DUPD = D.DUPD;
-    if (D.VOTES && D.VOTES.g == CURG) { repl(VOTES, D.VOTES.v); VUPD = D.VUPD || VUPD }
+    if (D.VOTES && D.VOTES.g == CURG) { repl(VOTES, D.VOTES.v); csBonus(VOTES); VUPD = D.VUPD || VUPD }
     if (D.LG) for (const i in D.LG) if (LG[i] && LG[i][0] == D.LG[i][0]) LG[i] = D.LG[i];
     /* forza delle squadre: partite e gol fatti/subiti aggiornati dalla classifica; gli xG di squadra restano quelli del file
        ma riscalati sulle partite giocate (stessa media a partita), così la forza = metà gol veri, metà xG */
@@ -236,6 +236,13 @@ function applyDati() {
     if (D.RIG && D.RIG.v) { RIG = D.RIG.v; RIGTS = D.RIG.ts }
     (D.CALR || []).forEach(r => { const m = CAL.find(m => m.g == r.g && m.h == r.h && m.a == r.a); if (m) { m.hs = r.hs; m.as = r.as; m.res = r.res; m.ok = true } });
   } catch (e) { console.warn('applyDati', e) } }
+/* porta inviolata: nella lega il portiere che non prende gol ha +1, il fantavoto di fantacalcio.it non lo comprende.
+   Vale per i portieri con voto e senza «gol subiti» nella nota (la nota li riporta quando ce ne sono). */
+function gkNames() { const S = new Set(); try { for (const t in RO) RO[t].forEach(x => { if (x[2] == 'P') S.add(x[0]) }) } catch (e) { }
+  try { const R = LS.get('ro_up', null); if (R && R.RO) for (const t in R.RO) R.RO[t].forEach(x => { if (x[2] == 'P') S.add(x[0]) }) } catch (e) { } return S }
+function csBonus(V, gk) { gk = gk || gkNames();
+  for (const n in V) { const x = V[n]; if (!x || x.cs || x.v == null || x.fv == null || !gk.has(n)) continue;
+    if (/gol subit/i.test(x.n || '')) continue; x.fv = Math.round((x.fv + 1) * 10) / 10; x.cs = 1; x.n = (x.n ? x.n + ', ' : '') + 'porta inviolata +1' } return V }
 function applyLGX(L) { const D = datiGet(); if (D && D.LGX && D.LGX.length) { L.length = 0; D.LGX.forEach(x => L.push(x)) } }
 
 /* ---------- Aggiorna ---------- */
@@ -351,4 +358,4 @@ function updFonti() { const D = datiGet(), x = D && D.XGS ? fmtNow(D.XGS.ts) : n
 function updAge() { const D = datiGet(); if (!D || !D.ts) return 'dati del ' + String(DUPD).split(',')[0];
   const m = Math.round((Date.now() - D.ts) / 60e3); return m < 2 ? 'dati di adesso' : m < 60 ? `dati di ${m} min fa` : m < 1440 ? `dati di ${Math.round(m / 60)} h fa` : 'dati del ' + fmtNow(D.ts).split(',')[0] }
 
-if (typeof module != 'undefined') module.exports = { updFonti, xgsLink, parseXgsLeague, parseXgsTeam, parseXgsXA, matchXgs, applyXGS, parseClassifica, parseRigoristi, legafCards, parseItDate, romeISO, romeOff, stagione, canonTeam, matchLegaf, nz };
+if (typeof module != 'undefined') module.exports = { csBonus, updFonti, xgsLink, parseXgsLeague, parseXgsTeam, parseXgsXA, matchXgs, applyXGS, parseClassifica, parseRigoristi, legafCards, parseItDate, romeISO, romeOff, stagione, canonTeam, matchLegaf, nz };
