@@ -24,7 +24,7 @@ Ultimo aggiornamento: 12 dicembre 2026 (app v1.0.26).
 
 ## Idee nuove (12/12, nell'ordine proposto)
 
-1. **La giornata rigiocata** (Pagella, dopo la chiusura): con i voti veri rigiocare le scelte — l'altro modulo, la formazione perfetta col senno di poi, quanti punti ha dato/tolto la panchina, che risultato sarebbe uscito. Serve anche a tarare il modello.
+1. **La giornata rigiocata** (nel dettaglio dello Storico, dopo la chiusura): con i voti veri rigiocare le scelte — l'altro modulo, la formazione perfetta col senno di poi, quanti punti ha dato/tolto la panchina, che risultato sarebbe uscito. Serve anche a tarare il modello.
 2. **Per chi tifare** (durante la giornata): per ogni partita di Serie A ancora da giocare, gli eventi che spostano di più la tua % di vittoria (gol/assist dei tuoi e dei suoi, porta inviolata, s.v.) e la partita del weekend che conta di più. Con la simulazione condizionata (stessi numeri casuali).
 3. **La classifica della fortuna**: ogni giornata il tuo punteggio contro tutte e 9 le squadre (classifica senza calendario), punti attesi contro punti veri, chi è il più fortunato/sfortunato della lega. Bastano i risultati di giornata (`CALR`).
 4. **Il grafico della giornata**: la % di vittoria dalla chiusura al fischio finale, salvata a ogni aggiornamento dei voti, con i momenti in cui è saltata e il perché.
@@ -43,6 +43,8 @@ Regola: niente doppioni dell'app Leghe (live, parziali, notifiche).
 - **Lettura screenshot: verificare la velocità sul telefono vero** (v1.0.9 restava ferma: Android rinominava ita.traineddata.gz; dalla v1.0.10 il file è già scompattato).
 
 ## Fatte di recente
+
+- **Storico delle giornate** (12/12): Altro → Storico, elenco con risultato e posizione, dettaglio con momenti chiave, previsto e fatto, classifica. Solo analisi che Leghe non dà.
 
 - 12/12 (v1.0.21-1.0.26): DS solo con scambi credibili per l'altro allenatore; pannello Aggiorna rifatto; voti «55» = senza voto (causa dei 102 punti previsti, trovata col backup); +1 porta inviolata nei voti live; probabilità di avere un voto per le riserve; piano B dei moduli e avviso sul modulo scelto; chi non entra in campo fa scattare il cambio o il posto vuoto.
 - xG e xA da xGstats.com in Aggiorna (12/12, v1.0.14), con credito in fondo al pannello.

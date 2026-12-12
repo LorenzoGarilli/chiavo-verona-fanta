@@ -15,7 +15,7 @@ function pgReal(xi, bench) {
     dv = pl.filter(p => p.r == 'D').map(p => VOTES[p.n].v).filter(v => v != null).sort((a, b) => b - a);
   let m = 0;
   if (RULES.mod && nd >= 4 && gv != null && dv.length >= 3) { const av = (gv + dv[0] + dv[1] + dv[2]) / 4; MODS.forEach(([q, v]) => { if (av >= q) m = v }) }
-  return { s: S.s, m, tot: S.s + m, n: S.n } }
+  return { s: S.s, m, tot: S.s + m, n: S.n, subs: S.subs.slice(), sv: xi.filter(p => typeof noVote == 'function' && noVote(p)).map(p => p.n) } }
 
 function pgSave() {
   try {
@@ -68,6 +68,11 @@ function vPag() {
   const D = pgLoad(), G = Object.keys(D).map(Number).filter(g => D[g].pred && D[g].real).sort((a, b) => b - a), F = G.filter(g => D[g].real.fin);
   const empty = `<div class="card2"><p style="margin:4px 8px 0;font-weight:600">La prima pagella arriva a fine giornata ${D[CURG] && D[CURG].pred ? CURG : CURG + (Date.now() < DEADLINE ? '' : 1)}</p><p class="mut" style="margin:6px 8px 4px">Prima della chiusura l’app salva da sola cosa prevede (punti, esito, modificatore, voti dei tuoi). A fine giornata lo confronta con com’è andata davvero. Basta aprire l’app almeno una volta prima della chiusura.</p></div>`;
   if (!G.length) return `<div class="lbl" style="margin-top:6px">PAGELLA DEL MODELLO</div>` + empty;
+  return `<div class="lbl" style="margin-top:6px">PAGELLA DEL MODELLO</div>${pgSum(D, F)}<div class="lbl">GIORNATA PER GIORNATA</div>${G.map(g => pgRound(g, D[g])).join('')}
+    ${D[CURG] && D[CURG].real ? '' : `<div class="hint">Giornata ${CURG}: previsione ${D[CURG] && D[CURG].pred ? 'salvata, aspetto i voti' : 'ancora da salvare (apri l’app prima della chiusura)'}.</div>`}` }
+
+/* riassunto della pagella sulle giornate finite (lo usa anche lo Storico) */
+function pgSum(D, F) {
   let sum = '';
   if (F.length) {
     const R = F.map(g => ({ e: D[g], E: pgEsito(g, D[g]) })), n = R.length, av = a => a.reduce((s, v) => s + v, 0) / n;
@@ -82,8 +87,7 @@ function vPag() {
       ${tl('+' + f(mdP, 1) + ' / +' + f(mdR, 1), 'modificatore previsto / vero')}</div>
       ${n < 5 ? '<div style="font-size:12px;opacity:.7">Con meno di 5 giornate questi numeri ballano molto: prendili come primo segnale.</div>' : ''}</div>`;
   }
-  return `<div class="lbl" style="margin-top:6px">PAGELLA DEL MODELLO</div>${sum}<div class="lbl">GIORNATA PER GIORNATA</div>${G.map(g => pgRound(g, D[g])).join('')}
-    ${D[CURG] && D[CURG].real ? '' : `<div class="hint">Giornata ${CURG}: previsione ${D[CURG] && D[CURG].pred ? 'salvata, aspetto i voti' : 'ancora da salvare (apri l’app prima della chiusura)'}.</div>`}` }
+  return sum }
 
 (function () {
   const s = document.createElement('style');

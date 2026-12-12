@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path');
 const www = path.join(__dirname, '..', 'www');
 const html = fs.readFileSync(path.join(www, 'index.html'), 'utf8');
 const main = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).sort((a, b) => b.length - a.length)[0];
-const pre = ['version.js', 'aggiorna.js', 'extra.js', 'ds.js', 'pagella.js', 'calendario.js', 'ocr.js', 'controlla.js'].map(f => fs.readFileSync(path.join(www, f), 'utf8')).join('\n;\n');
+const pre = ['version.js', 'aggiorna.js', 'extra.js', 'ds.js', 'pagella.js', 'storico.js', 'calendario.js', 'ocr.js', 'controlla.js'].map(f => fs.readFileSync(path.join(www, f), 'utf8')).join('\n;\n');
 Date.now = () => Date.parse('2026-12-10T12:00:00+01:00');
 const mem = {}, el = () => ({ innerHTML: '', classList: { add() {}, remove() {} }, querySelector: () => ({ focus() {} }), setAttribute() {}, appendChild() {}, remove() {}, addEventListener() {} });
 global.localStorage = { getItem: k => mem[k] ?? null, setItem: (k, v) => mem[k] = v, removeItem: k => delete mem[k], key: i => Object.keys(mem)[i], get length() { return Object.keys(mem).length } };
