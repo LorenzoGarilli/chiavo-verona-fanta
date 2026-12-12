@@ -305,7 +305,7 @@ async function aggiornaTutto(say) {
     say('Leggo i voti da fantacalcio.it…');
     try {
       const V = parseVoti(toDoc(await getText(`${FC}/voti-fantacalcio-serie-a/${stagione(now)}/${sa}`))), v = {};
-      V.forEach(x => { const n = nameOf(x.n, canonTeam(x.t, list)); v[n] = { v: x.v, fv: x.fv, s: 'fantacalcio.it', n: x.note } });
+      V.forEach(x => { const n = nameOf(x.n, canonTeam(x.t, list)); v[n] = { v: x.v, fv: x.fv, s: 'fantacalcio.it', n: x.note, t: canonTeam(x.t, list) } });
       if (Object.keys(v).length) { D.VOTES = { g, v }; D.VUPD = fmtNow(now) }
     } catch (e) { warn.push('voti non letti (' + e.message + ')') } }
 

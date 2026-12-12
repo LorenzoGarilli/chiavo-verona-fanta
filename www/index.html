@@ -464,6 +464,13 @@ function runSim(){const n=6000,r=rng(11),a=side(ME.xi,n,r),b=side(OP.xi,n,r),g=t
  sc:Object.entries(sc).sort((x,y)=>y[1]-x[1]).slice(0,4).map(([k,v])=>[k,v/n]),dr:ME.xi.map((p,j)=>[p,corr(a.pts[j],mg)]).sort((x,y)=>y[1]-x[1]).slice(0,3)}}
 let MODV={},BEST='3-4-3';function bestMod(){const keep=mod;for(const k in FORM){mod=k;recalc();const s=side(REC.xi,12000,rng(7));MODV[k]=s.tot.reduce((x,v)=>x+v,0)/12000}mod=keep;BEST=Object.keys(MODV).sort((a,b)=>MODV[b]-MODV[a])[0]}
 const vt=p=>LIVE&&Date.now()>=DEADLINE?VOTES[p.n]:null;
+/* senza voto «vero»: partita finita e i voti della sua squadra sono usciti, ma lui ha s.v. oppure non c'è proprio
+   (non è entrato: la pagina dei voti elenca solo chi ha giocato). Serve per far scattare il cambio o il posto vuoto. */
+let VTK=null,VTS=null;
+function votedTeams(){const k=Object.keys(VOTES).length;if(VTS&&VTK===k)return VTS;const S=new Set();
+ for(const n in VOTES){const x=VOTES[n];if(!x)continue;if(x.t)S.add(x.t);else{const p=typeof P!='undefined'&&P.find(q=>q.n==n);if(p&&p.t)S.add(p.t)}}VTK=k;return VTS=S}
+const noVote=p=>{if(!(LIVE&&Date.now()>=DEADLINE)||stateOf(p.ko)!='done')return false;const x=VOTES[p.n];return x?x.v==null:!!p.t&&votedTeams().has(p.t)};
+const toPlay=p=>!vt(p)&&p.ko&&!noVote(p);
 const isCus=()=>CUS&&ME.xi.map(p=>p.n).sort().join()!=REC.xi.map(p=>p.n).sort().join();
 const exp=()=>`Chiavo Verona · ${mod}\n`+['P','D','C','A'].map(r=>r+': '+ME.xi.filter(p=>p.r==r).map(p=>p.n).join(', ')).join('\n')+`\nPanchina: ${ME.bench.map(p=>p.n).join(', ')}`;
 const tbl=(cols,rows,cls,sortable)=>`<div class="scroll"><table><tr>${cols.map(([l,n,k])=>`<th class="${n?'n':''}" ${sortable&&k?`onclick="sortBy('${k}')"`:''}>${l}${sortable&&stS[0]==k?(stS[1]<0?' ↓':' ↑'):''}</th>`).join('')}</tr>${rows.map((r,i)=>`<tr class="${cls&&cls[i]||''}">${r.map((x,j)=>`<td class="${cols[j][1]?'n':''}">${x}</td>`).join('')}</tr>`).join('')}</table></div>`;
@@ -693,7 +700,7 @@ function winRow(){const W=winPlan();if(!sim)runSim();const b=sim,lab=b.w>=b.l+.1
 function vPitch(xi){xi=xi||ME.xi;const lines=['A','C','D','P'];
  return`<div class="fld" role="group" aria-label="Formazione ${mod}"><svg class="fl" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true"><rect x="2" y="2" width="96" height="136" rx="3"/><line x1="2" y1="70" x2="98" y2="70"/><circle cx="50" cy="70" r="11"/><rect x="28" y="2" width="44" height="18"/><rect x="28" y="120" width="44" height="18"/></svg>
  ${lines.map(r=>`<div class="frow">${xi.filter(p=>p.r==r).map(p=>{const x=vt(p),pl=x&&x.v!=null,sv=x&&x.v==null,s=pl||sv?'':p.pv>=.75?'':p.pv>0?'w':'b',val=pl?f(x.fv!=null?x.fv:x.v):sv?'s.v.':f(p.xp),cls=pl?(x.fv!=null&&x.fv>=7?' hi':x.fv!=null&&x.fv<6?' lo':' ok'):sv?' sv':'';return`<button class="pl" onclick="openP(${p.i})" aria-label="${p.n}, ${pl?'fantavoto '+val:sv?'senza voto':'punteggio atteso '+val}${s=='w'?', in dubbio':s=='b'?', fuori':''}"><span class="av2${cls}">${val}${s?`<i class="bd ${s}"></i>`:''}</span><span class="pn">${sn(p.n)}</span></button>`}).join('')}</div>`).join('')}</div>`}
-function liveCard(){if(!sim)runSim();const me=partial(ME.xi,ME.bench),op=partial(OP.xi,OP.bench),todo=xi=>xi.filter(p=>!vt(p)&&p.ko),wl=p=>sn(p.n)+(stateOf(p.ko)=='done'?' (voto in arrivo)':''),tm=todo(ME.xi),to=todo(OP.xi),end=Date.now()>END.getTime()||(!tm.length&&!to.length),g=t=>Math.max(0,Math.floor((t-RULES.first)/RULES.step)+1);
+function liveCard(){if(!sim)runSim();const me=partial(ME.xi,ME.bench),op=partial(OP.xi,OP.bench),todo=xi=>xi.filter(toPlay),wl=p=>sn(p.n)+(stateOf(p.ko)=='done'?' (voto in arrivo)':''),tm=todo(ME.xi),to=todo(OP.xi),end=Date.now()>END.getTime()||(!tm.length&&!to.length),g=t=>Math.max(0,Math.floor((t-RULES.first)/RULES.step)+1);
  const W=Math.round(sim.w*100),D=Math.round(sim.d*100),L=Math.max(0,100-W-D),gm=g(sim.ma),go2=g(sim.mo);
  const head=W>=70?'Stai vincendo':L>=70?'Rischi di perdere':W>=L+15?'Sei favorito':L>=W+15?'Sono favoriti loro':'Partita aperta';
  return`<div class="grp livec"><div class="lv1"><span class="tag2${end?'':' on'}">${end?'Finale':'Live'}</span><span>${head}</span></div>
@@ -725,13 +732,13 @@ function benchOf(xi){const o=xi[0]&&xi[0].o,base=o==MY?ME.bench:o==opn?OP.bench:
 /* voto in pagella per il modificatore: i voti puri sono molto più schiacciati sul 6 delle fantamedie */
 const vmod=(o,q)=>o.f?o.v:o.v-.6*(((q._ev&&q._ev.vb)||6)-6);
 function side(xi,n,r,bench){bench=bench||(xi===ME.xi?ME.bench:xi===OP.xi?OP.bench:benchOf(xi));const tot=new Float64Array(n),mdf=new Float64Array(n),pts=xi.map(()=>new Float64Array(n)),nd=xi.filter(p=>p.r=='D').length,mx=MAXS();
- const known=p=>{const V=vt(p);if(V&&V.fv!=null)return{f:1,x:V.fv,v:V.v};if(V&&V.v==null&&stateOf(p.ko)=='done')return{f:0};return null};
+ const known=p=>{const V=vt(p);if(V&&V.fv!=null)return{f:1,x:V.fv,v:V.v};if(noVote(p))return{f:0};return null};
  const KX=xi.map(known),KB=bench.map(known),dr=(p,k)=>{if(k)return k.f?k:null;if(r()>=p.pv)return null;return evt(p,r)};
  for(let i=0;i<n;i++){let s=0,gv=null,sub=0;const dv=[],B=bench.map((q,k)=>dr(q,KB[k])),used=new Set();
   xi.forEach((p,j)=>{let o=dr(p,KX[j]),who=p;if(!o&&sub<mx){const k=bench.findIndex((q,k)=>q.r==p.r&&!used.has(k)&&B[k]);if(k>=0){used.add(k);o=B[k];who=bench[k];sub++}}
    const x=o?o.x:0;pts[j][i]=x;s+=x;if(o){if(p.r=='D')dv.push(vmod(o,who));else if(p.r=='P')gv=vmod(o,who)}});
   let m=0;if(RULES.mod&&nd>=4&&gv!=null&&dv.length>=3){dv.sort((a,b)=>b-a);const av=(gv+dv[0]+dv[1]+dv[2])/4;MODS.forEach(([q,v])=>{if(av>=q)m=v})}mdf[i]=m;tot[i]=s+m}return{tot,mdf,pts}}
-function partial(xi,bench){let s=0,n=0,k=0;const used=new Set(),subs=[],wait=[],mx=MAXS(),sv=q=>{const x=vt(q);return x&&x.v==null&&stateOf(q.ko)=='done'};
+function partial(xi,bench){let s=0,n=0,k=0;const used=new Set(),subs=[],wait=[],mx=MAXS(),sv=q=>noVote(q);
  xi.forEach(p=>{const x=vt(p);if(x&&x.fv!=null){s+=x.fv;n++;return}if(!sv(p)||k>=mx)return;const b=bench.find(q=>q.r==p.r&&!used.has(q.i)&&!sv(q));if(!b)return;used.add(b.i);k++;const y=vt(b);if(y&&y.fv!=null){s+=y.fv;n++;subs.push(b.n+' per '+p.n)}else wait.push(b.n+' per '+p.n)});return{s,n,subs,wait}}
 function oppBlock(){return`<div class="grp" style="margin-top:14px"><div class="gh"><span>Voti di ${opn}</span><button class="modsel lub" onclick="editLU('op')">${LUX.op?'Modifica':'Inserisci'}</button></div>${vPitch(OP.xi)}<div class="bn2">Panchina: ${OP.bench.map(p=>{const x=vt(p);return sn(p.n)+(x&&x.fv!=null?' '+f(x.fv):'')}).join(', ')||'non inserita'}</div>${LUX.op?'':'<div class="lv4" style="padding:0 16px 12px;margin:0">Questa è una mia stima: inserisci la sua formazione vera per avere i conti esatti.</div>'}</div>`}
 function editLU(key){const team=key=='op'?opn:MY,L=LUX[key],cur=key=='op'?OP:ME;EDIT={key,team,xi:L?L.xi.slice():cur.xi.map(p=>p.n),bench:L?(L.bench||[]).slice():cur.bench.map(p=>p.n)};renderLU('')}
@@ -780,7 +787,7 @@ function evt(p,r){const e=evPar(p);if(!e){const z=gs(r),xp=isFinite(p.xp)?Math.m
  if(e.gk){const k=PO(e.lam,r),sv=r()<e.ps;const v=Math.max(4,Math.min(8.5,e.vb+n+.35*(e.lam-k)+(sv?.5:0)));return{x:v-k+(k==0?1:0)+(sv?3:0),v}}
  const g=PO(e.lg,r),a=PO(e.la,r),y=r()<e.ly,rd=r()<e.lr,v=Math.max(4,Math.min(8.5,e.vb+n+(g>0?.5:0)-(rd?1:0)));return{x:v+3*g+a-(y?.5:0)-(rd?1:0),v}}
 function oddsWhy(me,op){const n=4000,A=side(ME.xi,n,rng(31)),B=side(OP.xi,n,rng(32)),F=RULES.first,S=RULES.step,
- pend=xi=>xi.filter(p=>!vt(p)&&p.ko).map(p=>sn(p.n)),
+ pend=xi=>xi.filter(toPlay).map(p=>sn(p.n)),
  say=pr=>pr>=99?'quasi sicuro':pr<=1?'quasi impossibile':'succede nel <b>'+pr+'%</b> dei casi',
  line=(who,s,tot,pn)=>{const g=gol(s),t=F+S*g,need=Math.max(.5,t-s),pr=Math.round(Array.from(tot).filter(x=>x>=t).length/n*100);
   if(!pn.length)return`<b>${who}</b> ha finito: ${f(s)} punti, ${g} ${g==1?'gol':'gol'}.`;
@@ -866,7 +873,7 @@ function pitch2(xi,live){return`<div class="p2">${['A','C','D','P'].map(r=>`<div
  return`<button class="p2p" onclick="openP(${p.i})" aria-label="${p.n}"><span class="p2c${cls}">${val}</span><span class="p2n${sn(p.n).length>9?' sm':''}">${sn(p.n)}</span>${mtch(p)}</button>`}).join('')}</div>`).join('')}</div>`}
 function vLive2(){if(!sim)runSim();const me=partial(ME.xi,ME.bench),op=partial(OP.xi,OP.bench),end=Date.now()>END.getTime();
  const W=Math.round(sim.w*100),D=Math.round(sim.d*100),L=Math.max(0,100-W-D);
- const pend=xi=>xi.filter(p=>!vt(p)&&p.ko),pm=pend(ME.xi),po=pend(OP.xi),nk=[...pm,...po].map(p=>new Date(p.ko).getTime()).filter(t=>t>Date.now()).sort()[0];
+ const pend=xi=>xi.filter(toPlay),pm=pend(ME.xi),po=pend(OP.xi),nk=[...pm,...po].map(p=>new Date(p.ko).getTime()).filter(t=>t>Date.now()).sort()[0];
  const when=nk?(new Date(nk).toDateString()==new Date().toDateString()?'Stasera ':'')+(new Date(nk).toDateString()==new Date().toDateString()?new Date(nk).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Rome'}):kof(nk)):'Voti in arrivo';
  const who=[pm.length?pm.map(p=>sn(p.n)).join(', '):'',po.length?'per loro '+po.map(p=>sn(p.n)).join(', '):''].filter(Boolean).join(' · ');
  const xi=SHOWOPP?OP.xi:ME.xi,subs=(SHOWOPP?op:me).subs;
@@ -881,7 +888,7 @@ function vLive2(){if(!sim)runSim();const me=partial(ME.xi,ME.bench),op=partial(O
  <div class="foot">Voti ufficiali · ${esc2(VUPD)} · <button class="lk sm" onclick="editLU('${SHOWOPP?'op':'me'}')">${SHOWOPP?'Modifica la sua formazione':'La tua formazione è diversa?'}</button></div>`}
 /* live: verso il prossimo gol (barra punti/soglia) e previsione di fine giornata, senza ripetere i nomi */
 function lvGoal(me,op){const n=4000,A=side(ME.xi,n,rng(31)),B=side(OP.xi,n,rng(32)),F=RULES.first,S=RULES.step,
- left=xi=>xi.filter(p=>!vt(p)&&p.ko).length,av=t=>Array.from(t).reduce((a,v)=>a+v,0)/n;
+ left=xi=>xi.filter(toPlay).length,av=t=>Array.from(t).reduce((a,v)=>a+v,0)/n;
  const row=(who,s,tot,k,me)=>{const g=gol(s),t=F+S*g,pr=Math.round(Array.from(tot).filter(x=>x>=t).length/n*100),w=Math.max(2,Math.min(100,s/t*100));
   return`<div class="lvg"><div class="lvh"><b>${who}</b><span>${k?`${k} da giocare · `:'finito · '}<b>${f(s)}</b> / ${t}</span></div><div class="lvb"><i class="${me?'me':''}" style="width:${w}%"></i></div><small>${k?`Per il ${g+1}° gol mancano ${f(Math.max(.5,t-s))} punti: ${pr>=99?'quasi sicuro':pr<=1?'quasi impossibile':`succede nel <b>${pr}%</b> dei casi`}`:`${g} gol`}</small></div>`};
  const pa=av(A.tot),pb=av(B.tot),sc=sim&&sim.sc&&sim.sc[0];
@@ -889,7 +896,7 @@ function lvGoal(me,op){const n=4000,A=side(ME.xi,n,rng(31)),B=side(OP.xi,n,rng(3
  <div class="lvf"><div><small>Punti previsti a fine giornata</small><b>${f(pa)} – ${f(pb)}</b></div>${sc?`<div><small>Risultato più probabile</small><b>${sc[0].replace('-',' – ')}</b></div>`:''}</div>
  <details class="lvd"><summary>Come le calcolo</summary>Vinci se fai più gol di lui. Le percentuali vengono da migliaia di partite simulate: i voti già usciti restano fissi, per chi deve giocare si simulano voto, gol, assist e cartellini (per i portieri anche gol subiti e rigori parati). Il modificatore della difesa è compreso.</details></div>`}
 /* live: chi deve ancora giocare, partita per partita (tuoi a sinistra, suoi a destra) */
-function lvNext(){const M={};[[ME.xi,0],[OP.xi,1]].forEach(([xi,k])=>xi.forEach(p=>{if(vt(p)||!p.ko||!p.t)return;const fx=FX[p.t],h=fx&&fx.home?p.t:fx?fx.opp:p.t,a=fx&&fx.home?fx.opp:p.t,key=p.ko+'|'+h;
+function lvNext(){const M={};[[ME.xi,0],[OP.xi,1]].forEach(([xi,k])=>xi.forEach(p=>{if(!toPlay(p)||!p.t)return;const fx=FX[p.t],h=fx&&fx.home?p.t:fx?fx.opp:p.t,a=fx&&fx.home?fx.opp:p.t,key=p.ko+'|'+h;
   (M[key]=M[key]||{ko:p.ko,h,a,s:[[],[]]}).s[k].push(sn(p.n))}));
  const L=Object.values(M).sort((x,y)=>new Date(x.ko)-new Date(y.ko));if(!L.length)return'';
  const day=d=>{const x=new Date(d),t=new Date(),dd=Math.round((new Date(x.toDateString())-new Date(t.toDateString()))/864e5),h=x.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Rome'});
