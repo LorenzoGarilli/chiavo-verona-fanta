@@ -47,7 +47,9 @@ const dsFM = xs => xs.reduce((s, x) => s + (x.p && x.p.lg ? FMR(x.p.lg) : 6), 0)
 /* mai cedere chi ha una fantamedia chiaramente più alta di chi arriva */
 const dsFMok = (gv, rc) => dsFM(rc) >= dsFM(gv) - .15;
 const dsFair = (gv, rc) => gv.reduce((s, x) => s + x.v, 0) / Math.max(.01, rc.reduce((s, x) => s + x.v, 0));
-const dsV = q => q.base * dsAv(q);
+/* valore quando gioca per la stagione: tech().neu (con xG e xA) + cartellini e rigori (cpSeason) */
+const dsB = q => q.base + (q.cps || 0);
+const dsV = q => dsB(q) * dsAv(q);
 /* valore di una rosa = punti attesi a giornata del miglior modulo, con le riserve che entrano quando un titolare non gioca.
    Per ogni reparto: giocatori in ordine di valore; ognuno porta il suo valore × probabilità che giochi × probabilità che
    davanti a lui ne giochino meno di quanti ne servono (come i cambi automatici di Leghe, stesso ruolo). Se non basta nessuno: 0. */
@@ -67,7 +69,7 @@ const dsSwap = (S, out, inn) => { const E = { ...S.E }; new Set(out.concat(inn).
 const dsTeamVal = list => dsFval(dsPrep(list).E);
 
 function dsBuild() {
-  const T = {}; TEAMS.forEach(t => T[t] = P.filter(p => p.o == t).map(p => ({ n: p.n, r: p.r, b: p.base, a: dsAv(p), v: dsV(p), p, o: t })));
+  const T = {}; TEAMS.forEach(t => T[t] = P.filter(p => p.o == t).map(p => ({ n: p.n, r: p.r, b: dsB(p), a: dsAv(p), v: dsV(p), p, o: t })));
   const val = {}; TEAMS.forEach(t => val[t] = dsTeamVal(T[t]));
   /* forza per reparto: punti attesi per posto (1 P, 3 D, 4 C, 3 A), riserve comprese */
   const str = {}; TEAMS.forEach(t => { str[t] = {}; for (const r in DS_NEED) str[t][r] = dsRole(T[t].filter(x => x.r == r), DS_NEED[r])[DS_NEED[r]] / DS_NEED[r] });
@@ -90,8 +92,8 @@ function dsBuild() {
   /* --- 2. svincolati utili --- */
   const free = LG.map((p, i) => ({ i, p })).filter(x => !USED.has(x.i) && x.p[3] >= 3 && !LONG.includes(x.p[0]) && !outNews(x.p) && (INJN[x.p[0]] != 'infortunato' && INJN[x.p[0]] != 'squalificato'))
     .map(x => { const p = x.p, Tq = tech(p[2], p, x.i, p[1], null), l = (p[8] || []).slice(-3), fo = l.length >= 2 ? l.reduce((s, v) => s + Math.min(v, 12), 0) / l.length : null;
-      const a = dsAvN(p[0], INJN[p[0]], p[3]);
-      return { n: p[0], t: p[1], r: p[2], b: Tq.neu, a, v: Tq.neu * a, lg: p, fo, fm: FMR(p), pres: p[3], pct: PCT[p[0]] } });
+      const a = dsAvN(p[0], INJN[p[0]], p[3]), b = Tq.neu + (typeof cpSeason == 'function' ? cpSeason(p, p[2]).d : 0);
+      return { n: p[0], t: p[1], r: p[2], b, a, v: b * a, lg: p, fo, fm: FMR(p), pres: p[3], pct: PCT[p[0]] } });
   const fa = [];
   free.forEach(x => {
     let best = null;

@@ -798,12 +798,16 @@ P.forEach(p=>{if(p.r=='P'){const e=evPar(p);if(e&&e.gk){p.xp=e.vb-e.lam+Math.exp
    Rigoristi (RIG da fantacalcio.it): ~0,16 rigori a partita per squadra, segnati 78% (+3), sbagliati 22% (−3) →
    0,27 punti a partita per chi li tira tutti; quote 85% / 10% / 5%; se il 1° rischia di non giocare, la sua quota va al 2°. */
 const CRD_R={D:.2,C:.17,A:.1},PEN_V=.16*(.78*3-.22*3),PEN_SH=[.85,.1,.05];
-function rigOf(p){const L=typeof RIG=='object'&&RIG&&p.lg?RIG[p.lg[1]]:null;if(!L)return -1;return L.indexOf(p.lg[0])}
-function cardPen(p){if(p.r=='P'||!p.lg)return;const pr=p.lg[3]||0,kept=pr/(pr+6);let d=0;
- const c=p.lg[9];if(c&&pr>0){const R=CRD_R[p.r]||.15,ly=(c[0]+4*R)/(pr+4),lr=(c[1]+15*.012)/(pr+15);p.cy=ly;p.cr=lr;
-  d-=.5*((ly-R)-(c[0]/pr-R)*kept)+((lr-.012)-(c[1]/pr-.012)*kept)}
- const k=rigOf(p);p.rig=k;p.penx=0;if(k>=0){let sh=PEN_SH[k]||0;d+=PEN_V*sh*(1-kept);
-  if(k==1){const f=P.find(q=>q.lg&&q.lg[1]==p.lg[1]&&rigOf(q)==0);if(f&&f.pv<1){const x=PEN_V*PEN_SH[0]*(1-f.pv);d+=x;p.penx=x}}}
+function rigOfLg(lg){const L=typeof RIG=='object'&&RIG&&lg?RIG[lg[1]]:null;if(!L)return -1;return L.indexOf(lg[0])}
+function rigOf(p){return rigOfLg(p.lg)}
+/* cartellini e rigori per una riga di LG (vale per tutta la stagione: lo usa anche il DS, anche per gli svincolati) */
+function cpSeason(lg,r){const o={d:0,cy:null,cr:null,rig:-1};if(r=='P'||!lg)return o;const pr=lg[3]||0,kept=pr/(pr+6);
+ const c=lg[9];if(c&&pr>0){const R=CRD_R[r]||.15,ly=(c[0]+4*R)/(pr+4),lr=(c[1]+15*.012)/(pr+15);o.cy=ly;o.cr=lr;
+  o.d-=.5*((ly-R)-(c[0]/pr-R)*kept)+((lr-.012)-(c[1]/pr-.012)*kept)}
+ const k=rigOfLg(lg);o.rig=k;if(k>=0)o.d+=PEN_V*(PEN_SH[k]||0)*(1-kept);return o}
+function cardPen(p){if(p.r=='P'||!p.lg)return;const o=cpSeason(p.lg,p.r);let d=o.d;if(o.cy!=null){p.cy=o.cy;p.cr=o.cr}p.cps=o.d;
+ const k=o.rig;p.rig=k;p.penx=0;
+ if(k==1){const f=P.find(q=>q.lg&&q.lg[1]==p.lg[1]&&rigOf(q)==0);if(f&&f.pv<1){const x=PEN_V*PEN_SH[0]*(1-f.pv);d+=x;p.penx=x}}
  p.xp+=d;p.cpd=d}
 P.forEach(cardPen);
 /* chi è incerto (sotto il 75%) spesso gioca poco o entra a partita in corso: il voto atteso quando gioca si avvicina al 6 (xp0 = valore pieno). È una stima. */
