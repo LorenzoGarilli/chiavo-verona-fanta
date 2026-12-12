@@ -77,17 +77,19 @@ function calBuild() {
     why.sort((a, b) => b.w - a.w);
     return { m, op, w, d, l, me, he, lv, why: why.slice(0, 4).map(x => x.t), pos: pos(op), pt: ptOf(op), src, sa: !!fxm } }) }
 
+var CAL_SEL = 0;
 function vCalendar() {
   const key = [dsKey(), Date.now() >= DEADLINE, typeof sim != 'undefined' && sim ? sim.w : 0].join('|');
   if (!CALC || CALC.k != key) CALC = { k: key, L: calBuild() };
   const L = CALC.L, pc = v => Math.round(v * 100) + '%';
   if (!L.length) return '';
-  const strip = `<div class="calstrip">${L.map(x => `<div style="--c:${x.lv.c}"><small>G${x.m.g}</small><b>${xesc(x.op)}</b><span>${x.lv.k}</span></div>`).join('')}</div>`;
-  const cards = L.map((x, i) => `<div class="calc" style="--c:${x.lv.c}"><div class="calh"><div><small>GIORNATA ${x.m.g}${x.m.g == CURG ? ' · QUESTA' : ''} · ${x.m.h == MY ? 'IN CASA' : 'FUORI'}</small><b>${xesc(x.op)}</b><span class="mut">${x.pos}° in classifica · ${x.pt} punti</span></div><span class="calp">${x.lv.k}</span></div>
-    <div class="calbar"><u style="width:${x.w * 100}%;background:#30A46C"></u><u style="width:${x.d * 100}%;background:#B9BFC9"></u><u style="width:${x.l * 100}%;background:#E5484D"></u></div>
+  if (!(CAL_SEL < L.length)) CAL_SEL = 0;
+  const strip = `<div class="calstrip">${L.map((x, i) => `<button class="${i == CAL_SEL ? 'on' : ''}" style="--c:${x.lv.c}" onclick="CAL_SEL=${i};draw()" aria-pressed="${i == CAL_SEL}"><small>G${x.m.g}</small><b>${xesc(x.op)}</b><span>${x.lv.k}</span></button>`).join('')}</div>`;
+  const cards = L.filter((x, i) => i == CAL_SEL).map((x, i) => `<div class="calc" style="--c:${x.lv.c}"><div class="calh"><div><small>GIORNATA ${x.m.g}${x.m.g == CURG ? ' · QUESTA' : ''} · ${x.m.h == MY ? 'IN CASA' : 'FUORI'}</small><b>${xesc(x.op)}</b><span class="mut">${x.pos}° in classifica · ${x.pt} punti</span></div><span class="calp">${x.lv.k}</span></div>
+    <div class="calbar"><u style="width:${x.w * 100}%;background:var(--acc)"></u><u style="width:${x.d * 100}%;background:#C9CCD3"></u><u style="width:${x.l * 100}%;background:var(--ink)"></u></div>
     <div class="calwdl"><span>Vinci <b>${pc(x.w)}</b></span><span>Pari <b>${pc(x.d)}</b></span><span>Perdi <b>${pc(x.l)}</b></span></div>
     <div class="calsum">${x.lv.s}</div>
-    <ul class="calwhy">${x.why.map(t => `<li>${xesc(t)}</li>`).join('')}</ul>
+    <ul class="calwhy">${x.why.slice(0, 3).map(t => `<li>${xesc(t)}</li>`).join('')}</ul>
     <div class="mut calft">${x.src == 'partita' ? 'Numeri del pronostico della scheda Partita.' : `Punti attesi: tu ${f(x.me, 0)}, lui ${f(x.he, 0)}${x.sa ? '' : ' · incroci di Serie A non ancora noti'}.`}</div></div>`).join('');
   return `<div class="lbl">PROSSIME PARTITE</div>${strip}${cards}<div class="hint">Stime: forza delle rose, punti fatti in lega e, quando si conoscono, le partite di Serie A dei titolari.</div>` }
 
@@ -105,7 +107,7 @@ function vCal() {
   const s = document.createElement('style');
   s.textContent = `
 .calstrip{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 12px}
-.calstrip div{background:var(--surf);border-radius:16px;padding:10px 8px;border-top:5px solid var(--c);min-width:0}
+.calstrip button{background:var(--surf);border:0;border-radius:16px;padding:10px 8px;border-top:5px solid var(--c);min-width:0;text-align:left;font:inherit;color:inherit;cursor:pointer;box-shadow:inset 0 0 0 2px transparent}.calstrip button.on{box-shadow:inset 0 0 0 2px var(--c)}
 .calstrip small{display:block;color:var(--mut);font-size:11px}.calstrip b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .calstrip span{display:block;font-size:11px;font-weight:600;color:var(--c);margin-top:2px}
 .calc{background:var(--surf);border-radius:22px;padding:16px;margin-bottom:10px;border-left:6px solid var(--c)}

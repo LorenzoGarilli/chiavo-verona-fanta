@@ -43,7 +43,7 @@ function chkEval(src) {
   sw.forEach(s => { const x2 = xi.map(p => p == s.o ? s.n : p), b2 = bench.map(q => q == s.n ? s.o : q); if (!b2.includes(s.o)) b2.push(s.o); s.g = chkWin(x2, b2).ev - U.ev });
   sw.sort((a, b) => b.g - a.g).slice(0, 3).forEach(s => { if (s.g >= .1 && !out.some(x => x.t.includes(nm(s.o) + '</b> non gioca'))) out.push({ k: s.g >= .4 ? 'warn' : 'info', t: `Metti <b>${nm(s.n)}</b> al posto di <b>${nm(s.o)}</b>: +${f(s.g, 1)} punti attesi.` }) });
   const gain = Bw.ev - U.ev, dw = (Bw.w - U.w) * SIMK;
-  if (top && meR && top.k != modU && (top.w - meR.w) >= .02) out.push({ k: 'info', t: `Con il <b>${top.k}</b> vinci il ${pc(top.w)}, con il ${modU} il ${pc(meR.w)}.` });
+  if (top && meR && top.k != modU && (top.w - meR.w) >= .02) { const mw = typeof mwAdj == 'function' ? mwAdj(R) : x => x.w; out.push({ k: 'info', t: `Con il <b>${top.k}</b> vinci il ${pc(mw(top))}, con il ${modU} il ${pc(mw(meR))}.` }) }
   res.gain = gain; res.dw = dw;
   res.lvl = out.some(x => x.k == 'bad') || gain >= .6 ? 'bad' : out.some(x => x.k == 'warn') || gain >= .2 ? 'warn' : 'ok';
   return res }
@@ -61,6 +61,27 @@ function chkCard() {
   if (Date.now() >= DEADLINE) return ''; const src = chkSrc();
   return `<div class="sh2">Controlla la mia formazione</div>${src ? chkView(src) : '<p class="hint" style="margin:0 4px 4px">Fai uno screenshot della formazione che hai messo su Leghe e caricalo: ti dico se va bene.</p>'}
   ${typeof ocrBtn == 'function' ? ocrBtn('chkShot(this)', src ? '📷 Controlla un altro screenshot' : '📷 Carica lo screenshot della tua formazione') : ''}<div id="chkmsg" class="hint" style="margin:0 4px"></div>` }
+
+/* Formazione: un solo riquadro «Prima di chiudere» al posto di Perché questa formazione + Controlla + Formazione pronta.
+   Avvisi senza ripetizioni (un giocatore già citato non torna), il perché delle scelte in un <details>, lo screenshot da controllare. */
+function prepCard() {
+  if (Date.now() >= DEADLINE) return '';
+  const src = chkSrc(); let E = null; if (src) try { E = chkEval(src) } catch (e) {}
+  const R = typeof readyCheck == 'function' ? readyCheck() : [], names = P.filter(p => p.o == MY).map(p => sn(p.n)), said = new Set(), items = [];
+  const add = (k, t) => { const plain = t.replace(/<[^>]+>/g, ''), m = names.filter(n => plain.includes(n)); if (m.length && m.every(n => said.has(n))) return; m.forEach(n => said.add(n)); items.push({ k, t }) };
+  if (E) E.items.forEach(x => add(x.k == 'bad' ? 'bad' : x.k == 'warn' ? 'warn' : 'info', x.t));
+  R.forEach(x => add(x.k == 2 ? 'bad' : x.k == 1 ? 'warn' : 'info', esc2(x.t).replace(/^([^:]+?) (gioca al|è )/, '<b>$1</b> $2')));
+  const lv = items.some(x => x.k == 'bad') || (E && E.lvl == 'bad') ? 'bad' : items.some(x => x.k == 'warn') || (E && E.lvl == 'warn') ? 'warn' : 'ok';
+  const T = { ok: E ? 'Tutto a posto' : 'Formazione pronta', warn: E ? 'Si può migliorare' : 'Quasi pronta', bad: 'Da sistemare' }[lv];
+  const sub = E ? (E.gain >= .05 ? (E.lvl == 'bad' ? `Così perdi circa ${f(E.gain, 1)} punti attesi.` : `La consigliata fa +${f(E.gain, 1)} punti attesi.`) : 'È la formazione giusta (o quasi).')
+    : 'È la formazione consigliata: mettila su Leghe, poi carica lo screenshot e la controllo.';
+  const why = typeof whyXI == 'function' ? (whyXI().match(/<li>[\s\S]*?<\/li>/g) || []) : [];
+  const who = E ? `<div class="ckw">${src.from == 'shot' ? 'Letta dallo screenshot' : 'La tua formazione'} · ${E.modU}</div>
+    <div class="ckb">${src.from == 'shot' ? `<button class="lk" onclick="chkSave()">Salvala come tua</button>` : ''}<button class="lk" onclick="chkFix()">Correggi</button><button class="lk" onclick="chkClear()">Togli</button></div>` : '';
+  return `<div class="sh2">Prima di chiudere</div><div class="ck ck-${lv}"><div class="ckh"><span class="ckd"></span><b>${T}</b></div><p>${sub}</p>
+    ${items.length ? `<ul class="ckl">${items.map(x => `<li class="${x.k}">${x.t}</li>`).join('')}</ul>` : ''}${who}
+    ${why.length ? `<details class="ckwhy"><summary>Perché questa formazione</summary><ul>${why.join('')}</ul></details>` : ''}
+    ${typeof ocrBtn == 'function' ? ocrBtn('chkShot(this)', src ? '📷 Controlla un altro screenshot' : '📷 Carica lo screenshot da Leghe') : ''}<div id="chkmsg" class="hint" style="margin:0 4px"></div></div>` }
 
 async function chkShot(inp) {
   const fl = inp.files ? [...inp.files] : [], say = t => { const m = document.getElementById('chkmsg'); if (m) m.textContent = t }; if (!fl.length) return;
@@ -84,5 +105,5 @@ if (typeof document != 'undefined' && document.createElement) (function () {
 .ckh{display:flex;align-items:center;gap:8px;font-size:17px}.ckd{width:10px;height:10px;border-radius:50%;background:#2fb36b}.ck-warn .ckd{background:#f2a516}.ck-bad .ckd{background:#e5484d}
 .ck-ok{border-color:#bfe7cf}.ck-warn{border-color:#f5dca3}.ck-bad{border-color:#f3b9bb}
 .ckl{margin:6px 0;padding-left:18px}.ckl li{margin:4px 0}.ckl li.bad::marker{color:#e5484d}.ckl li.warn::marker{color:#f2a516}
-.ckw{font-size:12px;color:var(--mut,#667);margin-top:6px}.ckb{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px}`;
+.ckw{font-size:12px;color:var(--mut,#667);margin-top:6px}.ckwhy{margin:8px 0 4px;font-size:14px}.ckwhy summary{cursor:pointer;color:var(--acc);font-weight:600;list-style:none;padding:4px 0}.ckwhy summary::-webkit-details-marker{display:none}.ckwhy ul{margin:4px 0;padding-left:18px;color:var(--mut)}.ckwhy li{margin:4px 0}.ckl li.info{color:var(--mut)}.ck .ocrb,.ck label.btn{margin-top:10px}.ckb{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px}`;
   document.head && document.head.appendChild(s) })();
