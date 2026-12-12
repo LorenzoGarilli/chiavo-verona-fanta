@@ -79,6 +79,9 @@ function parseProbabili(doc, now) {
   return out }
 
 /* ---------- fantacalcio.it: voti ---------- */
+const vok = v => v != null && isFinite(v) && v >= 1 && v <= 10 ? v : null;
+/* voti salvati prima della correzione: 55 (= senza voto) diventa senza voto */
+function fixSV(V) { for (const n in V) { const x = V[n]; if (x && x.v != null && vok(x.v) == null) { x.v = null; x.fv = null; x.n = 'senza voto' } } return V }
 function parseVoti(doc) {
   const V = [];
   doc.querySelectorAll('table').forEach(tb => {
@@ -87,7 +90,8 @@ function parseVoti(doc) {
       const a = tr.querySelector('.player-name span'); if (!a) return;
       const pill = tr.querySelector('.pill'); if (!pill) return; /* il primo voto è quello della redazione Fantacalcio */
       const g = pill.querySelector('.player-grade'), fg = pill.querySelector('.player-fanta-grade');
-      const v = num(g && g.getAttribute('data-value')), fv = num(fg && fg.getAttribute('data-value'));
+      /* fantacalcio.it scrive 55 per «senza voto»: un voto vero va da 1 a 10 */
+      const v = vok(num(g && g.getAttribute('data-value'))), fv = v == null ? null : num(fg && fg.getAttribute('data-value'));
       const b = {}; tr.querySelectorAll('.player-bonus').forEach(s => b[s.getAttribute('title')] = +s.getAttribute('data-value') || 0);
       const cards = g ? (g.classList.contains('red-card') ? 'esp.' : g.classList.contains('yellow-card') ? 'amm.' : '') : '';
       const nt = [];
@@ -224,7 +228,7 @@ function applyDati() {
       for (let i = LONG.length - 1; i >= 0; i--) if (D.INJN[LONG[i]] != 'infortunato') LONG.splice(i, 1);
       (D.INJ || []).forEach(x => { if (x.lv == 'lungo' && !LONG.includes(x.n)) LONG.push(x.n) }) }
     if (D.DUPD) DUPD = D.DUPD;
-    if (D.VOTES && D.VOTES.g == CURG) { repl(VOTES, D.VOTES.v); csBonus(VOTES); VUPD = D.VUPD || VUPD }
+    if (D.VOTES && D.VOTES.g == CURG) { repl(VOTES, D.VOTES.v); fixSV(VOTES); csBonus(VOTES); VUPD = D.VUPD || VUPD }
     if (D.LG) for (const i in D.LG) if (LG[i] && LG[i][0] == D.LG[i][0]) LG[i] = D.LG[i];
     /* forza delle squadre: partite e gol fatti/subiti aggiornati dalla classifica; gli xG di squadra restano quelli del file
        ma riscalati sulle partite giocate (stessa media a partita), così la forza = metà gol veri, metà xG */
@@ -358,4 +362,4 @@ function updFonti() { const D = datiGet(), x = D && D.XGS ? fmtNow(D.XGS.ts) : n
 function updAge() { const D = datiGet(); if (!D || !D.ts) return 'dati del ' + String(DUPD).split(',')[0];
   const m = Math.round((Date.now() - D.ts) / 60e3); return m < 2 ? 'dati di adesso' : m < 60 ? `dati di ${m} min fa` : m < 1440 ? `dati di ${Math.round(m / 60)} h fa` : 'dati del ' + fmtNow(D.ts).split(',')[0] }
 
-if (typeof module != 'undefined') module.exports = { csBonus, updFonti, xgsLink, parseXgsLeague, parseXgsTeam, parseXgsXA, matchXgs, applyXGS, parseClassifica, parseRigoristi, legafCards, parseItDate, romeISO, romeOff, stagione, canonTeam, matchLegaf, nz };
+if (typeof module != 'undefined') module.exports = { fixSV, vok, csBonus, updFonti, xgsLink, parseXgsLeague, parseXgsTeam, parseXgsXA, matchXgs, applyXGS, parseClassifica, parseRigoristi, legafCards, parseItDate, romeISO, romeOff, stagione, canonTeam, matchLegaf, nz };
