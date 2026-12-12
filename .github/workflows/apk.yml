@@ -45,9 +45,12 @@ jobs:
       - name: Pacchetto web (aggiornamento automatico senza reinstallare l'APK)
         run: |
           NMIN=$(tr -dc 0-9 < native_min)
-          echo "WEBZIP=web-$VERSION-n$NMIN.zip" >> $GITHUB_ENV
-          (cd www && zip -qr "../web-$VERSION-n$NMIN.zip" . -x '.*')
-          unzip -l "web-$VERSION-n$NMIN.zip" | grep -q " index.html$"
+          (cd www && zip -qr ../web.zip . -x '.*')
+          unzip -l web.zip | grep -q " index.html$"
+          # impronta SHA-256 nel nome: il componente di aggiornamento la vuole per controllare il file
+          SHA=$(sha256sum web.zip | cut -c1-64)
+          mv web.zip "web-$VERSION-n$NMIN-$SHA.zip"
+          echo "WEBZIP=web-$VERSION-n$NMIN-$SHA.zip" >> $GITHUB_ENV
 
       - name: Compila e firma
         env:

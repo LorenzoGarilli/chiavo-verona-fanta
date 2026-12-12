@@ -125,7 +125,7 @@ async function checkVersion(force) {
   try { const r = await fetch(`https://api.github.com/repos/${window.APP_REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } }); if (!r.ok) return null;
     const j = await r.json(), apk = (j.assets || []).find(a => /\.apk$/i.test(a.name)), rel = { tag: j.tag_name, url: apk ? apk.browser_download_url : j.html_url, page: j.html_url };
     /* pacchetto della sola parte web: web-<versione>-n<APK minimo>.zip */
-    const wz = (j.assets || []).map(a => ({ a, m: /^web-[\d.]+-n(\d+)\.zip$/.exec(a.name) })).find(x => x.m); if (wz) rel.web = { url: wz.a.browser_download_url, nmin: +wz.m[1] };
+    const wz = (j.assets || []).map(a => ({ a, m: /^web-[\d.]+-n(\d+)(?:-([0-9a-f]{64}))?\.zip$/.exec(a.name) })).find(x => x.m); if (wz) rel.web = { url: wz.a.browser_download_url, nmin: +wz.m[1], sha: wz.m[2] || '' };
     xset('ver_chk', { ts: Date.now(), rel }); return rel } catch (e) { return null } }
 /* ---------- aggiornamento automatico (Capacitor Updater, solo dalle Release di GitHub) ----------
    Quasi tutte le novità sono nella parte web (HTML/JS): l'app scarica il pacchetto in sottofondo e lo usa dalla
@@ -141,11 +141,11 @@ const webSt = m => xset('web_st', { ts: Date.now(), m });
 async function liveUpdate(rel) {
   const U = UPD(); if (!rel) return false;
   if (!U) { webSt('componente di aggiornamento assente'); return false }
-  if (!rel.web) { webSt(rel.tag + ' senza pacchetto web'); return false }
+  if (!rel.web || !rel.web.sha) { webSt(rel.tag + (rel.web ? ' senza impronta del pacchetto' : ' senza pacchetto web')); return false }
   const nb = await nativeBuild(); if (nb < rel.web.nmin) { webSt(`serve l’APK: build ${nb}, minimo ${rel.web.nmin}`); return false }
   const d = xget('web_dl', null); if (d && d.tag == rel.tag) return true;
   if (LIVE_BUSY) return false; LIVE_BUSY = true; webSt('scarico ' + rel.tag + '…');
-  try { const b = await U.download({ url: rel.web.url, version: rel.tag.replace(/^v/, '') }); await U.next({ id: b.id }); xset('web_dl', { tag: rel.tag, id: b.id }); xset('web_err', null); webSt(rel.tag + ' scaricata, attiva alla riapertura'); return true }
+  try { const b = await U.download({ url: rel.web.url, version: rel.tag.replace(/^v/, ''), checksum: rel.web.sha }); await U.next({ id: b.id }); xset('web_dl', { tag: rel.tag, id: b.id }); xset('web_err', null); webSt(rel.tag + ' scaricata, attiva alla riapertura'); return true }
   catch (e) { console.warn('aggiornamento', e); const m = String(e && e.message || e).slice(0, 120); xset('web_err', m); webSt('errore: ' + m); return false }
   finally { LIVE_BUSY = false } }
 var LIVE_BUSY = false;
@@ -159,7 +159,7 @@ async function checkNow() {
   if (!vnewer(rel.tag, window.APP_VERSION)) { xtoast('Hai già l’ultima versione'); openUpd(); return }
   if (UPD() && rel.web) xtoast(`Scarico la versione ${rel.tag}…`, null, null, 60000);
   if (await liveUpdate(rel)) { xset('ver_seen_' + rel.tag, true); openUpd(); xtoast(`Versione ${rel.tag} scaricata`, 'Attiva ora', liveNow, 15000); return }
-  const why = !UPD() ? 'manca il componente di aggiornamento' : !rel.web ? 'la versione non ha il pacchetto' : (await nativeBuild()) < rel.web.nmin ? 'serve un APK più recente' : (xget('web_err', null) || 'errore sconosciuto');
+  const why = !UPD() ? 'manca il componente di aggiornamento' : !rel.web || !rel.web.sha ? 'la versione non ha il pacchetto completo' : (await nativeBuild()) < rel.web.nmin ? 'serve un APK più recente' : (xget('web_err', null) || 'errore sconosciuto');
   openUpd(); xtoast(`Non si aggiorna da sola (${why}): installa l’APK`, 'Scarica', () => openUrl(rel.url), 20000) }
 async function liveNow() { const d = xget('web_dl', null), U = UPD(); if (d && U) try { await U.set({ id: d.id }) } catch (e) { xtoast('Non riesco: chiudi e riapri l’app') } }
 function openUrl(u) { window.open(u, '_system') }
