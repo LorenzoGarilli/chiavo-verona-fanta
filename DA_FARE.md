@@ -29,7 +29,7 @@ Ultimo aggiornamento: 11 dicembre 2026 (app v1.0.6).
 
 ## Fatte di recente
 
-- Aggiornamento automatico della parte web senza reinstallare l'APK (v1.0.13). Da verificare alla prima versione successiva (v1.0.14).
+- Aggiornamento automatico della parte web senza reinstallare l'APK (v1.0.13). v1.0.14 e v1.0.15 installate a mano (il codice della 1.0.14 non diceva l'errore). v1.0.16 = prova con «controlla aggiornamenti» e la riga di esito sotto «Versione».
 
 - Forza delle squadre di Serie A aggiornata dalla classifica LEGAF (gol fatti/subiti) e scheda Partita rifatta (11/12).
 
