@@ -79,6 +79,15 @@ function parseProbabili(doc, now) {
   return out }
 
 /* ---------- fantacalcio.it: voti ---------- */
+/* probabilità di AVERE UN VOTO (non solo di giocare). La % di fantacalcio.it per chi parte dalla panchina conta anche
+   gli ingressi negli ultimi minuti, che spesso finiscono senza voto: stima, solo ~55% degli ingressi dalla panchina prende voto.
+   PSTR = titolari nelle probabili formazioni (salvati da Aggiorna); senza, sotto il 65% si toglie un po' meno (non so chi parte titolare).
+   Chi finora ha preso voto in quasi tutte le partite della squadra (vr = presenze a voto / partite) entra presto quando
+   entra: il taglio si riduce fino a sparire (vr ≥ 0,8). Chi ha poche presenze (rientri da infortunio) resta prudente. */
+var PSTR = null; const SUB_VOTE = .55;
+function pctPv(n, pct, vr) { const p = pct / 100, bench = PSTR ? !PSTR.has(n) : pct < 65; if (!bench) return p;
+  const base = PSTR ? SUB_VOTE : .75, k = vr != null && isFinite(vr) ? Math.max(0, Math.min(1, (vr - .3) / .5)) : 0;
+  return p * (base + (1 - base) * k) }
 const vok = v => v != null && isFinite(v) && v >= 1 && v <= 10 ? v : null;
 /* voti salvati prima della correzione: 55 (= senza voto) diventa senza voto */
 function fixSV(V) { for (const n in V) { const x = V[n]; if (x && x.v != null && vok(x.v) == null) { x.v = null; x.fv = null; x.n = 'senza voto' } } return V }
@@ -218,7 +227,7 @@ function applyDati() {
   try {
     if (D.g && D.g.CURG >= CURG) { CURG = D.g.CURG; DLS = D.g.DLS; ENDS = D.g.ENDS; NEXTDLS = D.g.NEXTDLS; if (D.g.SF && D.g.SF.length) { SF.length = 0; D.g.SF.forEach(x => SF.push(x)) } }
     if (CURG != G0) repl(VOTES, {});
-    if (D.PCT && D.PCT.g == CURG) repl(PCT, D.PCT.v);
+    if (D.PCT && D.PCT.g == CURG) { repl(PCT, D.PCT.v); PSTR = D.PCT.s ? new Set(D.PCT.s) : null }
     else if (CURG != G0) repl(PCT, {});
     if (D.INJN) repl(INJN, D.INJN);
     if (D.NOTE) Object.assign(NOTE, D.NOTE);
@@ -267,11 +276,12 @@ async function aggiornaTutto(say) {
       D.g = { CURG: g, DLS: romeISO(kos[0] - 5 * 60e3), ENDS: romeISO(kos[kos.length - 1] + 2 * 3600e3),
         NEXTDLS: old && new Date(old).getTime() > kos[kos.length - 1] ? old : romeISO(kos[0] + 7 * 864e5),
         SF: pf.matches.filter(m => m.ko).map(m => [canonTeam(m.h, list), canonTeam(m.a, list), romeISO(m.ko)]) };
-      const pct = {}, st = {};
+      const pct = {}, st = {}, str = [];
       pf.players.forEach(x => { const n = nameOf(x.n, canonTeam(x.t, list));
         if (x.pct != null && pct[n] == null) pct[n] = x.pct;
+        if (x.starter && x.pct != null && !str.includes(n)) str.push(n);
         if (x.st && x.st != 'ballottaggio') st[n] = x.st; else if (x.st == 'ballottaggio' && !st[n]) st[n] = 'ballottaggio' });
-      D.PCT = { g, v: pct }; D.INJN = st;
+      D.PCT = { g, v: pct, s: str }; D.INJN = st;
       const notes = {}; for (const t in pf.notes) { const N = pf.notes[t], s = [];
         if (N.squalificati.length) s.push('squalificati ' + N.squalificati.join(', '));
         if (N.indisponibili.length) s.push('indisponibili ' + N.indisponibili.join(', '));
@@ -362,4 +372,4 @@ function updFonti() { const D = datiGet(), x = D && D.XGS ? fmtNow(D.XGS.ts) : n
 function updAge() { const D = datiGet(); if (!D || !D.ts) return 'dati del ' + String(DUPD).split(',')[0];
   const m = Math.round((Date.now() - D.ts) / 60e3); return m < 2 ? 'dati di adesso' : m < 60 ? `dati di ${m} min fa` : m < 1440 ? `dati di ${Math.round(m / 60)} h fa` : 'dati del ' + fmtNow(D.ts).split(',')[0] }
 
-if (typeof module != 'undefined') module.exports = { fixSV, vok, csBonus, updFonti, xgsLink, parseXgsLeague, parseXgsTeam, parseXgsXA, matchXgs, applyXGS, parseClassifica, parseRigoristi, legafCards, parseItDate, romeISO, romeOff, stagione, canonTeam, matchLegaf, nz };
+if (typeof module != 'undefined') module.exports = { pctPv, fixSV, vok, csBonus, updFonti, xgsLink, parseXgsLeague, parseXgsTeam, parseXgsXA, matchXgs, applyXGS, parseClassifica, parseRigoristi, legafCards, parseItDate, romeISO, romeOff, stagione, canonTeam, matchLegaf, nz };

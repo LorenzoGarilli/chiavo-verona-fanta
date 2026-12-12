@@ -64,16 +64,39 @@ function chkCard() {
 
 /* Formazione: un solo riquadro «Prima di chiudere» al posto di Perché questa formazione + Controlla + Formazione pronta.
    Avvisi senza ripetizioni (un giocatore già citato non torna), il perché delle scelte in un <details>, lo screenshot da controllare. */
+/* piano B dei moduli: per i due moduli migliori (se vicini) e per quello in uso, chi entra se salta un titolare incerto.
+   Il modulo da solo dice poco quando si decide su un giocatore in dubbio: conta chi lo sostituisce. */
+function modPlanB() {
+  const R = modRank(); if (!R || R.length < 2) return []; const mw = typeof mwAdj == 'function' ? mwAdj(R) : x => x.w, pc = x => Math.round(mw(x) * 100) + '%';
+  const top = R[0], cur = R.find(x => x.k == mod) || top, pref = LS.get('modPref', null), out = [];
+  const plan = k => { const F = FORM[k], B = best(MY, null, { P: 1, D: F[0], C: F[1], A: F[2] });
+    return B.xi.filter(p => p.pv < .75).sort((a, b) => a.pv - b.pv).slice(0, 2).map(p => { const q = subOf(p, B.bench);
+      return `se salta ${sn(p.n)} (${Math.round(p.pv * 100)}%) ${q ? `entra ${sn(q.n)} (${Math.round(q.pv * 100)}%${q.pv < .5 ? ', spesso senza voto' : ''})` : 'non entra nessuno di sicuro'}` }) };
+  /* 3. hai scelto tu un modulo diverso dal consigliato e perdi qualcosa */
+  if (pref && cur.k != top.k && mw(top) - mw(cur) >= .005) {
+    const a = plan(top.k), b = plan(cur.k);
+    out.push({ k: mw(top) - mw(cur) >= .02 ? 'warn' : 'info', t: `Hai scelto il <b>${cur.k}</b>: con il <b>${top.k}</b> vinci il ${pc(top)} invece del ${pc(cur)}.${a.length || b.length ? ` ${top.k}: ${a.join(', ') || 'nessun titolare incerto'}. ${cur.k}: ${b.join(', ') || 'nessun titolare incerto'}.` : ''} <a href="#" onclick="setMod('auto');return false">Usa il ${top.k}</a>` });
+    return out }
+  /* 2. i due moduli migliori sono vicini: mostra il piano B di entrambi */
+  const alt = R.find(x => x.k != cur.k); if (!alt || Math.abs(mw(alt) - mw(cur)) > .05) return out;
+  const a = plan(cur.k), b = plan(alt.k); if (!a.length && !b.length) return out;
+  out.push({ k: 'info', t: `<b>${cur.k}</b> (${pc(cur)}): ${a.join(', ') || 'nessun titolare incerto'}. <b>${alt.k}</b> (${pc(alt)}): ${b.join(', ') || 'nessun titolare incerto'}.` });
+  return out }
+
 function prepCard() {
   if (Date.now() >= DEADLINE) return '';
   const src = chkSrc(); let E = null; if (src) try { E = chkEval(src) } catch (e) {}
+  let PB = []; try { PB = modPlanB() } catch (e) { }
   const R = typeof readyCheck == 'function' ? readyCheck() : [], names = P.filter(p => p.o == MY).map(p => sn(p.n)), said = new Set(), items = [];
   const add = (k, t) => { const plain = t.replace(/<[^>]+>/g, ''), m = names.filter(n => plain.includes(n)); if (m.length && m.every(n => said.has(n))) return; m.forEach(n => said.add(n)); items.push({ k, t }) };
-  if (E) E.items.forEach(x => add(x.k == 'bad' ? 'bad' : x.k == 'warn' ? 'warn' : 'info', x.t));
+  /* il piano B dei moduli va per primo e i giocatori che cita non si ripetono sotto */
+  PB.forEach(x => { const plain = x.t.replace(/<[^>]+>/g, ''); names.filter(n => plain.includes(n)).forEach(n => said.add(n)); items.push(x) });
+  if (E) E.items.forEach(x => { if (PB.length && /vinci il/.test(x.t)) return; add(x.k == 'bad' ? 'bad' : x.k == 'warn' ? 'warn' : 'info', x.t) });
   R.forEach(x => add(x.k == 2 ? 'bad' : x.k == 1 ? 'warn' : 'info', esc2(x.t).replace(/^([^:]+?) (gioca al|è )/, '<b>$1</b> $2')));
   const lv = items.some(x => x.k == 'bad') || (E && E.lvl == 'bad') ? 'bad' : items.some(x => x.k == 'warn') || (E && E.lvl == 'warn') ? 'warn' : 'ok';
   const T = { ok: E ? 'Tutto a posto' : 'Formazione pronta', warn: E ? 'Si può migliorare' : 'Quasi pronta', bad: 'Da sistemare' }[lv];
   const sub = E ? (E.gain >= .05 ? (E.lvl == 'bad' ? `Così perdi circa ${f(E.gain, 1)} punti attesi.` : `La consigliata fa +${f(E.gain, 1)} punti attesi.`) : 'È la formazione giusta (o quasi).')
+    : PB.some(x => /Hai scelto/.test(x.t)) ? 'È la migliore con il modulo che hai scelto tu: mettila su Leghe, poi carica lo screenshot e la controllo.'
     : 'È la formazione consigliata: mettila su Leghe, poi carica lo screenshot e la controllo.';
   const why = typeof whyXI == 'function' ? (whyXI().match(/<li>[\s\S]*?<\/li>/g) || []) : [];
   const who = E ? `<div class="ckw">${src.from == 'shot' ? 'Letta dallo screenshot' : 'La tua formazione'} · ${E.modU}</div>

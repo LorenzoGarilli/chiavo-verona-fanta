@@ -33,6 +33,8 @@ let fail = 0;
   assert.deepStrictEqual(Object.keys(xm).length, 5); assert.strictEqual(xm['di lorenzo|napoli'][3], '/p/1'); assert.strictEqual(xm['zambo anguissa|napoli'][3], '/p/3'); assert.strictEqual(xm['hojlund|napoli'][1], 4);
   assert.deepStrictEqual(A.legafCards({ querySelectorAll: () => [sp('g', 3), sp('r', 1)], getAttribute: () => '6' }), { y: 3, rd: 1 });
   assert.strictEqual(A.matchLegaf([['Zè Pedro', 'Cagliari', 'D', 1, 0, 0, 6, 6, [6]]], 'Cagliari', [{ full: 'Zé Pedro', gk: false, pres: 14, gol: 1, ass: 0, mv: 6.1, fm: 6.3, ult: [6], y: 2, rd: 0 }])[0][9].join(), '2,0');
+  /* probabilità di avere un voto: titolare = % piena; riserva taglio 55%, che sparisce per chi prende quasi sempre voto */
+  assert.strictEqual(A.pctPv('X', 90), .9); assert.strictEqual(A.pctPv('X', 60), .6 * .75);
   /* voti: 55 = senza voto su fantacalcio.it */
   assert.strictEqual(A.vok(55), null); assert.strictEqual(A.vok(5.5), 5.5);
   const sv = A.fixSV({ 'Kevin Carlos': { v: 55, fv: 55, n: '' }, Malen: { v: 7, fv: 10, n: '1 gol' } });
