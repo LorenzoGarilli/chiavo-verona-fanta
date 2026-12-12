@@ -136,12 +136,21 @@ try { const U = UPD(); if (U) { U.notifyAppReady();
   /* tiene solo il pacchetto in uso e quello pronto per la prossima apertura */
   setTimeout(async () => { try { const c = await U.current(), l = await U.list(); for (const b of (l.bundles || [])) if (c && c.bundle && b.id != c.bundle.id && b.status == 'success') await U.delete({ id: b.id }) } catch (e) {} }, 20000) } } catch (e) {}
 async function nativeBuild() { try { const i = await plug('App').getInfo(); return parseInt(i.build) || 0 } catch (e) { return 0 } }
+/* esito dell'ultimo tentativo, mostrato sotto «Versione» nel pannello Aggiorna */
+const webSt = m => xset('web_st', { ts: Date.now(), m });
 async function liveUpdate(rel) {
-  const U = UPD(); if (!U || !rel || !rel.web) return false;
-  if ((await nativeBuild()) < rel.web.nmin) return false;
+  const U = UPD(); if (!rel) return false;
+  if (!U) { webSt('componente di aggiornamento assente'); return false }
+  if (!rel.web) { webSt(rel.tag + ' senza pacchetto web'); return false }
+  const nb = await nativeBuild(); if (nb < rel.web.nmin) { webSt(`serve l’APK: build ${nb}, minimo ${rel.web.nmin}`); return false }
   const d = xget('web_dl', null); if (d && d.tag == rel.tag) return true;
-  try { const b = await U.download({ url: rel.web.url, version: rel.tag.replace(/^v/, '') }); await U.next({ id: b.id }); xset('web_dl', { tag: rel.tag, id: b.id }); xset('web_err', null); return true }
-  catch (e) { console.warn('aggiornamento', e); xset('web_err', String(e && e.message || e).slice(0, 120)); return false } }
+  if (LIVE_BUSY) return false; LIVE_BUSY = true; webSt('scarico ' + rel.tag + '…');
+  try { const b = await U.download({ url: rel.web.url, version: rel.tag.replace(/^v/, '') }); await U.next({ id: b.id }); xset('web_dl', { tag: rel.tag, id: b.id }); xset('web_err', null); webSt(rel.tag + ' scaricata, attiva alla riapertura'); return true }
+  catch (e) { console.warn('aggiornamento', e); const m = String(e && e.message || e).slice(0, 120); xset('web_err', m); webSt('errore: ' + m); return false }
+  finally { LIVE_BUSY = false } }
+var LIVE_BUSY = false;
+function webStLine() { const w = xget('web_st', null); if (!w) return ''; const d = new Date(w.ts);
+  return `<br><span style="font-size:12px">Aggiornamento automatico (${d.getDate()}/${d.getMonth() + 1} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}): ${xesc(w.m)}</span>` }
 /* «controlla aggiornamenti» e avviso nel pannello: prima prova a scaricare la nuova versione dentro l'app, poi (solo se non si può) l'APK */
 async function checkNow() {
   xtoast('Controllo gli aggiornamenti…', null, null, 30000);
@@ -156,6 +165,7 @@ async function liveNow() { const d = xget('web_dl', null), U = UPD(); if (d && U
 function openUrl(u) { window.open(u, '_system') }
 function newVerBanner() { const c = xget('ver_chk', null); if (!c || !c.rel || !vnewer(c.rel.tag, window.APP_VERSION)) return '';
   const d = xget('web_dl', null); if (d && d.tag == c.rel.tag) return `<a class="xnew" href="#" onclick="liveNow();return false"><b>Versione ${xesc(c.rel.tag)} pronta</b><br><span class="mut">Si attiva alla prossima apertura. Tocca per attivarla subito.</span></a>`;
+  const w = xget('web_st', null); if (LIVE_BUSY && w) return `<div class="xnew"><b>Sto scaricando la versione ${xesc(c.rel.tag)}…</b><br><span class="mut">Fra poco ti avviso: non serve l’APK.</span></div>`;
   if (c.rel.web && UPD()) return `<a class="xnew" href="#" onclick="checkNow();return false"><b>Nuova versione ${xesc(c.rel.tag)} disponibile</b><br><span class="mut">Tocca per scaricarla: si installa da sola, i tuoi dati restano.</span></a>`;
   return `<a class="xnew" href="#" onclick="openUrl('${xesc(c.rel.url)}');return false"><b>Nuova versione ${xesc(c.rel.tag)} disponibile</b><br><span class="mut">Tocca per scaricare l’APK e installalo sopra a questa: i tuoi dati restano.</span></a>` }
 
@@ -189,7 +199,7 @@ function updExtra() {
   <label class="xset"><span>Avvisami prima della chiusura<small>1 ora e 15 minuti prima, e se un tuo titolare diventa incerto</small></span><input class="xsw" type="checkbox" ${NOTIF() ? 'checked' : ''} onchange="setNotif(this.checked)"></label>
   <h3 style="margin-top:18px">Backup</h3><p class="mut" style="margin-top:0">Formazioni, “sempre titolare”, rose caricate e risultati sono salvati solo su questo telefono.</p>
   <div style="display:flex;gap:8px;margin-bottom:18px"><button class="btn" style="flex:1" onclick="exportBackup()">Esporta</button><label class="btn" style="flex:1;display:flex;justify-content:center">Importa<input type="file" accept="application/json,.json" onchange="importBackup(this)" style="display:none"></label></div>
-  <p class="mut">Versione ${xesc(window.APP_VERSION)} · <a href="#" onclick="checkNow();return false">controlla aggiornamenti</a></p>` }
+  <p class="mut">Versione ${xesc(window.APP_VERSION)} · <a href="#" onclick="checkNow();return false">controlla aggiornamenti</a>${webStLine()}</p>` }
 
 /* ---------- 2. avvio ---------- */
 async function appReady() {
