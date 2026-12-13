@@ -896,7 +896,9 @@ function vLive2(){if(!sim)runSim();const me=partial(ME.xi,ME.bench),op=partial(O
 function lvGoal(me,op){const n=4000,A=side(ME.xi,n,rng(31)),B=side(OP.xi,n,rng(32)),F=RULES.first,S=RULES.step,
  left=xi=>xi.filter(toPlay).length,av=t=>Array.from(t).reduce((a,v)=>a+v,0)/n;
  const row=(who,s,tot,k,me)=>{const g=gol(s),t=F+S*g,pr=Math.round(Array.from(tot).filter(x=>x>=t).length/n*100),w=Math.max(2,Math.min(100,s/t*100));
-  return`<div class="lvg"><div class="lvh"><b>${who}</b><span>${k?`${k} da giocare · `:'finito · '}<b>${f(s)}</b> / ${t}</span></div><div class="lvb"><i class="${me?'me':''}" style="width:${w}%"></i></div><small>${k?`Per il ${g+1}° gol mancano ${f(Math.max(.5,t-s))} punti: ${pr>=99?'quasi sicuro':pr<=1?'quasi impossibile':`succede nel <b>${pr}%</b> dei casi`}`:`${g} gol`}</small></div>`};
+  return`<div class="lvg"><div class="lvh"><b>${who}</b><span>${k?`${k} da giocare · `:'finito · '}<b>${f(s)}</b> / ${t}</span></div><div class="lvb"><i class="${me?'me':''}" style="width:${w}%"></i></div><small>${k?`Per il ${g+1}° gol mancano ${f(Math.max(.5,t-s))} punti: ${pr>=99?'quasi sicuro':pr<=1?'quasi impossibile':`succede nel <b>${pr}%</b> dei casi`}${more(g,pr,tot)}`:`${g} gol`}</small></div>`};
+ /* se il prossimo gol è molto probabile, anche i successivi (finché restano probabili, max 3 in più) */
+ const more=(g,pr,tot)=>{const o=[];let j=g+1,last=pr;while(last>=80&&o.length<3){const t=F+S*j,q=Math.round(Array.from(tot).filter(x=>x>=t).length/n*100);if(q<=1)break;o.push(`${j+1}° gol (${t}) ${q>=99?'quasi sicuro':`<b>${q}%</b>`}`);last=q;j++}return o.length?`<br>${o.join(' · ')}`:''};
  const pa=av(A.tot),pb=av(B.tot),sc=sim&&sim.sc&&sim.sc[0];
  return`<div class="lvc">${row('Tu',me.s,A.tot,left(ME.xi),1)}${row(esc2(opn),op.s,B.tot,left(OP.xi),0)}
  <div class="lvf"><div><small>Punti previsti a fine giornata</small><b>${f(pa)} – ${f(pb)}</b></div>${sc?`<div><small>Risultato più probabile</small><b>${sc[0].replace('-',' – ')}</b></div>`:''}</div>
