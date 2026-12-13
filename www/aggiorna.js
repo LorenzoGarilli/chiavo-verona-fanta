@@ -222,6 +222,13 @@ function xgsLink(path, txt) { const u = XGS + (path || '/leagues/serie-a'); retu
 
 var RIG = {}, RIGTS = 0;
 function repl(o, n) { for (const k in o) delete o[k]; Object.assign(o, n) }
+/* lo stato scritto nel file (INFO) è vecchio: se i dati nuovi non danno più un giocatore
+   fuori o in dubbio, quello stato non vale più (prima Santos restava «infortunato») */
+function staleInfo(inj) {
+  if (typeof INFO == 'undefined' || !inj) return 0; let k = 0;
+  Object.keys(INFO).forEach(n => { const x = INFO[n];
+    if (x && /infortunato|dubbio|squalificato/.test(x[1] || '') && !inj[n]) { x[1] = 'sconosciuto'; k++ } });
+  return k }
 function applyDati() {
   G0 = CURG; const D = datiGet(); if (!D) return;
   try {
@@ -229,7 +236,7 @@ function applyDati() {
     if (CURG != G0) repl(VOTES, {});
     if (D.PCT && D.PCT.g == CURG) { repl(PCT, D.PCT.v); PSTR = D.PCT.s ? new Set(D.PCT.s) : null }
     else if (CURG != G0) repl(PCT, {});
-    if (D.INJN) repl(INJN, D.INJN);
+    if (D.INJN) { repl(INJN, D.INJN); staleInfo(D.INJN) }
     if (D.NOTE) Object.assign(NOTE, D.NOTE);
     if (D.INJ) { INJ.length = 0; D.INJ.forEach(x => INJ.push(x)) }
     /* infortuni lunghi: tolgo chi è tornato, aggiungo i nuovi */
@@ -372,4 +379,4 @@ function updFonti() { const D = datiGet(), x = D && D.XGS ? fmtNow(D.XGS.ts) : n
 function updAge() { const D = datiGet(); if (!D || !D.ts) return 'dati del ' + String(DUPD).split(',')[0];
   const m = Math.round((Date.now() - D.ts) / 60e3); return m < 2 ? 'dati di adesso' : m < 60 ? `dati di ${m} min fa` : m < 1440 ? `dati di ${Math.round(m / 60)} h fa` : 'dati del ' + fmtNow(D.ts).split(',')[0] }
 
-if (typeof module != 'undefined') module.exports = { pctPv, fixSV, vok, csBonus, updFonti, xgsLink, parseXgsLeague, parseXgsTeam, parseXgsXA, matchXgs, applyXGS, parseClassifica, parseRigoristi, legafCards, parseItDate, romeISO, romeOff, stagione, canonTeam, matchLegaf, nz };
+if (typeof module != 'undefined') module.exports = { staleInfo, pctPv, fixSV, vok, csBonus, updFonti, xgsLink, parseXgsLeague, parseXgsTeam, parseXgsXA, matchXgs, applyXGS, parseClassifica, parseRigoristi, legafCards, parseItDate, romeISO, romeOff, stagione, canonTeam, matchLegaf, nz };
