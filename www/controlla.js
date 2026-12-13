@@ -92,6 +92,9 @@ function prepCard() {
   /* il piano B dei moduli va per primo e i giocatori che cita non si ripetono sotto */
   PB.forEach(x => { const plain = x.t.replace(/<[^>]+>/g, ''); names.filter(n => plain.includes(n)).forEach(n => said.add(n)); items.push(x) });
   if (E) E.items.forEach(x => { if (PB.length && /vinci il/.test(x.t)) return; add(x.k == 'bad' ? 'bad' : x.k == 'warn' ? 'warn' : 'info', x.t) });
+  /* un ballottaggio che vale almeno l'1% di vittoria non può stare sotto «Tutto a posto» */
+  try { const kk = typeof SIMK != 'undefined' ? SIMK : 1, B = balPairs().filter(x => x.de * kk >= .01).slice(0, 1);
+    B.forEach(x => add('warn', `Metti <b>${sn(x.q.n)}</b> al posto di <b>${sn(x.p.n)}</b>: +${f(Math.round(x.de * kk * 1000) / 10, 1)}% di vittoria${x.mk ? ' (passi al ' + x.mk + ')' : ''}.`)) } catch (e) {}
   R.forEach(x => add(x.k == 2 ? 'bad' : x.k == 1 ? 'warn' : 'info', esc2(x.t).replace(/^([^:]+?) (gioca al|è )/, '<b>$1</b> $2')));
   const lv = items.some(x => x.k == 'bad') || (E && E.lvl == 'bad') ? 'bad' : items.some(x => x.k == 'warn') || (E && E.lvl == 'warn') ? 'warn' : 'ok';
   const T = { ok: E ? 'Tutto a posto' : 'Formazione pronta', warn: E ? 'Si può migliorare' : 'Quasi pronta', bad: 'Da sistemare' }[lv];
