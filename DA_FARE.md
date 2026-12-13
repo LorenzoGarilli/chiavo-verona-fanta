@@ -19,6 +19,8 @@ Ultimo aggiornamento: 12 dicembre 2026 (app v1.0.26).
 ## Adesso: 1-2 giornate di prova (dal 12/12)
 
 - Usare l'app per le giornate 12-13 e raccogliere tutto quello che non torna nel live e alla chiusura (screenshot o backup da ↻ Aggiorna → Backup → Esporta).
+- Dopo il primo Aggiorna sul telefono: controllare che i voti delle giornate passate siano letti (pannello Aggiorna senza avvisi, riga «Modificatore tarato…» in Partita) e confrontare il modificatore previsto con quelli veri nello Storico.
+- Correlazione tra compagni di squadra: intensità 0,35 scelta a occhio (~0,05 di correlazione sui punti tra due compagni); da rivedere con i dati veri.
 - A fine giornata controllare la **Pagella**: dove il modello sbaglia (modificatore, % delle riserve, voto atteso).
 - Pubblicazione sul Play Store: messa da parte dall'utente (12/12). Ostacoli: licenze dei dati (fantacalcio.it, LEGAF, xGstats), marchio «Fantacalcio», rose senza API. Passo intermedio proposto: versione per gli altri 9 allenatori della lega (regole configurabili, scelta della squadra, rosa da Excel).
 
@@ -34,16 +36,14 @@ Regola: niente doppioni dell'app Leghe (live, parziali, notifiche).
 
 ## Da fare (nessun blocco, solo tempo)
 
-- **Formazione, seconda parte**: taratura del modificatore e del voto atteso con dati veri delle giornate passate (servono formazioni e voti delle giornate 1-11, o almeno i modificatori presi), correlazione tra compagni di squadra.
 
 - **Calendario Serie A oltre la giornata successiva**: nel calendario di lega gli incroci di Serie A ci sono solo per questa giornata e la prossima (servirebbe il calendario completo da fantacalcio.it, bloccato dall'ambiente cloud). Usarlo anche nel DS.
-- **Taratura del modificatore**: confrontare con i modificatori veri presi nelle ultime giornate.
-- **Correlazione tra compagni di squadra** nella simulazione (oggi i voti sono indipendenti).
 - **Crediti nel DS**: oggi gli svincolati sono proposti senza sapere quanti crediti hai.
 - **Lettura screenshot: verificare la velocità sul telefono vero** (v1.0.9 restava ferma: Android rinominava ita.traineddata.gz; dalla v1.0.10 il file è già scompattato).
 
 ## Fatte di recente
 
+- 13/12 (v1.0.28-1.0.30): Santos non più fuori per un dato vecchio; modulo a parità per vittorie; Cambi dalla panchina nel live; gol successivi; Chi è più forte a testa; avvisi di Aggiorna; rose datate nel DS; compagni di squadra collegati; taratura del modificatore sui voti puri veri.
 - **Storico delle giornate** (12/12): Altro → Storico, elenco con risultato e posizione, dettaglio con momenti chiave, previsto e fatto, classifica. Solo analisi che Leghe non dà.
 
 - 12/12 (v1.0.21-1.0.26): DS solo con scambi credibili per l'altro allenatore; pannello Aggiorna rifatto; voti «55» = senza voto (causa dei 102 punti previsti, trovata col backup); +1 porta inviolata nei voti live; probabilità di avere un voto per le riserve; piano B dei moduli e avviso sul modulo scelto; chi non entra in campo fa scattare il cambio o il posto vuoto.

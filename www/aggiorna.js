@@ -84,6 +84,17 @@ function parseProbabili(doc, now) {
    PSTR = titolari nelle probabili formazioni (salvati da Aggiorna); senza, sotto il 65% si toglie un po' meno (non so chi parte titolare).
    Chi finora ha preso voto in quasi tutte le partite della squadra (vr = presenze a voto / partite) entra presto quando
    entra: il taglio si riduce fino a sparire (vr ≥ 0,8). Chi ha poche presenze (rientri da infortunio) resta prudente. */
+/* TARATURA DEL MODIFICATORE: voti puri veri (fantacalcio.it) di portieri e difensori delle rose, giornata per giornata.
+   MV = { v:1, done:[giornate di Serie A lette], p:{ nome:[voti, somma, somma dei quadrati]} } → MVP (per giocatore) e MVR (per ruolo:
+   media, deviazione di un voto attorno alla media del giocatore, quanti voti). Li usa vmod() in index.html. */
+var MVP = null, MVR = null;
+function mvAdd(MV, V, nameOf, roleOf, list) { let k = 0;
+  V.forEach(x => { if (x.v == null) return; const n = nameOf(x.n, canonTeam(x.t, list)), r = roleOf(n); if (r != 'P' && r != 'D') return;
+    const a = MV.p[n] = MV.p[n] || [0, 0, 0]; a[0]++; a[1] += x.v; a[2] += x.v * x.v; k++ }); return k }
+function mvStats(p, roleOf) { const R = {};
+  for (const n in p) { const r = roleOf(n); if (r != 'P' && r != 'D') continue; const a = p[n], o = R[r] = R[r] || { c: 0, s: 0, w: 0, df: 0 };
+    o.c += a[0]; o.s += a[1]; if (a[0] >= 2) { o.w += Math.max(0, a[2] - a[1] * a[1] / a[0]); o.df += a[0] - 1 } }
+  const out = {}; for (const r in R) { const o = R[r]; out[r] = { n: o.c, m: o.c ? o.s / o.c : 6, sd: o.df > 10 ? Math.sqrt(o.w / o.df) : .6 } } return out }
 var PSTR = null; const SUB_VOTE = .55;
 function pctPv(n, pct, vr) { const p = pct / 100, bench = PSTR ? !PSTR.has(n) : pct < 65; if (!bench) return p;
   const base = PSTR ? SUB_VOTE : .75, k = vr != null && isFinite(vr) ? Math.max(0, Math.min(1, (vr - .3) / .5)) : 0;
@@ -243,6 +254,7 @@ function applyDati() {
     if (D.INJN && typeof LONG != 'undefined') {
       for (let i = LONG.length - 1; i >= 0; i--) if (D.INJN[LONG[i]] != 'infortunato') LONG.splice(i, 1);
       (D.INJ || []).forEach(x => { if (x.lv == 'lungo' && !LONG.includes(x.n)) LONG.push(x.n) }) }
+    if (D.MV && D.MV.p && typeof RO != 'undefined') { const RL = {}; for (const t in RO) RO[t].forEach(x => RL[x[0]] = x[2]); MVP = D.MV.p; MVR = mvStats(MVP, n => RL[n]); MVR.g = (D.MV.done || []).length }
     if (D.DUPD) DUPD = D.DUPD;
     if (D.VOTES && D.VOTES.g == CURG) { repl(VOTES, D.VOTES.v); fixSV(VOTES); csBonus(VOTES); VUPD = D.VUPD || VUPD }
     if (D.LG) for (const i in D.LG) if (LG[i] && LG[i][0] == D.LG[i][0]) LG[i] = D.LG[i];
@@ -288,6 +300,8 @@ async function aggiornaTutto(say) {
         if (x.pct != null && pct[n] == null) pct[n] = x.pct;
         if (x.starter && x.pct != null && !str.includes(n)) str.push(n);
         if (x.st && x.st != 'ballottaggio') st[n] = x.st; else if (x.st == 'ballottaggio' && !st[n]) st[n] = 'ballottaggio' });
+      /* pagina letta ma quasi vuota: il sito è cambiato. Tengo i dati di prima invece di cancellarli */
+      if (Object.keys(pct).length < 100) throw new Error('trovati solo ' + Object.keys(pct).length + ' giocatori: la pagina potrebbe essere cambiata');
       D.PCT = { g, v: pct, s: str }; D.INJN = st;
       const notes = {}; for (const t in pf.notes) { const N = pf.notes[t], s = [];
         if (N.squalificati.length) s.push('squalificati ' + N.squalificati.join(', '));
@@ -314,7 +328,18 @@ async function aggiornaTutto(say) {
       const V = parseVoti(toDoc(await getText(`${FC}/voti-fantacalcio-serie-a/${stagione(now)}/${sa}`))), v = {};
       V.forEach(x => { const n = nameOf(x.n, canonTeam(x.t, list)); v[n] = { v: x.v, fv: x.fv, s: 'fantacalcio.it', n: x.note, t: canonTeam(x.t, list) } });
       if (Object.keys(v).length) { D.VOTES = { g, v }; D.VUPD = fmtNow(now) }
+      else if (SF.some(m => new Date(m[2]).getTime() + 3 * 3600e3 < now)) warn.push('voti: la pagina non ha dato nessun voto, ma ci sono partite finite (il sito potrebbe essere cambiato)')
     } catch (e) { warn.push('voti non letti (' + e.message + ')') } }
+
+  /* 2b. voti puri delle giornate passate, per tarare il modificatore (al massimo 6 pagine per volta, poi una a settimana) */
+  if (sa) { const MV = D.MV = D.MV && D.MV.v == 1 ? D.MV : { v: 1, done: [], p: {} }, RL = {}; P.forEach(p => RL[p.n] = p.r);
+    const todo = []; for (let s = 1; s < sa; s++) if (!MV.done.includes(s)) todo.push(s);
+    if (now > new Date(ENDS).getTime() && !MV.done.includes(sa)) todo.push(sa);
+    let bad = 0;
+    for (const s of todo.slice(0, 6)) { say(`Leggo i voti della ${s}ª giornata (taratura del modificatore)…`);
+      try { const V = parseVoti(toDoc(await getText(`${FC}/voti-fantacalcio-serie-a/${stagione(now)}/${s}`)));
+        if (V.length < 100) { bad++; continue } mvAdd(MV, V, nameOf, n => RL[n], list); MV.done.push(s) } catch (e) { bad++ } }
+    if (bad) warn.push(`voti delle giornate passate: ${bad} ${bad == 1 ? 'pagina non letta' : 'pagine non lette'} (riprovo al prossimo aggiornamento)`) }
 
   /* 3. statistiche LEGAF (al massimo una volta ogni 12 ore: sono 20 pagine) */
   if (!D.LGts || now - D.LGts > 12 * 3600e3 || D.LGv != 3) {
@@ -366,7 +391,7 @@ async function aggiornaTutto(say) {
         if (Object.keys(r).length >= 12) { D.RIG = { ts: now, v: r }; RIG = r; RIGTS = now; ok = true; break } } catch (e) {} }
     if (!ok) warn.push('rigoristi non letti') }
 
-  D.ts = now; datiSet(D);
+  D.ts = now; D.WARN = { ts: now, v: warn.slice() }; datiSet(D);
   if (warn.length >= 2 && !D.PCT && !D.VOTES && !D.LG && !D.XGS) throw new Error(warn.join('; '));
   return { warn } }
 
@@ -379,4 +404,4 @@ function updFonti() { const D = datiGet(), x = D && D.XGS ? fmtNow(D.XGS.ts) : n
 function updAge() { const D = datiGet(); if (!D || !D.ts) return 'dati del ' + String(DUPD).split(',')[0];
   const m = Math.round((Date.now() - D.ts) / 60e3); return m < 2 ? 'dati di adesso' : m < 60 ? `dati di ${m} min fa` : m < 1440 ? `dati di ${Math.round(m / 60)} h fa` : 'dati del ' + fmtNow(D.ts).split(',')[0] }
 
-if (typeof module != 'undefined') module.exports = { staleInfo, pctPv, fixSV, vok, csBonus, updFonti, xgsLink, parseXgsLeague, parseXgsTeam, parseXgsXA, matchXgs, applyXGS, parseClassifica, parseRigoristi, legafCards, parseItDate, romeISO, romeOff, stagione, canonTeam, matchLegaf, nz };
+if (typeof module != 'undefined') module.exports = { mvAdd, mvStats, staleInfo, pctPv, fixSV, vok, csBonus, updFonti, xgsLink, parseXgsLeague, parseXgsTeam, parseXgsXA, matchXgs, applyXGS, parseClassifica, parseRigoristi, legafCards, parseItDate, romeISO, romeOff, stagione, canonTeam, matchLegaf, nz };

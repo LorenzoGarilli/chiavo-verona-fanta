@@ -39,6 +39,12 @@ let fail = 0;
   assert.strictEqual(A.vok(55), null); assert.strictEqual(A.vok(5.5), 5.5);
   const sv = A.fixSV({ 'Kevin Carlos': { v: 55, fv: 55, n: '' }, Malen: { v: 7, fv: 10, n: '1 gol' } });
   assert.strictEqual(sv['Kevin Carlos'].fv, null); assert.strictEqual(sv.Malen.fv, 10);
+  /* taratura del modificatore: voti puri di portieri e difensori, i senza voto e gli altri ruoli non contano */
+  const MV = { v: 1, done: [], p: {} }, RLt = { Gallo: 'D', Caprile: 'P', Malen: 'A' }, nm = n => n;
+  assert.strictEqual(A.mvAdd(MV, [{ n: 'Gallo', t: 'Lecce', v: 6.5 }, { n: 'Gallo', t: 'Lecce', v: null }, { n: 'Malen', t: 'Roma', v: 7 }, { n: 'Caprile', t: 'Cagliari', v: 6 }], nm, n => RLt[n], []), 2);
+  A.mvAdd(MV, [{ n: 'Gallo', t: 'Lecce', v: 5.5 }], nm, n => RLt[n], []);
+  assert.deepStrictEqual(MV.p.Gallo, [2, 12, 72.5]); const ms = A.mvStats(MV.p, n => RLt[n]);
+  assert.strictEqual(ms.D.n, 2); assert.strictEqual(ms.D.m, 6); assert.strictEqual(ms.P.n, 1);
   console.log('== funzioni di aggiornamento OK');
   const O = require(path.join(www, 'ocr.js')); let ln = 0;
   const W = t => t.split('\n').flatMap((r, y) => { ln++; return r.split(' ').filter(Boolean).map((w, x) => ({ t: w, x: x * 50, y: y * 30, line: ln })) });

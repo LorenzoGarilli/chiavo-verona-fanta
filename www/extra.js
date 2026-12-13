@@ -190,6 +190,9 @@ function saveRis(g) {
 
 /* ---------- pannello Aggiorna (rifatto il 12/12): stato dei dati + un solo pulsante grande, poi elenchi raggruppati ---------- */
 function updAgeMin() { const D = datiGet(); return D && D.ts ? (Date.now() - D.ts) / 60e3 : null }
+/* cosa non è andato nell'ultimo Aggiorna (anche quello automatico all'apertura): se un sito cambia pagina si vede qui */
+function updWarn(D) { const W = D && D.WARN; if (!W || !W.v || !W.v.length) return '';
+  return `<div class="uwarn"><b>Ultimo aggiornamento (${xesc(fmtNow(W.ts))}): qualcosa non è stato letto</b><ul>${W.v.map(t => `<li>${xesc(t)}</li>`).join('')}</ul><small>I dati di prima restano. Se succede più volte di fila, il sito ha cambiato pagina e va sistemato l'app.</small></div>` }
 function updPanel(R, UNMl) {
   const D = datiGet() || {}, m = updAgeMin(), st = xget('stile', 'a'), short = t => String(t || '').replace(/(\d+) (\w{3})\w*/, '$1 $2');
   const age = m == null ? 'Dati del file iniziale' : m < 2 ? 'Aggiornati adesso' : m < 60 ? `Aggiornati ${Math.round(m)} min fa` : m < 1440 ? `Aggiornati ${Math.round(m / 60)} h fa` : 'Aggiornati il ' + fmtNow(D.ts).split(',')[0];
@@ -200,6 +203,7 @@ function updPanel(R, UNMl) {
   <div class="uhero"><div class="uage"><span class="udot ${lv}"></span>${age}</div>
     <div class="ugrid">${row('Voti', VUPD)}${row('Formazioni', DUPD)}${row('Statistiche', D.LGts ? fmtNow(D.LGts) : 'file iniziale')}</div>
     <button class="ubig" onclick="reqUpd(this)"><span class="usp" aria-hidden="true"></span><span class="ubt">Aggiorna adesso</span></button>
+    ${updWarn(D)}
     <p id="updmsg" class="umsg" role="status">Si aggiorna anche da solo quando apri l’app, se i dati hanno più di 3 ore.</p></div>
   ${newVerBanner()}
   <div class="ulbl">Lega</div>
@@ -226,7 +230,7 @@ function updExtra() { return newVerBanner() }
 #sh .uh{margin:0 0 14px;font-size:28px;letter-spacing:-.02em}
 .uhero{background:var(--bg);border-radius:20px;padding:16px 16px 12px;margin-bottom:16px}
 .uage{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:700;letter-spacing:-.01em}
-.udot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--ok,#1C8A4C)}.udot.mid{background:var(--warn2,#F5A524)}.udot.old{background:var(--bad,#C2372B)}
+.uwarn{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--warn2,#F5A524) 14%,transparent);font-size:13px}.uwarn ul{margin:4px 0;padding-left:18px}.uwarn small{color:var(--mut)}.udot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--ok,#1C8A4C)}.udot.mid{background:var(--warn2,#F5A524)}.udot.old{background:var(--bad,#C2372B)}
 .ugrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
 .ugrid div{background:var(--surf);border-radius:12px;padding:8px 10px;min-width:0}
 .ugrid small{display:block;color:var(--mut);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}

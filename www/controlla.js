@@ -92,13 +92,17 @@ function prepCard() {
   /* il piano B dei moduli va per primo e i giocatori che cita non si ripetono sotto */
   PB.forEach(x => { const plain = x.t.replace(/<[^>]+>/g, ''); names.filter(n => plain.includes(n)).forEach(n => said.add(n)); items.push(x) });
   if (E) E.items.forEach(x => { if (PB.length && /vinci il/.test(x.t)) return; add(x.k == 'bad' ? 'bad' : x.k == 'warn' ? 'warn' : 'info', x.t) });
+  /* 3 o più titolari della stessa squadra di Serie A: vanno bene o male insieme (la simulazione ne tiene conto) */
+  try { const C = {}; ME.xi.forEach(p => { if (p.t) (C[p.t] = C[p.t] || []).push(p) });
+    Object.entries(C).filter(([, L]) => L.length >= 3).forEach(([t, L]) => { const o = FX[t] && FX[t].opp;
+      items.push({ k: 'info', t: `Hai ${L.length} titolari della <b>${esc2(t)}</b>${o ? ' (contro ' + esc2(o) + ')' : ''}: ${L.map(p => sn(p.n)).join(', ')}. Se quella squadra ha una giornata storta, vanno male tutti insieme: il rischio è più alto e ne tengo conto nelle percentuali.` }) }) } catch (e) {}
   /* un ballottaggio che vale almeno l'1% di vittoria non può stare sotto «Tutto a posto» */
   try { const kk = typeof SIMK != 'undefined' ? SIMK : 1, B = balPairs().filter(x => x.de * kk >= .01).slice(0, 1);
     B.forEach(x => add('warn', `Metti <b>${sn(x.q.n)}</b> al posto di <b>${sn(x.p.n)}</b>: +${f(Math.round(x.de * kk * 1000) / 10, 1)}% di vittoria${x.mk ? ' (passi al ' + x.mk + ')' : ''}.`)) } catch (e) {}
   R.forEach(x => add(x.k == 2 ? 'bad' : x.k == 1 ? 'warn' : 'info', esc2(x.t).replace(/^([^:]+?) (gioca al|è )/, '<b>$1</b> $2')));
   const lv = items.some(x => x.k == 'bad') || (E && E.lvl == 'bad') ? 'bad' : items.some(x => x.k == 'warn') || (E && E.lvl == 'warn') ? 'warn' : 'ok';
   const T = { ok: E ? 'Tutto a posto' : 'Formazione pronta', warn: E ? 'Si può migliorare' : 'Quasi pronta', bad: 'Da sistemare' }[lv];
-  const sub = E ? (E.gain >= .05 ? (E.lvl == 'bad' ? `Così perdi circa ${f(E.gain, 1)} punti attesi.` : `La consigliata fa +${f(E.gain, 1)} punti attesi.`) : 'È la formazione giusta (o quasi).')
+  const sub = E ? (E.gain >= .05 ? (E.lvl == 'bad' ? `Così perdi circa ${f(E.gain, 1)} punti attesi.` : `La consigliata fa +${f(E.gain, 1)} punti attesi.`) : lv == 'ok' ? 'È la formazione giusta (o quasi).' : 'I giocatori vanno bene, ma guarda qui sotto:')
     : PB.some(x => /Hai scelto/.test(x.t)) ? 'È la migliore con il modulo che hai scelto tu: mettila su Leghe, poi carica lo screenshot e la controllo.'
     : 'È la formazione consigliata: mettila su Leghe, poi carica lo screenshot e la controllo.';
   const why = typeof whyXI == 'function' ? (whyXI().match(/<li>[\s\S]*?<\/li>/g) || []) : [];

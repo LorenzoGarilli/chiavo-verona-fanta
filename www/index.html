@@ -733,11 +733,17 @@ function applyLU(){const by=(t,n)=>P.find(p=>p.o==t&&p.n==n),mk=(t,L)=>{if(!L||!
  const o=mk(opn,LUX.op);if(o)OP=Object.assign({},OP,{xi:o.xi,bench:o.bench});const m=mk(MY,LUX.me);if(m&&Date.now()>=DEADLINE)ME=Object.assign({},ME,{xi:m.xi,bench:m.bench})}
 function benchOf(xi){const o=xi[0]&&xi[0].o,base=o==MY?ME.bench:o==opn?OP.bench:[];return base.concat(P.filter(p=>p.o==o&&!base.includes(p)).sort((a,b)=>b.xfp-a.xfp)).filter(p=>!xi.includes(p))}
 /* voto in pagella per il modificatore: i voti puri sono molto più schiacciati sul 6 delle fantamedie */
-const vmod=(o,q)=>o.f?o.v:o.v-.6*(((q._ev&&q._ev.vb)||6)-6);
+/* voto per il modificatore. Senza dati: voto simulato schiacciato verso il 6 (i voti puri variano molto meno dei fantavoti).
+   Con i voti puri veri delle giornate passate (MVR, almeno 150 per ruolo): media vera del giocatore (ristretta verso quella del ruolo
+   con 5 voti fittizi) + un po' di effetto avversario + lo scarto simulato di quella partita, riscalato sulla variabilità vera dei voti. */
+const vmod=(o,q)=>{if(o.f)return o.v;const e=q._ev,vb=(e&&e.vb)||6,R=typeof MVR!='undefined'&&MVR&&MVR[q.r];
+ if(!R||R.n<150||!e)return o.v-.6*(vb-6);
+ const M=MVP&&MVP[q.n],mu=M?(M[1]+5*R.m)/(M[0]+5):R.m,fx=q.T?Math.max(-1.5,Math.min(1.5,(q.T.xp-q.T.neu)||0)):0,sc=Math.max(.6,Math.min(1.5,R.sd/.6));
+ return mu+.3*fx+(o.v-vb)*sc};
 function side(xi,n,r,bench){bench=bench||(xi===ME.xi?ME.bench:xi===OP.xi?OP.bench:benchOf(xi));const tot=new Float64Array(n),mdf=new Float64Array(n),pts=xi.map(()=>new Float64Array(n)),nd=xi.filter(p=>p.r=='D').length,mx=MAXS();
  const known=p=>{const V=vt(p);if(V&&V.fv!=null)return{f:1,x:V.fv,v:V.v};if(noVote(p))return{f:0};return null};
- const KX=xi.map(known),KB=bench.map(known),dr=(p,k)=>{if(k)return k.f?k:null;if(r()>=p.pv)return null;return evt(p,r)};
- for(let i=0;i<n;i++){let s=0,gv=null,sub=0;const dv=[],B=bench.map((q,k)=>dr(q,KB[k])),used=new Set();
+ const KX=xi.map(known),KB=bench.map(known);let ZI=0;const ZC={},zt=t=>t?(ZC[t]!==undefined?ZC[t]:(ZC[t]=tzOf(t,ZI))):0,dr=(p,k)=>{if(k)return k.f?k:null;if(r()>=p.pv)return null;return evt(p,r,zt(p.t))};
+ for(let i=0;i<n;i++){ZI=i;for(const k in ZC)delete ZC[k];let s=0,gv=null,sub=0;const dv=[],B=bench.map((q,k)=>dr(q,KB[k])),used=new Set();
   xi.forEach((p,j)=>{let o=dr(p,KX[j]),who=p;if(!o&&sub<mx){const k=bench.findIndex((q,k)=>q.r==p.r&&!used.has(k)&&B[k]);if(k>=0){used.add(k);o=B[k];who=bench[k];sub++}}
    const x=o?o.x:0;pts[j][i]=x;s+=x;if(o){if(p.r=='D')dv.push(vmod(o,who));else if(p.r=='P')gv=vmod(o,who)}});
   let m=0;if(RULES.mod&&nd>=4&&gv!=null&&dv.length>=3){dv.sort((a,b)=>b-a);const av=(gv+dv[0]+dv[1]+dv[2])/4;MODS.forEach(([q,v])=>{if(av>=q)m=v})}mdf[i]=m;tot[i]=s+m}return{tot,mdf,pts}}
@@ -788,10 +794,18 @@ function evPar(p){if(p._ev!==undefined)return p._ev;const T=p.T,lg=p.lg;let e=nu
   else{const GP={D:.04,C:.08,A:.24}[p.r]||.08,AP={D:.04,C:.08,A:.09}[p.r]||.06,lg_=Math.min(1.2,Math.max(0,((T.gx!=null&&isFinite(T.gx)?T.gx:lg[4])+6*GP)/(pr+6)*sc)),la=Math.min(.8,Math.max(0,(lg[5]+6*AP)/(pr+6)*sc)),ly=p.cy!=null?p.cy:{D:.2,C:.17,A:.1}[p.r]||.15,lr=p.cr!=null?p.cr:.012,pg=1-Math.exp(-lg_);e={lg:lg_,la,ly,lr,vb:p.xp-3*lg_-la+.5*ly+lr-.5*pg}}}
  if(!e&&p.r=='P')e={gk:1,lam:Math.max(.3,(T&&T.lam)||1.3),ps:.04,vb:5.8};
  return p._ev=e}
-function evt(p,r){const e=evPar(p);if(!e){const z=gs(r),xp=isFinite(p.xp)?Math.max(4,Math.min(9,p.xp)):6;return{x:xp+z*(p.sd||SD[p.r]),v:5.95+.15*(xp-6)+z*.55}}
- const n=gs(r)*.6;
- if(e.gk){const k=PO(e.lam,r),sv=r()<e.ps;const v=Math.max(4,Math.min(8.5,e.vb+n+.35*(e.lam-k)+(sv?.5:0)));return{x:v-k+(k==0?1:0)+(sv?3:0),v}}
- const g=PO(e.lg,r),a=PO(e.la,r),y=r()<e.ly,rd=r()<e.lr,v=Math.max(4,Math.min(8.5,e.vb+n+(g>0?.5:0)-(rd?1:0)));return{x:v+3*g+a-(y?.5:0)-(rd?1:0),v}}
+/* COMPAGNI DI SQUADRA COLLEGATI: in ogni partita simulata ogni squadra di Serie A ha la sua «giornata» (z, normale) uguale per tutti
+   i suoi giocatori, tuoi e dell'avversario: se la Juve va male, Cambiaso, Koopmeiners e il portiere vanno male insieme.
+   z di una squadra = sua forma − metà di quella dell'avversario (se una domina, l'altra soffre). Le medie non cambiano, cresce solo
+   l'incertezza quando hai più giocatori della stessa squadra. Stessa z a parità di indice di simulazione: confronti più stabili. */
+const TZ_V=.35,TZ_G=.35;const tzH=(a)=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const tzK=t=>{let h=7;for(const c of String(t))h=Math.imul(h^c.charCodeAt(0),16777619);return h};
+const tzN=(t,i)=>{const k=tzK(t),u=Math.max(1e-9,tzH(k+i*7919)),v=tzH((k^0x5bd1e995)+i*104729);return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+const tzOf=(t,i)=>{if(!t)return 0;const o=FX[t]&&FX[t].opp;return(tzN(t,i)-(o?.5*tzN(o,i):0))/(o?1.118:1)};
+function evt(p,r,z){z=z||0;const e=evPar(p);if(!e){const q=gs(r),xp=isFinite(p.xp)?Math.max(4,Math.min(9,p.xp)):6;return{x:xp+q*(p.sd||SD[p.r])*.96+z*.35*(p.sd||SD[p.r]),v:5.95+.15*(xp-6)+q*.43+z*TZ_V}}
+ const n=gs(r)*.48+z*TZ_V,gm=Math.exp(TZ_G*z-TZ_G*TZ_G/2);
+ if(e.gk){const k=PO(e.lam*Math.exp(-TZ_G*z-TZ_G*TZ_G/2),r),sv=r()<e.ps;const v=Math.max(4,Math.min(8.5,e.vb+n+.35*(e.lam-k)+(sv?.5:0)));return{x:v-k+(k==0?1:0)+(sv?3:0),v}}
+ const g=PO(e.lg*gm,r),a=PO(e.la*gm,r),y=r()<e.ly,rd=r()<e.lr,v=Math.max(4,Math.min(8.5,e.vb+n+(g>0?.5:0)-(rd?1:0)));return{x:v+3*g+a-(y?.5:0)-(rd?1:0),v}}
 function oddsWhy(me,op){const n=4000,A=side(ME.xi,n,rng(31)),B=side(OP.xi,n,rng(32)),F=RULES.first,S=RULES.step,
  pend=xi=>xi.filter(toPlay).map(p=>sn(p.n)),
  say=pr=>pr>=99?'quasi sicuro':pr<=1?'quasi impossibile':'succede nel <b>'+pr+'%</b> dei casi',
@@ -983,13 +997,14 @@ ICO.p='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="
 function vMatch(){if(Date.now()>=DEADLINE)return vLive2();if(!sim)runSim();const s=sim,W=Math.round(s.w*100),D=Math.round(s.d*100),L=Math.max(0,100-W-D);
  const A=side(ME.xi,3000,rng(41)),B=side(OP.xi,3000,rng(42)),mm=x=>x.reduce((a,v)=>a+v,0)/x.length,ma=mm(A.mdf),mb=mm(B.mdf),RL={P:'Porta',D:'Difesa',C:'Centrocampo',A:'Attacco'};
  /* barra a due lati: quanto è più forte chi è avanti in quel reparto (punti attesi) */
- const bar=(sa,sb,lab,sub,det)=>{const d=sa-sb,mx=Math.max(1.5,Math.abs(d)),w=Math.min(50,Math.abs(d)/mx*50),cl=Math.abs(d)<.3?'eq':d>0?'me':'op';
+ const bar=(sa,sb,lab,sub,det,sc)=>{sc=sc||[1.5,.3];const d=sa-sb,mx=Math.max(sc[0],Math.abs(d)),w=Math.min(50,Math.abs(d)/mx*50),cl=Math.abs(d)<sc[1]?'eq':d>0?'me':'op';
   const inner=`<span class="m2v ${cl=='me'?'up':''}">${f(sa,1)}</span><span class="m2c"><b>${lab}</b><span class="m2t"><i class="${cl}" style="${d>=0?'right:50%':'left:50%'};width:${cl=='eq'?0:w}%"></i><u></u></span><small>${sub}</small></span><span class="m2v ${cl=='op'?'dn':''}">${f(sb,1)}</span>`;
   return det?`<details class="m2r"><summary>${inner}</summary><div class="m2d">${det}</div></details>`:`<div class="m2r"><div class="m2s">${inner}</div></div>`};
  const who=(a,b)=>Math.abs(a-b)<.3?'alla pari':a>b?`meglio tu, +${f(a-b,1)}`:`meglio lui, +${f(b-a,1)}`;
  const ps=xs=>xs.map(p=>`<span>${sn(p.n)} <b>${f(p.xfp,1)}</b></span>`).join('');
- const row=r=>{const a=ME.xi.filter(p=>p.r==r),b=OP.xi.filter(p=>p.r==r),sa=a.reduce((t,p)=>t+p.xfp,0),sb=b.reduce((t,p)=>t+p.xfp,0);
-  return bar(sa,sb,RL[r],who(sa,sb),`<div><small>Tu</small>${ps(a)}</div><div><small>${esc2(sn(opn))}</small>${ps(b)}</div>`)};
+ /* reparto per reparto: punti attesi A TESTA (con moduli diversi il totale premia solo chi schiera più giocatori in quel reparto) */
+ const row=r=>{const a=ME.xi.filter(p=>p.r==r),b=OP.xi.filter(p=>p.r==r),sa=a.reduce((t,p)=>t+p.xfp,0)/Math.max(1,a.length),sb=b.reduce((t,p)=>t+p.xfp,0)/Math.max(1,b.length),wh=Math.abs(sa-sb)<.1?'alla pari':sa>sb?`meglio tu, +${f(sa-sb,1)} a testa`:`meglio lui, +${f(sb-sa,1)} a testa`;
+  return bar(sa,sb,RL[r],wh+(a.length!=b.length?` · ${a.length} contro ${b.length}`:''),`<div><small>Tu</small>${ps(a)}</div><div><small>${esc2(sn(opn))}</small>${ps(b)}</div>`,[.6,.1])};
  const sc=s.sc[0][0],dz=[...OP.xi].sort((a,b)=>b.xfp-a.xfp).slice(0,3),inj=INJ.filter(x=>x.o==opn);
  const pre=CAL.filter(m=>m.ok&&((m.h==MY&&m.a==opn)||(m.a==MY&&m.h==opn))).map(m=>`G${m.g} ${m.h==MY?'in casa':'fuori'} ${m.res}`).join(' · ');
  const [m1]=MS(H[MY]),[m2]=MS(H[opn]);
@@ -1006,7 +1021,7 @@ function vMatch(){if(Date.now()>=DEADLINE)return vLive2();if(!sim)runSim();const
  <button class="m2e ${LUX.op?'ok':''}" onclick="editLU('op')"><b>${LUX.op?'✓ Inserita da te':'È una stima'}</b><span>${LUX.op?'Modifica':'Inserisci la sua formazione'} ›</span></button>
  <div class="card2">${pitch2(OP.xi,false)}</div>
  <div class="m2f"><div><small>Media in lega</small><b>${f(m1)} – ${f(m2)}</b><span>tu – lui</span></div>${pre?`<div class="pr"><small>Precedenti</small><span>${pre}</span></div>`:''}</div>
- <div class="hint" style="margin:8px 8px 0">Stime: per l'80% da questa partita, per il 20% dalle medie in lega.</div>`}
+ <div class="hint" style="margin:8px 8px 0">Stime: per l'80% da questa partita, per il 20% dalle medie in lega.${typeof MVR!='undefined'&&MVR&&MVR.D&&MVR.D.n>=150?` Modificatore tarato sui voti veri di ${MVR.g} giornate.`:''}</div>`}
 function vOggi(){return Date.now()<DEADLINE?vPre2():vLive2()}
 function bestMove(){if(!SEAS)SEAS=season(0);if(!SMV){if(!MK)vS();SMV=MK.prop.map(({p,x})=>({p,x,g:xiGain(p,x)})).filter(m=>m.g>=.2).sort((a,b)=>b.g-a.g).slice(0,2).map(m=>({...m,s:season(m.g*.6,1500).find(o=>o.t==MY)}))}return SMV[0]||null}
 function vMerc(){const A=alarms(),bm=bestMove(),me=SEAS.find(o=>o.t==MY),pc=v=>Math.round(v*100)+'%';if(!MK)vS();const sell=MK.myx.filter(x=>x.d>=1.5&&!(x.x90>=.55));

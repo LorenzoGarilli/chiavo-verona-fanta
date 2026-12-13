@@ -182,22 +182,28 @@ function dsMsg(x) {
   const gv = x.give.map(g => `${g.n} (${DS_R1[g.r]}${g.p.lg ? ', fantamedia ' + f(FMR(g.p.lg), 2) : ''})`).join(' e '), gt = x.get.map(g => g.n).join(' e ');
   const need = R => { const w = ['P', 'D', 'C', 'A'].map(r => ({ r, k: DSR.rank(x.t, r) })).sort((a, b) => b.k - a.k)[0]; return w ? DS_RP[w.r].toLowerCase() : '' };
   return `Ciao! Ti propongo uno scambio: io ti do ${gv}, tu mi dai ${gt}. Ti sistema ${need()}, che è il reparto dove hai più margine. Che dici?` }
+let DS_TR2 = null;
 async function dsShare(i) {
-  const x = DSR.trTop[i]; if (!x) return; const text = dsMsg(x), S = plug('Share');
+  const x = (DS_TR2 || DSR.trTop)[i]; if (!x) return; const text = dsMsg(x), S = plug('Share');
   if (isNative() && S) { try { await S.share({ text, dialogTitle: 'Proponi lo scambio' }); return } catch (e) { if (String(e && e.message).match(/cancel/i)) return } }
   try { await navigator.clipboard.writeText(text); xtoast('Messaggio copiato: incollalo su WhatsApp') } catch (e) { xtoast(text, null, null, 20000) } }
 
 function vDS() {
   const R = DSR && DSR.k == dsKey() ? DSR : Object.assign(dsBuild(), { k: dsKey() }), pl = dsPlan(R), ro = LS.get('ro_up', null);
   const bar = r => `<span class="dsrk"><u style="width:${Math.round((11 - r.rk) / 10 * 100)}%"></u></span>`;
-  const head = ttl('LA ROSA PER IL RESTO DELLA STAGIONE', 'Direttore sportivo');
+  /* le rose cambiano a ogni mercato e Leghe non le condivide: dico subito di quando sono */
+  const rd = ro ? new Date(ro.ts) : null, rOld = !rd || Date.now() - rd > 14 * 864e5;
+  const roseH = `<button class="row2 dsrose${rOld ? ' old' : ''}" onclick="openUpd()"><span class="rt"><b>Rose ${rd ? 'del ' + rd.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) : 'del file iniziale'}</b><small>${rOld ? 'Se c’è stato mercato, ricarica l’Excel delle rose da Leghe: i consigli valgono solo se le rose sono giuste' : 'Dopo ogni acquisto o scambio ricarica l’Excel delle rose da Leghe'}</small></span>${typeof CHEV != 'undefined' ? CHEV : '›'}</button>`;
+  const head = ttl('LA ROSA PER IL RESTO DELLA STAGIONE', 'Direttore sportivo') + roseH;
   const plan = pl ? `<div class="lbl">IL PIANO DEL DS</div><div class="dk"><div class="dsplan">${[
       pl.fa ? `Prendi ${dsN(pl.fa.x)} dagli svincolati al posto di ${dsN(pl.fa.out)}` : '',
       pl.tr ? `${pl.fa ? 'e proponi' : 'Proponi'} a <b>${xesc(pl.tr.t)}</b>: ${pl.tr.give.map(dsN).join(' + ')} per ${pl.tr.get.map(dsN).join(' + ')}` : ''].filter(Boolean).join(' ')}.</div>
       <div class="dsnum"><div><small>Punti a giornata</small><b>+${f(pl.gm, 1)}</b></div><div><small>Podio</small><b>${dsPc(pl.base.top3)} → <span style="color:var(--acc2,#4C8DFF)">${dsPc(pl.s.top3)}</span></b></div></div></div>` : '';
   const diag = `<div class="lbl">LA TUA ROSA, REPARTO PER REPARTO</div><div class="card2 lst">${R.diag.map(d => `<div class="dsd"><div class="dsh"><b>${DS_RP[d.r]}</b><span class="pill ${d.lv == 'forte' ? 'k-ok' : d.lv == 'debole' ? 'k-bad' : 'k-mut'}">${d.rk}ª su ${TEAMS.length}</span></div>${bar(d)}${d.notes.length ? `<small>${xesc(d.notes.join(' · '))}</small>` : ''}</div>`).join('')}</div>`;
   const faH = `<div class="lbl">SVINCOLATI CHE TI SERVONO</div>${R.faTop.length ? `<div class="card2 lst">${R.faTop.slice(0, 3).map(m => `<div class="dsm"><span class="rl">${m.x.r}</span><div class="dmain"><b>${xesc(m.x.n)}</b> <span class="mut">${xesc(m.x.t)}</span><small>Al posto di ${xesc(sn(m.out.n))} · ${m.kind == 'in forma' ? 'in forma, ultimi voti ' + f(m.x.fo, 1) : 'fantamedia ' + f(m.x.fm, 2) + (m.x.pres ? ' in ' + m.x.pres : '')}</small></div><span class="dg">+${f(m.g, 1)}</span></div>`).join('')}</div>` : '<div class="card2"><p class="mut" style="margin:0 8px">Nessuno svincolato migliora davvero la tua rosa adesso.</p></div>'}`;
-  const trH = `<div class="lbl">SCAMBI DA PROPORRE</div>${R.trTop.length ? R.trTop.slice(0, 2).map((x, i) => `<div class="card2 dst"><div class="dsh"><b>${xesc(x.t)}</b><span class="pill ${x.acc == 3 ? 'k-ok' : x.acc == 2 ? 'k-mut' : 'k-warn'}">${x.acc == 3 ? 'conviene anche a lui' : x.acc == 2 ? 'alla pari per lui' : 'difficile che accetti'}</span></div>
+  /* due scambi che usano lo stesso giocatore non si possono fare entrambi: il secondo deve essere diverso */
+  const TR2 = []; R.trTop.forEach(x => { if (TR2.length < 2 && !TR2.some(y => y.give.some(a => x.give.some(b => a.n == b.n)))) TR2.push(x) }); DS_TR2 = TR2;
+  const trH = `<div class="lbl">SCAMBI DA PROPORRE</div>${TR2.length ? TR2.map((x, i) => `<div class="card2 dst"><div class="dsh"><b>${xesc(x.t)}</b><span class="pill ${x.acc == 3 ? 'k-ok' : x.acc == 2 ? 'k-mut' : 'k-warn'}">${x.acc == 3 ? 'conviene anche a lui' : x.acc == 2 ? 'alla pari per lui' : 'difficile che accetti'}</span></div>
       <div class="dsx"><div><small>DAI</small>${x.give.map(g => `<div>${dsN(g)} <span class="mut">${g.r}</span></div>`).join('')}</div><span class="ar">→</span><div><small>RICEVI</small>${x.get.map(g => `<div>${dsN(g)} <span class="mut">${g.r}</span></div>`).join('')}</div></div>
       <div class="mut dsmeta">Fantamedia: dai ${f(dsFM(x.give), 2)}, ricevi ${f(dsFM(x.get), 2)}</div><div class="mut dsmeta">Tu ${sg(x.gm)} punti a giornata · lui ${Math.abs(x.gt) < .05 ? 'pari' : sg(x.gt)}${x.riv ? ' · <b style="color:#E5484D">attenzione: è una tua rivale in classifica</b>' : ''}</div>
       <button class="btn wide" style="margin-top:10px" onclick="dsShare(${i})">Proponi su WhatsApp</button></div>`).join('') : '<div class="card2"><p class="mut" style="margin:0 8px">Questa settimana non trovo scambi che convengano a te e che l’altro avrebbe motivo di accettare.</p></div>'}`;
@@ -213,7 +219,7 @@ const dsKey = () => [CURG, VUPD, DUPD, MUST.join(), (LS.get('ro_up', null) || {}
 .dsnum{display:flex;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid #ffffff22}.dsnum div{flex:1}.dsnum small{display:block;color:#ffffffa0;font-size:12px}.dsnum b{font:700 24px/1.2 "Barlow Condensed",sans-serif;color:#fff}
 .dsd{padding:10px 8px;border-bottom:1px solid var(--line)}.dsd:last-child{border:0}.dsd small{display:block;color:var(--mut);margin-top:4px}
 .dsh{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.dsrk{display:block;height:6px;border-radius:3px;background:var(--line);margin-top:8px;overflow:hidden}.dsrk u{display:block;height:100%;background:var(--acc,#123E85);border-radius:3px}
+.dsrose{margin:0 0 10px}.dsrose.old{border:1.5px solid var(--warn2,#F5A524)}.dsrk{display:block;height:6px;border-radius:3px;background:var(--line);margin-top:8px;overflow:hidden}.dsrk u{display:block;height:100%;background:var(--acc,#123E85);border-radius:3px}
 .dsm{display:flex;align-items:center;gap:12px;padding:10px 8px;border-bottom:1px solid var(--line)}.dsm:last-child{border:0}
 .dsm .rl{width:28px;height:28px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-size:12px;font-weight:600;flex:none}
 .dsm .dmain{flex:1;min-width:0}.dsm small{display:block;color:var(--mut);font-size:12.5px;line-height:1.35}
