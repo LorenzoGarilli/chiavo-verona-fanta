@@ -54,8 +54,9 @@ function calBuild() {
       w /= n; d /= n; l /= n }
     const lv = calLv(w - l), why = [];
     /* perché: rosa, forma, reparti, assenze, Serie A, andata */
-    const rk = valRk(op), myRk = valRk(MY);
-    why.push({ w: Math.abs(rk - myRk), t: `Rosa ${rk}ª della lega${rk <= 3 ? ' (tra le più forti)' : rk >= 8 ? ' (tra le più deboli)' : ''}; la tua è ${myRk}ª.` });
+        /* rose: la classifica delle rose esagera (sono tutte entro 2-3 punti a giornata): dico di quanto, non solo il posto */
+    const dv = (R.val[MY] || 0) - (R.val[op] || 0);
+    why.push({ w: Math.abs(dv) * 2, t: Math.abs(dv) < .5 ? `Rose quasi alla pari: meno di mezzo punto a giornata di differenza.` : `La ${dv > 0 ? 'tua' : 'sua'} rosa vale circa ${f(Math.abs(dv), 1)} punti a giornata in più${Math.abs(dv) < 1.5 ? ' (poco: conta di più come gioca quel giorno)' : ''}.` });
     const hs = H[op] || [], av = hs.length ? hs.reduce((a, b) => a + b, 0) / hs.length : LM;
     if (hs.length >= 3 && Math.abs(av - LM) >= 2) why.push({ w: Math.abs(av - LM) / 1.5, t: `In lega fa ${f(av, 1)} punti di media a giornata (media della lega ${f(LM, 1)}): ${av > LM ? 'rende più di quanto dice la rosa' : 'finora ha reso poco'}.` });
     const h3 = hs.slice(-3);

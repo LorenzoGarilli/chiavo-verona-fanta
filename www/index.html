@@ -851,7 +851,12 @@ const stOf0=(n,lg)=>{const s=OVR[n];OVR[n]=undefined;const r=stOf(n,lg);OVR[n]=s
 function ovrRow(p){const cur=OVR[p.n]||'',B=[['titolare','Gioca'],['ballottaggio','Ballottaggio'],['dubbio','In dubbio'],['infortunato','Fuori']];
  return`<button class="mustb ${MUST.includes(p.n)?'on':''}" onclick="togMust(${p.i})" aria-pressed="${MUST.includes(p.n)}"><b>${MUST.includes(p.n)?'★ Sempre titolare':'☆ Sempre titolare'}</b><small>${MUST.includes(p.n)?'Gioca sempre, tranne se infortunato o squalificato':'Tocca per non toglierlo mai dalla formazione'}</small></button><div class="ovr"><span class="mut">Disponibilità${cur?' (impostata da te)':''}</span><div class="seg">${B.map(([k,l])=>`<button class="${cur==k?'on':''}" onclick="setOvr(${p.i},'${k}')">${l}</button>`).join('')}${cur?`<button onclick="setOvr(${p.i},'')">Automatica</button>`:''}</div></div>`}
 /* forza di ogni squadra per le partite che restano: [punti attesi, deviazione] (metà storico in lega ristretto, metà rosa) */
-function lgPar(adj,am){const T=TEAMS,LM=T.reduce((s,t)=>s+MS(H[t])[0],0)/T.length,RS=T.map(rosterStr),RM=RS.reduce((a,b)=>a+b,0)/T.length||1;return T.map((t,i)=>{const[m,s]=MS(H[t]);return[.5*(LM+.5*(m-LM))+.5*(RS[i]*LM/RM)+(t==MY?adj||0:0)+(am&&am[t]||0),Math.max(5,Math.min(s,10))]})}
+/* forza di ogni squadra in lega: [punti attesi a giornata, quanto ballano].
+   Lo scarto di una squadra su 11 giornate è molto rumoroso (una giornata da 89 lo gonfia): lo avvicino a quello medio della lega
+   come se avesse 10 giornate in più nella media (prima ogni squadra usava il suo, e chi aveva una giornata eccezionale sembrava più imprevedibile) */
+function lgPar(adj,am){const T=TEAMS,LM=T.reduce((s,t)=>s+MS(H[t])[0],0)/T.length,RS=T.map(rosterStr),RM=RS.reduce((a,b)=>a+b,0)/T.length||1;
+ let q=0,c=0;T.forEach(t=>{const h=H[t];if(h.length<2)return;const m=MS(h)[0];h.forEach(v=>{q+=(v-m)**2});c+=h.length-1});const S0=c>5?Math.sqrt(q/c):7.5,K=10;
+ return T.map((t,i)=>{const[m,s]=MS(H[t]),n=H[t].length,sd=n>=2?Math.sqrt(((n-1)*s*s+K*S0*S0)/(n-1+K)):S0;return[.5*(LM+.5*((n?m:LM)-LM))+.5*(RS[i]*LM/RM)+(t==MY?adj||0:0)+(am&&am[t]||0),Math.max(5,Math.min(sd,10))]})}
 function season(adj,n,am){n=n||2000;const r=rng(21),S=standings(),T=TEAMS,ix={};T.forEach((t,i)=>ix[t]=i);
  const base=T.map(t=>{const s=S.find(x=>x.t==t);return[s.pt,s.fp]}),par=lgPar(adj,am);
  const rem=CAL.filter(m=>!m.ok).map(m=>[ix[m.h],ix[m.a]]),g=t=>Math.max(0,Math.floor((t-RULES.first)/RULES.step)+1),pos=T.map(()=>new Float64Array(T.length));
