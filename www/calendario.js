@@ -75,21 +75,38 @@ function calBuild() {
       why.push({ w: 1.2, t: `All’andata (G${prev.g}): ${mine > his ? 'vinta' : mine < his ? 'persa' : 'pareggiata'} ${mine}-${his} (${f(prev.h == MY ? prev.hs : prev.as, 1)} a ${f(prev.h == MY ? prev.as : prev.hs, 1)}).` }) }
     if (src == 'partita' && sim.ma != null) { const dm = sim.ma - sim.mo;
       why.push({ w: 9, t: `Pronostico di questa giornata (formazioni, chi gioca, partite di Serie A): punti attesi tu ${f(sim.ma, 1)}, lui ${f(sim.mo, 1)}${Math.abs(dm) < 1 ? ' — quasi pari' : dm > 0 ? ' — sei avanti' : ' — è avanti lui'}.` }) }
-    why.sort((a, b) => b.w - a.w);
-    return { m, op, w, d, l, me, he, lv, why: why.slice(0, 4).map(x => x.t), pos: pos(op), pt: ptOf(op), src, sa: !!fxm } }) }
+    /* posta in palio: il resto della stagione simulato due volte, stessi numeri casuali, con questa partita vinta e persa */
+    const sw = typeof season == 'function' ? (() => { const W = season(0, 1000, null, { m, o: 1 }).find(o => o.t == MY), Lo = season(0, 1000, null, { m, o: -1 }).find(o => o.t == MY);
+      return { w1: W.win, w0: Lo.win, p1: W.top3, p0: Lo.top3, e1: W.ex, e0: Lo.ex } })() : null;
+    const S0 = S.find(s => s.t == MY) || { pt: 0 }, gap = ptOf(op) - S0.pt, myPos = pos(MY);
+    /* scontro diretto: lui è vicino in classifica (entro 4 punti) e almeno uno dei due lotta per il podio */
+    const direct = Math.abs(gap) <= 2 && Math.min(pos(op), myPos) <= 4, atTop = direct && Math.min(pos(op), myPos) == 1;
+    return { m, op, w, d, l, me, he, lv, why: why.slice(0, 4).map(x => x.t), pos: pos(op), pt: ptOf(op), src, sa: !!fxm, sw, direct, top: atTop, gap } }) }
+
+/* quanto conta questa partita per la classifica: podio e vittoria della lega se la vinci o se la perdi */
+function calStake(x) {
+  const s = x.sw; if (!s) return ''; const pc = v => Math.round(v * 100) + '%', dp = s.p1 - s.p0, dw = s.w1 - s.w0;
+  const big = dp >= .2 || dw >= .12, small = dp < .1 && dw < .06;
+  const head = x.direct ? `<b>Scontro diretto${x.top ? ' per il primo posto' : ''}</b>: ${x.gap == 0 ? 'ha i tuoi stessi punti' : `è ${Math.abs(x.gap)} punt${Math.abs(x.gap) == 1 ? 'o' : 'i'} ${x.gap > 0 ? 'sopra' : 'sotto'} di te`} (${x.pos}°)` : `<b>Posta in palio ${big ? 'alta' : small ? 'normale' : 'media'}</b>`;
+  return `<div class="calst${x.direct || big ? ' hi' : ''}"><div>${head}</div>
+    <div class="calsg"><span></span><small>Se la vinci</small><small>Se la perdi</small>
+      <span>Vincere la lega</span><b>${pc(s.w1)}</b><b>${pc(s.w0)}</b>
+      <span>Podio</span><b>${pc(s.p1)}</b><b>${pc(s.p0)}</b></div>
+    <small class="mut">${x.direct ? 'Contro una rivale vicina i 3 punti contano doppio: li prendi tu e non li prende lei.' : x.flat ? 'In questa lega le prime sono tutte vicine: ogni partita pesa più o meno così.' : big ? 'Una delle partite che pesano di più sul tuo piazzamento.' : 'Pesa meno delle altre.'} Stima sul resto della stagione.</small></div>` }
 
 var CAL_SEL = 0;
 function vCalendar() {
   const key = [dsKey(), Date.now() >= DEADLINE, typeof sim != 'undefined' && sim ? sim.w : 0].join('|');
-  if (!CALC || CALC.k != key) CALC = { k: key, L: calBuild() };
+  if (!CALC || CALC.k != key) { CALC = { k: key, L: calBuild() }; const D = CALC.L.filter(x => x.sw).map(x => x.sw.p1 - x.sw.p0); if (D.length) { const fl = Math.max(...D) - Math.min(...D) < .04; CALC.L.forEach(x => x.flat = fl) } }
   const L = CALC.L, pc = v => Math.round(v * 100) + '%';
   if (!L.length) return '';
   if (!(CAL_SEL < L.length)) CAL_SEL = 0;
-  const strip = `<div class="calstrip">${L.map((x, i) => `<button class="${i == CAL_SEL ? 'on' : ''}" style="--c:${x.lv.c}" onclick="CAL_SEL=${i};draw()" aria-pressed="${i == CAL_SEL}"><small>G${x.m.g}</small><b>${xesc(x.op)}</b><span>${x.lv.k}</span></button>`).join('')}</div>`;
+  const strip = `<div class="calstrip">${L.map((x, i) => `<button class="${i == CAL_SEL ? 'on' : ''}" style="--c:${x.lv.c}" onclick="CAL_SEL=${i};draw()" aria-pressed="${i == CAL_SEL}"><small>G${x.m.g}${x.direct ? ' · <i class="caldir">diretto</i>' : ''}</small><b>${xesc(x.op)}</b><span>${x.lv.k}</span></button>`).join('')}</div>`;
   const cards = L.filter((x, i) => i == CAL_SEL).map((x, i) => `<div class="calc" style="--c:${x.lv.c}"><div class="calh"><div><small>GIORNATA ${x.m.g}${x.m.g == CURG ? ' · QUESTA' : ''} · ${x.m.h == MY ? 'IN CASA' : 'FUORI'}</small><b>${xesc(x.op)}</b><span class="mut">${x.pos}° in classifica · ${x.pt} punti</span></div><span class="calp">${x.lv.k}</span></div>
     <div class="calbar"><u style="width:${x.w * 100}%;background:var(--acc)"></u><u style="width:${x.d * 100}%;background:#C9CCD3"></u><u style="width:${x.l * 100}%;background:var(--ink)"></u></div>
     <div class="calwdl"><span>Vinci <b>${pc(x.w)}</b></span><span>Pari <b>${pc(x.d)}</b></span><span>Perdi <b>${pc(x.l)}</b></span></div>
     <div class="calsum">${x.lv.s}</div>
+    ${calStake(x)}
     <ul class="calwhy">${x.why.slice(0, 3).map(t => `<li>${xesc(t)}</li>`).join('')}</ul>
     <div class="mut calft">${x.src == 'partita' ? 'Numeri del pronostico della scheda Partita.' : `Punti attesi: tu ${f(x.me, 0)}, lui ${f(x.he, 0)}${x.sa ? '' : ' · incroci di Serie A non ancora noti'}.`}</div></div>`).join('');
   return `<div class="lbl">PROSSIME PARTITE</div>${strip}${cards}<div class="hint">Stime: forza delle rose, punti fatti in lega e, quando si conoscono, le partite di Serie A dei titolari.</div>` }
@@ -119,5 +136,8 @@ function vCal() {
 .calwdl{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-top:6px}.calwdl b{color:var(--ink,inherit)}
 .calsum{font-weight:600;margin-top:10px;font-size:14.5px}
 .calwhy{margin:8px 0 0;padding-left:18px;font-size:13.5px;line-height:1.45}.calwhy li{margin:3px 0}
-.calft{font-size:12px;margin-top:8px}`;
+.calft{font-size:12px;margin-top:8px}
+.calst{margin-top:12px;padding:10px 12px;border-radius:14px;background:var(--bg,#F3F5F9);font-size:13.5px}.calst.hi{box-shadow:inset 0 0 0 1.5px var(--acc)}.calst>small{display:block;margin-top:6px;font-size:12px}
+.calsg{display:grid;grid-template-columns:1fr auto auto;gap:4px 16px;margin-top:8px;align-items:baseline}.calsg small{color:var(--mut);font-size:11px;text-align:right}.calsg b{text-align:right;font-variant-numeric:tabular-nums}
+.caldir{font-style:normal;color:var(--acc);font-weight:700}`;
   document.head.appendChild(s) })();

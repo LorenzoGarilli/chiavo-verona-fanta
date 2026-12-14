@@ -857,12 +857,14 @@ function ovrRow(p){const cur=OVR[p.n]||'',B=[['titolare','Gioca'],['ballottaggio
 function lgPar(adj,am){const T=TEAMS,LM=T.reduce((s,t)=>s+MS(H[t])[0],0)/T.length,RS=T.map(rosterStr),RM=RS.reduce((a,b)=>a+b,0)/T.length||1;
  let q=0,c=0;T.forEach(t=>{const h=H[t];if(h.length<2)return;const m=MS(h)[0];h.forEach(v=>{q+=(v-m)**2});c+=h.length-1});const S0=c>5?Math.sqrt(q/c):7.5,K=10;
  return T.map((t,i)=>{const[m,s]=MS(H[t]),n=H[t].length,sd=n>=2?Math.sqrt(((n-1)*s*s+K*S0*S0)/(n-1+K)):S0;return[.5*(LM+.5*((n?m:LM)-LM))+.5*(RS[i]*LM/RM)+(t==MY?adj||0:0)+(am&&am[t]||0),Math.max(5,Math.min(sd,10))]})}
-function season(adj,n,am){n=n||2000;const r=rng(21),S=standings(),T=TEAMS,ix={};T.forEach((t,i)=>ix[t]=i);
+function season(adj,n,am,force){n=n||2000;const r=rng(21),S=standings(),T=TEAMS,ix={};T.forEach((t,i)=>ix[t]=i);
  const base=T.map(t=>{const s=S.find(x=>x.t==t);return[s.pt,s.fp]}),par=lgPar(adj,am);
- const rem=CAL.filter(m=>!m.ok).map(m=>[ix[m.h],ix[m.a]]),g=t=>Math.max(0,Math.floor((t-RULES.first)/RULES.step)+1),pos=T.map(()=>new Float64Array(T.length));
+ const rem=CAL.filter(m=>!m.ok).map(m=>[ix[m.h],ix[m.a],m]),g=t=>Math.max(0,Math.floor((t-RULES.first)/RULES.step)+1),pos=T.map(()=>new Float64Array(T.length));
  /* incertezza sulla forza vera di ogni squadra (infortuni, mercato, cali di forma): senza questa la stagione sembrava già decisa */
  const SU=2.5,rl=rem.length?Math.min(1,rem.length/(5*T.length/2)):0;
- for(let k=0;k<n;k++){const pt=base.map(b=>b[0]),fp=base.map(b=>b[1]),of=T.map(()=>gs(r)*SU*Math.sqrt(rl));for(const[h,a]of rem){const x=par[h][0]+of[h]+gs(r)*par[h][1],y=par[a][0]+of[a]+gs(r)*par[a][1];fp[h]+=x;fp[a]+=y;const gx=g(x),gy=g(y);if(gx>gy)pt[h]+=3;else if(gx<gy)pt[a]+=3;else{pt[h]++;pt[a]++}}
+ for(let k=0;k<n;k++){const pt=base.map(b=>b[0]),fp=base.map(b=>b[1]),of=T.map(()=>gs(r)*SU*Math.sqrt(rl));for(const[h,a,mm]of rem){const x=par[h][0]+of[h]+gs(r)*par[h][1],y=par[a][0]+of[a]+gs(r)*par[a][1];fp[h]+=x;fp[a]+=y;let gx=g(x),gy=g(y);
+  /* risultato imposto (per «cosa cambia se la vinci/la perdi»): o = 1 vince MY, 0 pari, -1 perde */
+  if(force&&mm===force.m){const me=mm.h==MY?1:-1;gx=0;gy=0;if(force.o)(force.o*me>0?gx=1:gy=1)}if(gx>gy)pt[h]+=3;else if(gx<gy)pt[a]+=3;else{pt[h]++;pt[a]++}}
   T.map((_,i)=>i).sort((i,j)=>pt[j]-pt[i]||fp[j]-fp[i]).forEach((t,p)=>pos[t][p]++)}
  return T.map((t,i)=>{const p=Array.from(pos[i]).map(c=>c/n);return{t,pt:base[i][0],p,win:p[0],top3:p[0]+p[1]+p[2],last:p[T.length-1],ex:p.reduce((s,v,j)=>s+v*(j+1),0)}})}
 function xiGain(p,x){const sv=(q,ex)=>q===ex?-1:q.base*Math.min(1,q.pres/11)*(LONG.includes(q.n)?0:1),tot=(ex,add)=>{let s=0;for(const r in N){const v=P.filter(q=>q.o==MY&&q.r==r).map(q=>sv(q,ex));if(add&&add.r==r)v.push(add.v);s+=v.sort((a,b)=>b-a).slice(0,N[r]).reduce((a,b)=>a+Math.max(0,b),0)}return s};return tot(p,x)-tot(null,null)}
