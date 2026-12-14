@@ -98,7 +98,7 @@ function prepCard() {
       items.push({ k: 'info', t: `Hai ${L.length} titolari della <b>${esc2(t)}</b>${o ? ' (contro ' + esc2(o) + ')' : ''}: ${L.map(p => sn(p.n)).join(', ')}. Se quella squadra ha una giornata storta, vanno male tutti insieme: il rischio è più alto e ne tengo conto nelle percentuali.` }) }) } catch (e) {}
   /* un ballottaggio che vale almeno l'1% di vittoria non può stare sotto «Tutto a posto» */
   try { const kk = typeof SIMK != 'undefined' ? SIMK : 1, B = balPairs().filter(x => x.de * kk >= .01).slice(0, 1);
-    B.forEach(x => add('warn', `Metti <b>${sn(x.q.n)}</b> al posto di <b>${sn(x.p.n)}</b>: +${f(Math.round(x.de * kk * 1000) / 10, 1)}% di vittoria${x.mk ? ' (passi al ' + x.mk + ')' : ''}.`)) } catch (e) {}
+    B.forEach(x => add('warn', `Metti <b>${sn(x.q.n)}</b> al posto di <b>${sn(x.p.n)}</b>: +${f(Math.round(x.de * kk * 1000) / 10, 1)}% di vittoria${x.mk ? ' (passi al ' + x.mk + ')' : ''}. <button class="lk inl" onclick="balApply(${x.p.i},${x.q.i},${x.mk ? `'${x.mk}'` : 'null'})">Scambia</button>`)) } catch (e) {}
   R.forEach(x => add(x.k == 2 ? 'bad' : x.k == 1 ? 'warn' : 'info', esc2(x.t).replace(/^([^:]+?) (gioca al|è )/, '<b>$1</b> $2')));
   const lv = items.some(x => x.k == 'bad') || (E && E.lvl == 'bad') ? 'bad' : items.some(x => x.k == 'warn') || (E && E.lvl == 'warn') ? 'warn' : 'ok';
   const T = { ok: E ? 'Tutto a posto' : 'Formazione pronta', warn: E ? 'Si può migliorare' : 'Quasi pronta', bad: 'Da sistemare' }[lv];

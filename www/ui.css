@@ -1,0 +1,101 @@
+/* ui.css — linguaggio visivo comune (revisione grafica, branch grafica-ui).
+   Si carica per ultimo, dopo stile.css, e vale per tutti gli stili.
+   Regole: due colori con un significato (blu = tu, arancio = avvisi; verde/rosso solo per vinto/perso e per i guadagni),
+   riquadri tutti uguali (angoli 20, niente bordi colorati), tre grandezze di testo (titolo 17, testo 15, piccolo 13). */
+
+/* ---------- colori: grigi più leggibili ---------- */
+html:root[data-stile=a]{--mut:#4E5A6C;--line:#E4E8EF}
+html:root[data-stile=b]{--mut:#A3ADC0}
+:root{--r:20px}
+
+/* ---------- testi ---------- */
+.lbl,.sh2{font:600 13px/1.3 Inter,system-ui,sans-serif;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin:26px 8px 8px}
+.lbl small,.sh2 small{text-transform:none;letter-spacing:0;font-weight:500}
+.hint{font-size:13px;line-height:1.4;color:var(--mut)}
+small{line-height:1.35}
+
+/* ---------- riquadri tutti uguali ---------- */
+.card2,.row2,.bal2,.ck,.rdy,.calc,.dst,.m2e,.m2f>div,.mslim{border-radius:var(--r)}
+.card2{padding:6px 10px}
+.row2{padding:13px 16px}
+.lst>.row2{background:none;margin:0;border-radius:0;padding:13px 8px;border-bottom:1px solid var(--line)}
+.lst>.row2:last-child{border-bottom:0}
+.calc{border-left:0!important}
+.ck,.ck-ok,.ck-warn,.ck-bad{border:0;background:var(--surf)}
+.ckd{width:9px;height:9px}
+.ck-ok .ckd{background:var(--ok,#1C8A4C)}.ck-warn .ckd{background:var(--warn2,#F08C00)}.ck-bad .ckd{background:var(--bad,#D93A2F)}
+.ckl li{margin:4px 0}.ckl li.info::marker{color:var(--mut)}
+.lk.inl{padding:0 0 0 4px;min-height:0;font-size:inherit}
+
+/* ---------- etichette: quattro tinte soltanto ---------- */
+.pill{font:600 12px/1 Inter,system-ui,sans-serif;padding:5px 9px;border-radius:999px}
+.k-ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+.k-bad{background:color-mix(in srgb,var(--bad) 13%,transparent);color:var(--bad)}
+.k-warn{background:color-mix(in srgb,var(--warn2,#F08C00) 16%,transparent);color:color-mix(in srgb,var(--warn2,#F08C00) 75%,var(--ink))}
+.k-mut{background:color-mix(in srgb,var(--mut) 13%,transparent);color:var(--mut)}
+
+/* ---------- barra delle schede traslucida ---------- */
+nav.tabs{background:color-mix(in srgb,var(--surf) 72%,transparent)!important;-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid color-mix(in srgb,var(--ink) 14%,transparent)!important}
+
+/* ---------- testata sottile della partita (Formazione) ---------- */
+.mslim{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 12px;padding:12px 16px;border:0;background:var(--surf);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.mslim .mst{flex:1;min-width:0;display:flex;flex-direction:column}
+.mslim .mst small{font-size:12px;color:var(--mut)}
+.mslim .mst b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mslim .msw{display:flex;flex-direction:column;align-items:flex-end}
+.mslim .msw b{font:700 26px/1 "Barlow Condensed",sans-serif;color:var(--acc);font-variant-numeric:tabular-nums}
+.mslim .msw small{font-size:11px;color:var(--mut)}
+.mslim .msb{display:flex;width:44px;height:6px;border-radius:3px;overflow:hidden;background:color-mix(in srgb,var(--ink) 75%,transparent)}
+.mslim .msb i{display:block;height:100%}.mslim .msb .w{background:var(--acc)}.mslim .msb .d{background:color-mix(in srgb,var(--mut) 55%,transparent)}
+html[data-stile=b] .mslim .msw b{color:var(--gold2)}html[data-stile=b] .mslim .msb .w{background:var(--gold2)}
+
+/* ---------- campo: avversario in chiaro al posto degli stemmi ---------- */
+.p2o{font-size:10.5px;line-height:1;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.78;margin-top:-3px}
+html[data-stile] .hero.pre .p2o{color:#ffffffd0}
+
+/* ---------- modulo ---------- */
+.mrows{margin-top:12px}.mrows .mok{cursor:default}
+
+/* ---------- ballottaggi chiusi: la risposta è nel titolo ---------- */
+.balw{padding:2px 10px}
+.balw .bal2{background:none;border-radius:0;margin:0;padding:0;border-bottom:1px solid var(--line)}
+.balw .bal2:last-child{border-bottom:0}
+.bal2>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:13px 8px;cursor:pointer}
+.bal2>summary::-webkit-details-marker{display:none}
+.bal2 .bq{flex:1;min-width:0;display:flex;flex-direction:column}
+.bal2 .bq b{font-size:15px}
+.bal2 .bq small{font-size:13px;color:var(--mut)}.bal2 .bq small.good{color:var(--acc);font-weight:600}
+.bal2[open]>summary .chv{transform:rotate(90deg)}
+.bal2 .chv,.dsec .chv{transition:transform .2s;flex:none;color:var(--mut)}
+.bal2 .bp{padding:0 4px}
+.bal2 .bn small{font-size:11px;color:var(--acc);font-weight:600}
+.bal2 .bv{padding:10px 6px 14px}
+
+/* ---------- sezioni da aprire (Rosa → Approfondimenti) ---------- */
+.dsec{border-bottom:1px solid var(--line)}.dsec:last-child{border-bottom:0}
+.dsec>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:13px 8px;cursor:pointer}
+.dsec>summary::-webkit-details-marker{display:none}
+.dsec>summary .rt{flex:1;display:flex;flex-direction:column}.dsec>summary small{color:var(--mut);font-size:13px}
+.dsec[open]>summary .chv{transform:rotate(90deg)}
+.dsin{padding:0 0 6px}
+
+/* ---------- pulsante principale sempre a portata ---------- */
+.ctabar{position:sticky;bottom:calc(64px + env(safe-area-inset-bottom,0px));z-index:5;margin:18px -4px 0;padding:10px 4px 6px;background:linear-gradient(to bottom,transparent,var(--bg) 40%)}
+.ctabar .cta3{margin-top:0;box-shadow:0 6px 18px color-mix(in srgb,var(--acc) 30%,transparent)}
+
+/* ---------- movimento ---------- */
+@keyframes uiIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+#view.tabin{animation:uiIn .28s cubic-bezier(.2,.8,.2,1)}
+button,.row2,.card2 button{transition:transform .12s ease,opacity .12s ease}
+button:active{transform:scale(.97)}
+nav.tabs button:active{transform:none}
+@media (prefers-reduced-motion:reduce){#view.tabin{animation:none}button:active{transform:none}}
+.dsec>summary,.bal2>summary{color:var(--ink)}
+
+/* ---------- Lega: la difficoltà resta a colori ma solo come punto e testo ---------- */
+.calstrip button{border-top:0!important;border-radius:16px}
+.calstrip button small:last-child,.calstrip button>span:last-child{color:var(--c)!important}
+.calstrip button.on{box-shadow:inset 0 0 0 2px var(--acc)!important}
+.calp{background:color-mix(in srgb,var(--c) 15%,transparent)!important;color:color-mix(in srgb,var(--c) 80%,var(--ink))!important}
+.calst{border:0!important}
+.calst.hi{box-shadow:none!important}

@@ -14,15 +14,21 @@ const xset = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 const T0 = Date.now();
 
 /* ---------- stile grafico: a = Chiaro gialloblù, b = Notte da stadio, o = originale ---------- */
-const STILI = [['a', 'Chiaro gialloblù'], ['b', 'Notte da stadio'], ['o', 'Originale']];
+const STILI = [['auto', 'Automatico'], ['a', 'Chiaro'], ['b', 'Scuro'], ['o', 'Originale']];
+/* «Automatico» segue il tema del telefono (chiaro di giorno, scuro di notte se il telefono è impostato così) */
+const stDark = () => { try { return matchMedia('(prefers-color-scheme: dark)').matches } catch (e) { return false } };
+const stRes = s => s == 'auto' || !s ? (stDark() ? 'b' : 'a') : s;
+try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (xget('stile', 'auto') == 'auto') { applyStile('auto'); if (typeof draw == 'function') draw() } }) } catch (e) { }
 function applyStile(s) {
-  const h = document.documentElement;
+  s = stRes(s); const h = document.documentElement;
   if (s == 'o') { delete h.dataset.stile; delete h.dataset.theme } else { h.dataset.stile = s; h.dataset.theme = s == 'b' ? 'dark' : 'light' }
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = s == 'b' ? '#0A1020' : s == 'a' ? '#F2F4F8' : m.content }
 function setStile(s) { xset('stile', s); applyStile(s); if (typeof draw == 'function') draw(); if (document.getElementById('stsel')) document.querySelectorAll('#stsel button').forEach(b => b.classList.toggle('on', b.dataset.s == s)) }
-try { applyStile(xget('stile', 'a')) } catch (e) { }
+try { applyStile(xget('stile', 'auto')) } catch (e) { }
 try { (function () { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'stile.css';
-  document.addEventListener('DOMContentLoaded', () => document.body.appendChild(l)) })() } catch (e) { }
+  /* ui.css: il linguaggio visivo comune (si carica per ultimo e vale per tutti gli stili) */
+  const u = document.createElement('link'); u.rel = 'stylesheet'; u.href = 'ui.css';
+  document.addEventListener('DOMContentLoaded', () => { document.body.appendChild(l); document.body.appendChild(u) }) })() } catch (e) { }
 
 (function css() {
   const s = document.createElement('style');
@@ -194,7 +200,7 @@ function updAgeMin() { const D = datiGet(); return D && D.ts ? (Date.now() - D.t
 function updWarn(D) { const W = D && D.WARN; if (!W || !W.v || !W.v.length) return '';
   return `<div class="uwarn"><b>Ultimo aggiornamento (${xesc(fmtNow(W.ts))}): qualcosa non è stato letto</b><ul>${W.v.map(t => `<li>${xesc(t)}</li>`).join('')}</ul><small>I dati di prima restano. Se succede più volte di fila, il sito ha cambiato pagina e va sistemato l'app.</small></div>` }
 function updPanel(R, UNMl) {
-  const D = datiGet() || {}, m = updAgeMin(), st = xget('stile', 'a'), short = t => String(t || '').replace(/(\d+) (\w{3})\w*/, '$1 $2');
+  const D = datiGet() || {}, m = updAgeMin(), st = xget('stile', 'auto'), short = t => String(t || '').replace(/(\d+) (\w{3})\w*/, '$1 $2');
   const age = m == null ? 'Dati del file iniziale' : m < 2 ? 'Aggiornati adesso' : m < 60 ? `Aggiornati ${Math.round(m)} min fa` : m < 1440 ? `Aggiornati ${Math.round(m / 60)} h fa` : 'Aggiornati il ' + fmtNow(D.ts).split(',')[0];
   const lv = m == null || m > 720 ? 'old' : m > 180 ? 'mid' : 'ok';
   const row = (k, v) => `<div><small>${k}</small><b>${xesc(short(v))}</b></div>`;
@@ -270,3 +276,17 @@ async function appReady() {
       else xtoast('Dati aggiornati', 'Mostra', () => location.reload(), 15000) }
     catch (e) { xtoast('Aggiornamento automatico non riuscito: riprova da ↻') } } }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && typeof DEADLINE != 'undefined') { const D = datiGet(); if (isNative() && D && Date.now() - D.ts > 3 * 3600e3) appReady() } });
+
+/* ---------- movimento: al cambio di scheda il contenuto entra con una dissolvenza e i numeri grandi salgono ----------
+   Solo quando cambia la scheda (non a ogni ridisegno) e mai se il telefono chiede meno animazioni. */
+(function () {
+  const calm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches } catch (e) { return false } };
+  const count = el => { const m = (el.textContent || '').match(/^(\d{1,3})%$/); if (!m) return; const to = +m[1], t0 = performance.now(), D = 450;
+    const step = t => { const k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(to * e) + '%'; if (k < 1) requestAnimationFrame(step) }; requestAnimationFrame(step) };
+  let last = null;
+  const hook = () => { if (typeof draw != 'function' || draw.__ui) return; const d0 = draw;
+    draw = function () { const r = d0.apply(this, arguments); try { const t = typeof tab != 'undefined' ? tab : null;
+      if (t !== last && last !== null && !calm()) { const v = document.getElementById('view'); if (v) { v.classList.remove('tabin'); void v.offsetWidth; v.classList.add('tabin');
+        v.querySelectorAll('.m2p b, .msw b, .big3').forEach(count) } } last = t } catch (e) { } return r };
+    draw.__ui = 1; last = typeof tab != 'undefined' ? tab : null };
+  document.addEventListener('DOMContentLoaded', hook); window.addEventListener('load', hook) })();
