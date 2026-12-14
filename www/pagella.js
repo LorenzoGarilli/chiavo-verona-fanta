@@ -22,7 +22,7 @@ function pgSave() {
     if (typeof ME == 'undefined') return; if (!sim) runSim();
     const D = pgLoad(), g = CURG, now = Date.now(), e = D[g] || {};
     if (now < DEADLINE) {
-      e.pred = { ts: now, opn, mod, ma: sim.ma, mo: sim.mo, w: sim.w, d: sim.d, md: sim.mod,
+      e.pred = { ts: now, opn, mod, ma: sim.ma, mo: sim.mo, w: sim.w, d: sim.d, md: sim.mod, sc: sim.sc && sim.sc[0] ? [sim.sc[0][0], sim.sc[0][1]] : null,
         xi: ME.xi.map(p => [p.n, p.r, +p.xp.toFixed(2), +p.pv.toFixed(2)]), bench: ME.bench.map(p => p.n),
         op: OP.xi.map(p => [p.n, p.r, +p.xp.toFixed(2)]), opVera: !!(LUX && LUX.op) };
     } else if (e.pred && Object.keys(VOTES).length && ME.xi.some(p => pgFv(p.n) != null)) {
@@ -41,6 +41,9 @@ function pgEsito(g, e) {
   const a = gol(me), b = gol(op);
   return { me, op, a, b, k: a > b ? 'w' : a == b ? 'd' : 'l', uff: !!m } }
 
+/* risultato previsto in gol: il più probabile della simulazione; per le previsioni salvate prima del 14/12 lo ricavo dai punti attesi */
+function pgSc(p) { if (!p) return null; if (p.sc && p.sc[0]) return { s: String(p.sc[0]).replace(/\s*[-–]\s*/, '-'), pr: p.sc[1] };
+  return p.ma != null && p.mo != null ? { s: gol(p.ma) + '-' + gol(p.mo), pr: null } : null }
 function pgRound(g, e) {
   const p = e.pred, r = e.real, E = pgEsito(g, e), pr = { w: p.w, d: p.d, l: Math.max(0, 1 - p.w - p.d) }[E.k];
   const lab = { w: 'Vinta', d: 'Pareggiata', l: 'Persa' }[E.k], pc = v => Math.round(v * 100) + '%';
@@ -57,6 +60,7 @@ function pgRound(g, e) {
     <div class="pgg"><div class="pgl pgh"><span></span><span>previsto</span><b>fatto</b></div>
     ${ln('Tuoi punti', f(p.ma), f(E.me), E.me - p.ma)}
     ${ln('Suoi punti', f(p.mo), f(E.op) + (E.uff || r.opVera ? '' : '*'), E.op - p.mo)}
+    ${(() => { const q = pgSc(p); return q ? ln('Risultato', q.s.replace('-', ' – '), E.a + ' – ' + E.b, null) : '' })()}
     ${ln('Modificatore', '+' + f(p.md), '+' + r.me.m, null)}
     ${ln('Esito', `${pc(p.w)} / ${pc(p.d)} / ${pc(1 - p.w - p.d)}`, lab, null)}</div>
     <div class="pgv">${pr >= .45 ? 'Il modello l’aveva vista giusta.' : pr >= .3 ? 'Risultato tra quelli possibili.' : 'Sorpresa: il modello dava questo risultato solo al ' + pc(pr) + '.'}</div>

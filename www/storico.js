@@ -53,13 +53,14 @@ function vSto() {
   return `${F.length ? `<div class="lbl" style="margin-top:6px">IL MODELLO</div>${pgSum(D, F)}` : ''}<div class="lbl" style="margin-top:6px">GIORNATE</div><div class="card2 stl">${L.map(row).join('')}</div>
   ${F.length ? '' : '<div class="hint">Dalla giornata 12 lo storico ha anche la pagella del modello: quanto prevedeva e com’è andata.</div>'}` }
 
+const stoSc = e => { const q = e && e.pred && typeof pgSc == 'function' ? pgSc(e.pred) : null; return q ? q.s.replace('-', ' – ') : null };
 function stoOpen(g) {
   const M = stoMatch(g); if (!M) return; const a = gol(M.me), b = gol(M.op), k = stoK(a, b), e = M.e, P = M.uff ? stoPos(g) : null, P0 = M.uff && g > 1 ? stoPos(g - 1) : null;
   const lab = { w: 'Vinta', d: 'Pareggiata', l: 'Persa' }[k], pc = v => Math.round(v * 100) + '%';
   const pr = e && e.pred ? { w: e.pred.w, d: e.pred.d, l: Math.max(0, 1 - e.pred.w - e.pred.d) } : null;
   if (M.live) { $('#sh').innerHTML = `<button class="x" onclick="closeSheet()" aria-label="Chiudi">×</button>
     <div class="sthd"><small>Giornata ${g} · ${M.home ? 'in casa' : 'fuori casa'}</small><div class="sts"><span><b>${xesc(MY)}</b></span><em>–</em><span><b>${xesc(M.opn)}</b></span></div></div>
-    ${pr ? `<div class="stcl">Prima della chiusura ti davo <b>${pc(pr.w)}</b> vinta · ${pc(pr.d)} pari · ${pc(pr.l)} persa, con ${f(e.pred.ma)} punti attesi contro ${f(e.pred.mo)}.</div>` : ''}
+    ${pr ? `<div class="stcl">Prima della chiusura ti davo <b>${pc(pr.w)}</b> vinta · ${pc(pr.d)} pari · ${pc(pr.l)} persa, con ${f(e.pred.ma)} punti attesi contro ${f(e.pred.mo)}${stoSc(e) ? `: risultato più probabile <b>${stoSc(e)}</b>` : ''}.</div>` : ''}
     <p class="hint" style="margin-top:14px">Giornata in corso: per il live c’è la scheda Partita. Qui arrivano momenti chiave, pagella e classifica a fine giornata.</p>`;
     $('#sheet').classList.add('on'); return }
   const mo = stoMoments(M);
@@ -67,7 +68,8 @@ function stoOpen(g) {
   <div class="sthd"><small>Giornata ${g} · ${M.home ? 'in casa' : 'fuori casa'}</small>
     <div class="sts"><span><b>${xesc(MY)}</b></span><em class="${k}">${a} – ${b}</em><span><b>${xesc(M.opn)}</b></span></div>
     <div class="stp"><span>${f(M.me)}</span><small>punti${M.uff ? '' : ' (stima dai voti)'}</small><span>${f(M.op)}</span></div>
-    <div class="stv"><span class="pill ${k == 'w' ? 'k-ok' : k == 'l' ? 'k-bad' : 'k-mut'}">${lab}</span>${pr ? ` <span class="mut">prima della chiusura ti davo ${pc(pr.w)} vinta · ${pc(pr.d)} pari · ${pc(pr.l)} persa</span>` : ''}</div></div>
+    <div class="stv"><span class="pill ${k == 'w' ? 'k-ok' : k == 'l' ? 'k-bad' : 'k-mut'}">${lab}</span>${pr ? ` <span class="mut">prima della chiusura ti davo ${pc(pr.w)} vinta · ${pc(pr.d)} pari · ${pc(pr.l)} persa</span>` : ''}</div>
+    ${stoSc(e) ? `<div class="stprev">Previsto <b>${stoSc(e)}</b>${stoSc(e).replace(/ – /, '-') == a + '-' + b ? ' <span class="pill k-ok">indovinato</span>' : ''}</div>` : ''}</div>
   ${mo.length ? `<div class="ulbl">Momenti chiave</div><ul class="stmo">${mo.map(t => `<li>${t}</li>`).join('')}</ul>` : ''}
   ${e && e.pred && e.real ? `<div class="ulbl">Previsto e fatto</div><div class="stpg">${pgRound(g, e)}</div>` : ''}
   ${P ? `<div class="ulbl">Classifica</div><div class="stcl">Dopo la giornata ${g}: <b>${P.pos}°</b> con ${P.pt} punti${P0 ? (P0.pos != P.pos ? ` (${P0.pos > P.pos ? 'su' : 'giù'} di ${Math.abs(P0.pos - P.pos)} da ${P0.pos}°)` : ' (stessa posizione)') : ''}.</div>` : ''}
@@ -82,7 +84,7 @@ function stoOpen(g) {
 .stl .strow:first-child{border-top:0}.stg{font-weight:700;color:var(--mut);width:34px;flex:none;font-variant-numeric:tabular-nums}.stm{flex:1;min-width:0}.stm b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stm small{color:var(--mut);font-size:13px}.stm i{font-style:normal;font-weight:700}.stm i.up{color:var(--ok,#1C8A4C)}.stm i.dn{color:var(--bad,#C2372B)}
 .str{font:700 18px/1 "Barlow Condensed",sans-serif;padding:6px 9px;border-radius:9px;background:var(--line);min-width:42px;text-align:center}.str.w{background:color-mix(in srgb,var(--ok,#1C8A4C) 16%,transparent);color:var(--ok,#1C8A4C)}.str.lv{font:700 12px/1 Inter,system-ui,sans-serif;letter-spacing:.06em;color:var(--bad,#C2372B);padding:9px 8px}.str.l{background:color-mix(in srgb,var(--bad,#C2372B) 13%,transparent);color:var(--bad,#C2372B)}
-.sthd{text-align:center;margin:4px 0 6px}.sthd>small{color:var(--mut);font-weight:600}.sts{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;margin:10px 0 4px}.sts span{font-size:14px;line-height:1.2}
+.stprev{margin-top:8px;font-size:15px;color:var(--mut)}.stprev b{color:var(--ink);font-size:17px}.sthd{text-align:center;margin:4px 0 6px}.sthd>small{color:var(--mut);font-weight:600}.sts{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;margin:10px 0 4px}.sts span{font-size:14px;line-height:1.2}
 .sts em{font:700 44px/1 "Barlow Condensed",sans-serif;font-style:normal}.sts em.w{color:var(--acc,#123E85)}.stp{display:grid;grid-template-columns:1fr auto 1fr;align-items:baseline;gap:10px;font-variant-numeric:tabular-nums}.stp span{font-weight:700;font-size:17px}.stp small{color:var(--mut)}
 .stv{margin-top:10px;font-size:13px}.stv .mut{display:block;margin-top:6px}
 .stmo{margin:0;padding:12px 14px 12px 30px;background:var(--bg);border-radius:16px}.stmo li{margin:5px 0}
