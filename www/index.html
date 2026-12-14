@@ -894,24 +894,27 @@ const UP=s=>String(s).toUpperCase();
 const gol=t=>Math.max(0,Math.floor((t-RULES.first)/RULES.step)+1);
 const ini2=s=>{const w=String(s).split(/\s+/).filter(x=>/^[A-Za-zÀ-ú]/.test(x));return(w.length>1?w[0][0]+w[1][0]:w[0].slice(0,2)).toUpperCase()};
 let SHOWOPP=false;
+/* live: stato della partita sotto il giocatore (in corso / giorno se non è oggi / finita) */
+function p2st(p,x){if(!p.ko)return'';const s=stateOf(p.ko);if(s=='live')return'<span class="p2s on"><i></i>in corso</span>';
+ if(s=='done')return x?'':'<span class="p2s">finita</span>';const d=new Date(p.ko),t=new Date(Date.now());return d.toDateString()==t.toDateString()?'<span class="p2s">oggi</span>':`<span class="p2s">${esc2(d.toLocaleDateString('it-IT',{weekday:'short',timeZone:'Europe/Rome'}))}</span>`}
 function pitch2(xi,live){return`<div class="p2">${['A','C','D','P'].map(r=>`<div class="p2r">${xi.filter(p=>p.r==r).map(p=>{const x=live?vt(p):null,pl=x&&x.fv!=null,sv=x&&x.v==null,pend=live&&!x;let cls='',val;
  if(live){if(pl){val=f(x.fv);cls=x.fv>=7?' hi':x.fv<5?' lo':''}else if(sv){val='–';cls=' sv'}else{val=p.ko&&stateOf(p.ko)!='done'?new Date(p.ko).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Rome'}):'…';cls=' pend'}}
  else{val=f(p.xp);if(p.pv<.75)cls=p.pv>0?' dub':' out';if(isMust(p))cls+=' must'}
- return`<button class="p2p" onclick="openP(${p.i})" aria-label="${p.n}"><span class="p2c${cls}">${val}</span><span class="p2n${sn(p.n).length>9?' sm':''}">${sn(p.n)}</span>${p.opp?`<span class="p2o">${p.home?'':'@ '}${esc2(p.opp)}</span>`:''}</button>`}).join('')}</div>`).join('')}</div>`}
+ return`<button class="p2p" onclick="openP(${p.i})" aria-label="${p.n}"><span class="p2c${cls}">${val}</span><span class="p2n${sn(p.n).length>9?' sm':''}">${sn(p.n)}</span>${p.opp?`<span class="p2o">${p.home?'':'@ '}${esc2(p.opp)}</span>`:''}${live?p2st(p,x):''}</button>`}).join('')}</div>`).join('')}</div>`}
 function vLive2(){if(!sim)runSim();const me=partial(ME.xi,ME.bench),op=partial(OP.xi,OP.bench),end=Date.now()>END.getTime();
  const W=Math.round(sim.w*100),D=Math.round(sim.d*100),L=Math.max(0,100-W-D);
  const pend=xi=>xi.filter(toPlay),pm=pend(ME.xi),po=pend(OP.xi),nk=[...pm,...po].map(p=>new Date(p.ko).getTime()).filter(t=>t>Date.now()).sort()[0];
  const when=nk?(new Date(nk).toDateString()==new Date().toDateString()?'Stasera ':'')+(new Date(nk).toDateString()==new Date().toDateString()?new Date(nk).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Rome'}):kof(nk)):'Voti in arrivo';
  const who=[pm.length?pm.map(p=>sn(p.n)).join(', '):'',po.length?'per loro '+po.map(p=>sn(p.n)).join(', '):''].filter(Boolean).join(' · ');
- const xi=SHOWOPP?OP.xi:ME.xi,subs=(SHOWOPP?op:me).subs;
+ const xi=SHOWOPP?OP.xi:ME.xi,subs=(SHOWOPP?op:me).subs,gH=lvGoal(me,op);
  return capRow('GIORNATA '+CURG,`<span class="lvtag${end?' fin':''}">${end?'FINALE':'<i></i>LIVE'}</span><button class="rf" onclick="openUpd()" aria-label="Aggiorna tutto"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>`)+
  `<div class="hero"><div class="sc3"><div class="tm"><span class="cr me">${ini2(MY)}</span><b>${esc2(MY)}</b></div><div class="gl"><span>${gol(me.s)}</span><i>–</i><span>${gol(op.s)}</span></div><div class="tm"><span class="cr">${ini2(opn)}</span><b>${esc2(opn)}</b></div></div>
  <div class="pts"><span>${f(me.s)}</span><small>punti</small><span>${f(op.s)}</span></div>
- <div class="pb"><i class="w" style="flex:${Math.max(W,1)}"></i><i class="d" style="flex:${Math.max(D,1)}"></i><i class="l" style="flex:${Math.max(L,1)}"></i></div>
- <div class="pbl"><span><b class="bw">${W}%</b> vinci</span><span><b>${D}%</b> pari</span><span><b>${L}%</b> perdi</span></div></div>${lvGoal(me,op)}${lvOut(me,op)}${lvNext()}
+</div>${lvOdds(W,D,L)}
  ${!LUX.op?`<button class="row2 act" onclick="editLU('op')"><span class="rt"><b>Carica la formazione di ${esc2(opn)}</b><small>Uno screenshot: i conti diventano esatti</small></span>${CHEV}</button>`:''}
- <div class="sec"><span>Voti</span><div class="lvseg"><button class="${SHOWOPP?'':'on'}" onclick="SHOWOPP=false;draw()">Tu</button><button class="${SHOWOPP?'on':''}" onclick="SHOWOPP=true;draw()">${esc2(ini2(opn))}</button></div></div>
+ <div class="sec"><span>In campo</span><div class="lvseg"><button class="${SHOWOPP?'':'on'}" onclick="SHOWOPP=false;draw()">Tu</button><button class="${SHOWOPP?'on':''}" onclick="SHOWOPP=true;draw()">${esc2(ini2(opn))}</button></div></div>
  <div class="card2">${pitch2(xi,true)}${subs.length?`<div class="sb">Entra ${subs.map(s=>s.replace(/\.(?= per)/,'').replace(' per ',' per ')).join(', ')}</div>`:''}</div>
+ ${lvOut(me,op)}${gH}
  <div class="foot">Voti ufficiali · ${esc2(VUPD)} · <button class="lk sm" onclick="editLU('${SHOWOPP?'op':'me'}')">${SHOWOPP?'Modifica la sua formazione':'La tua formazione è diversa?'}</button></div>`}
 /* live: verso il prossimo gol (barra punti/soglia) e previsione di fine giornata, senza ripetere i nomi */
 function lvGoal(me,op){const n=4000,A=side(ME.xi,n,rng(31)),B=side(OP.xi,n,rng(32)),F=RULES.first,S=RULES.step,
@@ -920,18 +923,18 @@ function lvGoal(me,op){const n=4000,A=side(ME.xi,n,rng(31)),B=side(OP.xi,n,rng(3
   return`<div class="lvg"><div class="lvh"><b>${who}</b><span>${k?`${k} da giocare · `:'finito · '}<b>${f(s)}</b> / ${t}</span></div><div class="lvb"><i class="${me?'me':''}" style="width:${w}%"></i></div><small>${k?`Per il ${g+1}° gol mancano ${f(Math.max(.5,t-s))} punti: ${pr>=99?'quasi sicuro':pr<=1?'quasi impossibile':`succede nel <b>${pr}%</b> dei casi`}${more(g,pr,tot)}`:`${g} gol`}</small></div>`};
  /* se il prossimo gol è molto probabile, anche i successivi (finché restano probabili, max 3 in più) */
  const more=(g,pr,tot)=>{const o=[];let j=g+1,last=pr;while(last>=80&&o.length<3){const t=F+S*j,q=Math.round(Array.from(tot).filter(x=>x>=t).length/n*100);if(q<=1)break;o.push(`${j+1}° gol (${t}) ${q>=99?'quasi sicuro':`<b>${q}%</b>`}`);last=q;j++}return o.length?`<br>${o.join(' · ')}`:''};
- const pa=av(A.tot),pb=av(B.tot),sc=sim&&sim.sc&&sim.sc[0];
- return`<div class="lvc">${row('Tu',me.s,A.tot,left(ME.xi),1)}${row(esc2(opn),op.s,B.tot,left(OP.xi),0)}
- <div class="lvf"><div><small>Punti previsti a fine giornata</small><b>${f(pa)} – ${f(pb)}</b></div>${sc?`<div><small>Risultato più probabile</small><b>${sc[0].replace('-',' – ')}</b></div>`:''}</div>
- <details class="lvd"><summary>Come le calcolo</summary>Vinci se fai più gol di lui. Le percentuali vengono da migliaia di partite simulate: i voti già usciti restano fissi, per chi deve giocare si simulano voto, gol, assist e cartellini (per i portieri anche gol subiti e rigori parati). Il modificatore della difesa è compreso.</details></div>`}
-/* live: chi deve ancora giocare, partita per partita (tuoi a sinistra, suoi a destra) */
-function lvNext(){const M={};[[ME.xi,0],[OP.xi,1]].forEach(([xi,k])=>xi.forEach(p=>{if(!toPlay(p)||!p.t)return;const fx=FX[p.t],h=fx&&fx.home?p.t:fx?fx.opp:p.t,a=fx&&fx.home?fx.opp:p.t,key=p.ko+'|'+h;
-  (M[key]=M[key]||{ko:p.ko,h,a,s:[[],[]]}).s[k].push(sn(p.n))}));
- const L=Object.values(M).sort((x,y)=>new Date(x.ko)-new Date(y.ko));if(!L.length)return'';
- const day=d=>{const x=new Date(d),t=new Date(),dd=Math.round((new Date(x.toDateString())-new Date(t.toDateString()))/864e5),h=x.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Rome'});
-  return(dd==0?'Oggi':dd==1?'Domani':x.toLocaleDateString('it-IT',{weekday:'short',day:'numeric'}))+' '+h},live=d=>{const t=new Date(d).getTime();return Date.now()>=t&&Date.now()<t+2*3600e3};
- const fin=d=>Date.now()>=new Date(d).getTime()+2*3600e3;
- return`<div class="sec"><span>Da giocare</span></div><div class="card2 lvn"><div class="lvp lvl"><span>Tu</span><span>${esc2(opn)}</span></div>${L.map(m=>`<div class="lvm${fin(m.ko)?' lvx':''}"><div class="lvt">${fin(m.ko)?'<span class="lvw">Finita · voti in arrivo</span>':live(m.ko)?'<span class="lvon">IN CORSO</span>':esc2(day(m.ko))}<small>${esc2(m.h)} – ${esc2(m.a)}</small></div><div class="lvp"><span>${m.s[0].map(esc2).join(', ')||'<i>—</i>'}</span><span>${m.s[1].map(esc2).join(', ')||'<i>—</i>'}</span></div></div>`).join('')}</div>`}
+ LVPA=[av(A.tot),av(B.tot)];
+ return`<div class="sec"><span>Verso il gol</span></div><div class="lvc lvc2">${row('Tu',me.s,A.tot,left(ME.xi),1)}${row(esc2(opn),op.s,B.tot,left(OP.xi),0)}</div>`}
+/* live: riquadro dedicato alle percentuali (vinci/pari/perdi grandi, barra, previsione di fine giornata) */
+let LVPA=null;
+function lvOdds(W,D,L){const sc=sim&&sim.sc&&sim.sc[0],top=Math.max(W,D,L),
+ t=(k,v,l)=>`<div class="lvo-t ${k}${v==top?' top':''}"><b class="big3">${v}</b><i>%</i><small>${l}</small></div>`,end=Date.now()>END.getTime();
+ const say=W>=85?'Ormai è fatta':L>=85?'Serve un miracolo':W>=60?'Sei avanti':L>=60?'Sei sotto':Math.abs(W-L)<=8?'È aperta':W>L?'Leggermente avanti':'Leggermente sotto';
+ return`<div class="sec"><span>Come finisce</span></div><div class="lvo"><div class="lvo-say">${end?'Risultato finale':say}</div>
+ <div class="lvo-r">${t('w',W,'vinci')}${t('d',D,'pari')}${t('l',L,'perdi')}</div>
+ <div class="lvo-b"><i class="w" style="flex:${Math.max(W,1)}"></i><i class="d" style="flex:${Math.max(D,1)}"></i><i class="l" style="flex:${Math.max(L,1)}"></i></div>
+ <div class="lvo-f"><div><small>Punti a fine giornata</small><b>${f(LVPA[0])} – ${f(LVPA[1])}</b></div>${sc?`<div><small>Risultato più probabile</small><b>${sc[0].replace('-',' – ')}</b></div>`:''}</div>
+ <details class="lvd"><summary>Come le calcolo</summary>Stime. Vinci se fai più gol di lui. Le percentuali vengono da migliaia di partite simulate: i voti già usciti restano fissi, per chi deve giocare si simulano voto, gol, assist e cartellini (per i portieri anche gol subiti e rigori parati). Il modificatore della difesa è compreso.</details></div>`}
 const esc2=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 /* ballottaggi: titolari in bilico con le riserve dello stesso ruolo */
 /* moduli: per ognuno la formazione migliore, simulata contro l'avversario */
