@@ -124,3 +124,8 @@ nav.tabs button:active{transform:none}
 .p2s.on i{width:5px;height:5px;border-radius:50%;background:currentColor;animation:lvpulse 1.4s infinite}
 @keyframes lvpulse{50%{opacity:.25}}
 @media (prefers-reduced-motion:reduce){.p2s.on i{animation:none}}
+/* partita intera sotto il giocatore (squadra del giocatore in grassetto) */
+.p2o{display:flex;flex-direction:column;align-items:center;line-height:1.2;margin-top:-2px}
+.p2o>*{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p2o b{font-weight:700;opacity:1}
+.p2{padding-bottom:30px}
