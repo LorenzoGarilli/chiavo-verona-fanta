@@ -147,33 +147,21 @@ function dsBuild() {
     .map(x => { const p = x.p, Tq = tech(p[2], p, x.i, p[1], null), l = (p[8] || []).slice(-3), fo = l.length >= 2 ? l.reduce((s, v) => s + Math.min(v, 12), 0) / l.length : null;
       const a = dsAvN(p[0], INJN[p[0]], p[3]), b = Tq.neu + (typeof cpSeason == 'function' ? cpSeason(p, p[2]).d : 0);
       return { n: p[0], t: p[1], r: p[2], b, a, v: b * a, lg: p, fo, fm: FMR(p), pres: p[3], pct: PCT[p[0]] } });
-  const fa = [];
+  /* tutte le coppie fuori → dentro dello stesso ruolo, con il guadagno della rosa */
+  const allP = [];
   free.forEach(x => {
-    let best = null;
+    x.kind = x.fo != null && x.fo - x.fm >= .5 && x.fo >= 7 ? 'in forma' : x.pres >= 8 && x.fm >= 6.4 ? 'solido' : 'utile';
     mine.filter(y => y.r == x.r && !MUST.includes(y.n)).forEach(y => {
-      const g = dsTeamVal(mine.filter(z => z !== y).concat([x])) - V0; if (!best || g > best.g) best = { g, out: y } });
-    if (best && best.g >= .05) fa.push({ x, out: best.out, g: best.g, kind: x.fo != null && x.fo - x.fm >= .5 && x.fo >= 7 ? 'in forma' : x.pres >= 8 && x.fm >= 6.4 ? 'solido' : 'utile' }) });
-  /* per allungare il reparto più corto: uno svincolato che gioca quasi sempre al posto di chi gioca meno */
-  const shortR = depth.out.filter(d => d.lv == 'corta' && d.r != 'P').sort((a, b) => b.g - a.g)[0];
-  if (shortR) {
-    const R0 = shortR.r, cand = mine.filter(y => y.r == R0 && !MUST.includes(y.n)).sort((a, b) => dsRelQ(a).v * a.b - dsRelQ(b).v * b.b);
-    let bestL = null;
-    free.filter(x => x.r == R0).forEach(x => { const q = dsRel(LG.indexOf(x.lg), x.pres, x.t, x.n, INJN[x.n]); x.rl = q.v; if (q.c < 2) return;
-      for (const y of cand.slice(0, 3)) {
-        const after = mine.filter(z => z !== y).concat([x]), g2 = dsGap(after.filter(z => z.r == R0), depth.NEED[R0]), gn = dsTeamVal(after) - V0;
-        const v2 = dsGap(after.filter(z => z.r == R0).map(z => ({ rl: z === x ? Math.min(.97, x.pres / dsTG(x.t)) : dsVoteP(z) })), depth.NEED[R0]);
-        const sc = gn + 4 * (shortR.g - g2) + 10 * (shortR.v10 - v2); if (g2 < shortR.g - .01 && gn > -.05 && (!bestL || sc > bestL.sc)) bestL = { x, out: y, g2, v2, gn, sc } } });
-    shortR.fix = bestL }
-  /* prima i reparti deboli: chi copre un buco vale di più di un'altra alternativa dove sei già forte */
-  const rkMy = {}; ['P', 'D', 'C', 'A'].forEach(r => rkMy[r] = rank(MY, r));
-  fa.forEach(m => { const k = rkMy[m.x.r]; m.sc = m.g * (k >= 6 ? 1.3 : k <= 2 ? .75 : 1); m.weak = k >= 6 });
-  fa.sort((a, b) => b.sc - a.sc);
-  /* top 10: i primi 3 cambiano giocatori diversi (sono le mosse da fare davvero), poi i migliori per guadagno */
-  const faTop = [], usedOut = new Set();
-  for (const m of fa) { if (faTop.length >= 3) break; if (usedOut.has(m.out.n)) continue; faTop.push(m); usedOut.add(m.out.n) }
-  faTop.sort((a, b) => b.g - a.g);
-  const rest = fa.filter(m => !faTop.includes(m)).sort((a, b) => b.g - a.g).slice(0, 10 - faTop.length); faTop.push(...rest)
-  faTop.forEach(m => m.rel = dsRel(LG.indexOf(m.x.lg), m.x.pres, m.x.t, m.x.n, INJN[m.x.n]))
+      const g = dsTeamVal(mine.filter(z => z !== y).concat([x])) - V0; if (g >= .05) allP.push({ x, out: y, g, kind: x.kind }) }) });
+  allP.sort((a, b) => b.g - a.g);
+  const fa = []; { const seen = new Set(); allP.forEach(m => { if (!seen.has(m.x.n)) { seen.add(m.x.n); fa.push(m) } }) }
+  /* mercato svincolati: le 5 coppie migliori con giocatori diversi sia fuori sia dentro (si possono fare tutte insieme),
+     poi altri 5 svincolati utili (ognuno con il suo miglior cambio) */
+  const faTop = [], usedO = new Set(), usedI = new Set();
+  for (const m of allP) { if (faTop.length >= 5) break; if (usedO.has(m.out.n) || usedI.has(m.x.n)) continue; faTop.push(m); usedO.add(m.out.n); usedI.add(m.x.n) }
+  const faMore = fa.filter(m => !usedI.has(m.x.n)).slice(0, 5);
+  const relOf = m => dsRel(LG.indexOf(m.x.lg), m.x.pres, m.x.t, m.x.n, INJN[m.x.n]);
+  faTop.concat(faMore).forEach(m => { m.rel = relOf(m); m.relO = dsRelQ(m.out) });
 
   /* --- 3. scambi (1 per 1 e 2 per 2, stessi ruoli: le rose di Leghe hanno un numero fisso per ruolo) --- */
   const S = standings(), pos = t => S.findIndex(s => s.t == t) + 1, myPos = pos(MY), myPt = (S.find(s => s.t == MY) || {}).pt || 0;
@@ -214,15 +202,7 @@ function dsBuild() {
     if (over) why.push('segna molto più delle occasioni che crea: i gol caleranno');
     return why.length ? { x, why, marg } : null }).filter(Boolean).sort((a, b) => a.marg - b.marg).slice(0, 4);
 
-  /* --- 5. da svincolare: chi porta meno alla rosa (valore × presenze, con i cambi automatici), poi chi gioca meno.
-     Per ognuno il miglior svincolato dello stesso ruolo che prenderebbe il suo posto. --- */
-  const cut = mine.filter(x => !MUST.includes(x.n)).map(x => {
-    const marg = V0 - dsTeamVal(mine.filter(z => z !== x)), rel = dsRelQ(x), fm = x.p.lg ? FMR(x.p.lg) : null, G = dsTG(x.p.t);
-    const rep = fa.filter(m => m.out === x).sort((a, b) => b.g - a.g)[0] || null;
-    return { x, marg, rel, fm, pres: x.p.pres || 0, G, rep, sc: marg + .01 * (x.p.pres || 0) / Math.max(1, G) * 10 + (fm != null ? .03 * (fm - 6) : 0) } });
-  cut.sort((a, b) => a.sc - b.sc);
-  const cutTop = cut.slice(0, 5);
-  DSR = { diag, weakR, depth, faTop, cutTop, trTop, sell, V0, str, rank, T, val, ts: Date.now() };
+  DSR = { diag, weakR, depth, faTop, faMore, trTop, sell, V0, str, rank, T, val, ts: Date.now() };
   return DSR }
 
 /* impatto sulla stagione (podio) delle mosse migliori: simulazioni con gli stessi numeri casuali */
@@ -251,55 +231,55 @@ async function dsShare(i) {
 
 function vDS() {
   const R = DSR && DSR.k == dsKey() ? DSR : Object.assign(dsBuild(), { k: dsKey() }), pl = dsPlan(R), ro = LS.get('ro_up', null);
-  const bar = r => `<span class="dsrk"><u style="width:${Math.round((11 - r.rk) / 10 * 100)}%"></u></span>`;
   /* le rose cambiano a ogni mercato e Leghe non le condivide: dico subito di quando sono */
   const rd = ro ? new Date(ro.ts) : null, rOld = !rd || Date.now() - rd > 14 * 864e5;
   const roseH = `<button class="row2 dsrose${rOld ? ' old' : ''}" onclick="openUpd()"><span class="rt"><b>Rose ${rd ? 'del ' + rd.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) : 'del file iniziale'}</b><small>${rOld ? 'Se c’è stato mercato, ricarica l’Excel delle rose da Leghe: i consigli valgono solo se le rose sono giuste' : 'Dopo ogni acquisto o scambio ricarica l’Excel delle rose da Leghe'}</small></span>${typeof CHEV != 'undefined' ? CHEV : '›'}</button>`;
   const head = ttl('LA ROSA PER IL RESTO DELLA STAGIONE', 'Direttore sportivo') + roseH;
+  /* 1. il piano */
   const plan = pl ? `<div class="lbl">IL PIANO DEL DS</div><div class="dk"><div class="dsplan">${[
-      pl.fa ? `Prendi ${dsN(pl.fa.x)} dagli svincolati al posto di ${dsN(pl.fa.out)}` : '',
-      pl.tr ? `${pl.fa ? 'e proponi' : 'Proponi'} a <b>${xesc(pl.tr.t)}</b>: ${pl.tr.give.map(dsN).join(' + ')} per ${pl.tr.get.map(dsN).join(' + ')}` : ''].filter(Boolean).join(' ')}.</div>
+      pl.fa ? `Svincola ${dsN(pl.fa.out)} e prendi ${dsN(pl.fa.x)}` : '',
+      pl.tr ? `${pl.fa ? 'poi proponi' : 'Proponi'} a <b>${xesc(pl.tr.t)}</b>: ${pl.tr.give.map(dsN).join(' + ')} per ${pl.tr.get.map(dsN).join(' + ')}` : ''].filter(Boolean).join(', ')}.</div>
       <div class="dsnum"><div><small>Punti a giornata</small><b>+${f(pl.gm, 1)}</b></div><div><small>Podio</small><b>${dsPc(pl.base.top3)} → <span style="color:var(--acc2,#4C8DFF)">${dsPc(pl.s.top3)}</span></b></div></div></div>` : '';
-  const diag = `<div class="lbl">LA TUA ROSA, REPARTO PER REPARTO</div><div class="card2 lst">${R.diag.map(d => `<div class="dsd"><div class="dsh"><b>${DS_RP[d.r]}</b><span class="pill ${d.lv == 'forte' ? 'k-ok' : d.lv == 'debole' ? 'k-bad' : 'k-mut'}">${d.rk}ª su ${TEAMS.length}</span></div>${bar(d)}${d.notes.length ? `<small>${xesc(d.notes.join(' · '))}</small>` : ''}</div>`).join('')}</div>`;
-  const faRow = (m, i) => `<div class="dsm"><span class="dsno">${i + 1}</span><span class="rl">${m.x.r}</span><div class="dmain"><b>${xesc(m.x.n)}</b> <span class="mut">${xesc(m.x.t)}</span><small>Al posto di ${xesc(sn(m.out.n))} · ${m.kind == 'in forma' ? 'in forma, ultimi voti ' + f(m.x.fo, 1) : 'fantamedia ' + f(m.x.fm, 2) + (m.x.pres ? ' in ' + m.x.pres : '')}${m.rel && m.rel.c == 2 ? ' · gioca quasi sempre' : m.rel && m.rel.c == 0 ? ' · gioca poco' : ''}</small></div><span class="dg">+${f(m.g, 1)}</span></div>`;
-  const faH = dsDepthH(R) + `<div class="lbl">SVINCOLATI CHE TI SERVONO · TOP ${R.faTop.length}</div>${R.faTop.length ? `<div class="card2 lst">${R.faTop.map(faRow).join('')}<p class="hint" style="margin:8px">+ = punti a giornata in più per la tua rosa (stima). I primi 3 sostituiscono giocatori diversi: si possono prendere insieme.</p></div>` : '<div class="card2"><p class="mut" style="margin:0 8px">Nessuno svincolato migliora davvero la tua rosa adesso.</p></div>'}`;
-  /* due scambi che usano lo stesso giocatore non si possono fare entrambi: il secondo deve essere diverso */
+  /* 2. la rosa: forza e lunghezza insieme */
+  const rosa = dsRosaH(R);
+  /* 3. mercato svincolati: coppie fuori → dentro */
+  const relT = q => !q ? '' : q.c == 2 ? 'gioca sempre' : q.c == 1 ? 'gioca a metà' : 'gioca poco';
+  const outT = m => { const p = m.out.p, fm = p.lg ? FMR(p.lg) : null; return [`${p.pres || 0}/${dsTG(p.t)} presenze`, fm != null ? 'fm ' + f(fm, 2) : '', relT(m.relO), LONG.includes(m.out.n) || p.st == 'infortunato' ? 'infortunato' : ''].filter(Boolean).join(' · ') };
+  const inT = m => [m.kind == 'in forma' ? 'ultimi voti ' + f(m.x.fo, 1) : '', 'fm ' + f(m.x.fm, 2) + ' in ' + m.x.pres, relT(m.rel)].filter(Boolean).join(' · ');
+  const pairRow = m => `<div class="dsp"><div class="dmain"><div class="dsio"><span class="ico o">↓</span><span><b>${xesc(sn(m.out.n))}</b> <span class="mut">${m.out.r}</span><small>${outT(m)}</small></span></div>
+      <div class="dsio"><span class="ico i">↑</span><span><b>${xesc(m.x.n)}</b> <span class="mut">${xesc(m.x.t)}</span><small>${inT(m)}</small></span></div></div><span class="dg">+${f(m.g, 1)}</span></div>`;
+  const faH = `<div class="lbl">MERCATO SVINCOLATI</div>${R.faTop.length ? `<div class="card2 lst">${R.faTop.map(pairRow).join('')}
+      ${R.faMore && R.faMore.length ? `<details class="dsmore"><summary>Altri ${R.faMore.length} svincolati utili</summary>${R.faMore.map(pairRow).join('')}</details>` : ''}
+      <p class="hint" style="margin:8px">↓ chi svincolare, ↑ chi prendere. + = punti a giornata in più per la rosa (stima). Le prime ${R.faTop.length} mosse usano giocatori diversi: si possono fare tutte.</p></div>`
+    : '<div class="card2"><p class="mut" style="margin:0 8px">Nessuno svincolato migliora davvero la tua rosa adesso.</p></div>'}`;
+  /* 4. scambi (due che usano lo stesso giocatore non si possono fare entrambi) */
   const TR2 = []; R.trTop.forEach(x => { if (TR2.length < 2 && !TR2.some(y => y.give.some(a => x.give.some(b => a.n == b.n)))) TR2.push(x) }); DS_TR2 = TR2;
   const trH = `<div class="lbl">SCAMBI DA PROPORRE</div>${TR2.length ? TR2.map((x, i) => `<div class="card2 dst"><div class="dsh"><b>${xesc(x.t)}</b><span class="pill ${x.acc == 3 ? 'k-ok' : x.acc == 2 ? 'k-mut' : 'k-warn'}">${x.acc == 3 ? 'conviene anche a lui' : x.acc == 2 ? 'alla pari per lui' : 'difficile che accetti'}</span></div>
       <div class="dsx"><div><small>DAI</small>${x.give.map(g => `<div>${dsN(g)} <span class="mut">${g.r}</span></div>`).join('')}</div><span class="ar">→</span><div><small>RICEVI</small>${x.get.map(g => `<div>${dsN(g)} <span class="mut">${g.r}</span></div>`).join('')}</div></div>
       <div class="mut dsmeta">Fantamedia: dai ${f(dsFM(x.give), 2)}, ricevi ${f(dsFM(x.get), 2)}</div><div class="mut dsmeta">Tu ${sg(x.gm)} punti a giornata · lui ${Math.abs(x.gt) < .05 ? 'pari' : sg(x.gt)}${x.riv ? ' · <b style="color:#E5484D">attenzione: è una tua rivale in classifica</b>' : ''}</div>
       <button class="btn wide" style="margin-top:10px" onclick="dsShare(${i})">Proponi su WhatsApp</button></div>`).join('') : '<div class="card2"><p class="mut" style="margin:0 8px">Questa settimana non trovo scambi che convengano a te e che l’altro avrebbe motivo di accettare.</p></div>'}`;
-  const cutH = R.cutTop && R.cutTop.length ? `<div class="lbl">DA SVINCOLARE · TOP ${R.cutTop.length}</div><div class="card2 lst">${R.cutTop.map((c, i) => `<div class="dsm"><span class="dsno">${i + 1}</span><span class="rl">${c.x.r}</span><div class="dmain"><b>${xesc(c.x.n)}</b> <span class="mut">${xesc(c.x.p.t || '')}</span><small>${c.pres} presenze su ${c.G}${c.fm != null ? ' · fantamedia ' + f(c.fm, 2) : ''} · ${c.rel.c == 2 ? 'gioca quasi sempre' : c.rel.c == 1 ? 'gioca a metà' : 'gioca poco'}${LONG.includes(c.x.n) || c.x.p.st == 'infortunato' ? ' · infortunato' : ''}${c.rep ? `<br>Al suo posto: <b>${xesc(c.rep.x.n)}</b> (${xesc(c.rep.x.t)}) +${f(c.rep.g, 1)} punti a giornata` : '<br>Nessuno svincolato lo migliora davvero'}</small></div><span class="dsv">${c.marg < .05 ? '0' : '−' + f(c.marg, 1)}</span></div>`).join('')}<p class="hint" style="margin:8px">A destra: punti a giornata che la rosa perde senza di lui (stima, con i cambi automatici). Contano soprattutto le presenze: chi non gioca non porta punti.</p></div>` : '';
-  const seH = R.sell.length ? `<div class="lbl">DA USARE COME MERCE DI SCAMBIO</div><div class="card2 lst">${R.sell.map(s => `<div class="dsm"><span class="rl">${s.x.r}</span><div class="dmain"><b>${xesc(s.x.n)}</b><small>${xesc(s.why.join(' · '))}</small></div></div>`).join('')}</div>` : '';
-  const foot = `<div class="hint" style="margin-top:16px">Stime (+ = punti a giornata in più) sulle rose ${ro ? 'del ' + new Date(ro.ts).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) : 'del file iniziale'}. Dopo un acquisto carica l’Excel delle rose da ↻ Aggiorna.</div>`;
-  return head + plan + diag + faH + cutH + trH + seH + foot }
-/* «Lunghezza della rosa»: per ogni reparto chi gioca quasi sempre, a metà o quasi mai dietro ai titolari, e quanto spesso resti corto */
-function dsDepthH(R) {
+  const foot = `<div class="hint" style="margin-top:16px">Stime sulle rose ${ro ? 'del ' + new Date(ro.ts).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) : 'del file iniziale'}. Dopo un acquisto carica l’Excel delle rose da ↻ Aggiorna.</div>`;
+  return head + plan + rosa + faH + trH + foot }
+/* «La tua rosa»: per reparto forza (rispetto alla lega) e lunghezza (chi gioca davvero dietro ai titolari), più il rischio di giocare in 10 */
+function dsRosaH(R) {
   const D = R.depth; if (!D) return '';
   const pc = v => v < .01 ? 'meno dell’1%' : Math.round(v * 100) + '%', nm = xs => xs.map(o => xesc(sn(o.x.n))).join(', ');
-  const LV = { corta: ['Corta', 'k-bad'], giusta: ['Giusta', 'k-mut'], lunga: ['Lunga', 'k-ok'] };
-  const rows = D.out.map(d => {
-    const a = d.rs.filter(o => o.c == 2), b = d.rs.filter(o => o.c == 1), c = d.rs.filter(o => o.c == 0), lines = [];
-    const tit = d.r == 'P' ? 'il titolare' : `i ${d.need} titolari`;
-    if (d.r == 'P') lines.push(a.length ? `Riserva che gioca: ${nm(a)}` : `Riserve che giocano poco: ${nm(d.rs) || 'nessuna'}`);
-    else {
-      lines.push(a.length ? `Dietro ${tit} giocano quasi sempre: <b>${nm(a)}</b>` : `Dietro ${tit} <b>nessuno gioca quasi sempre</b>`);
-      if (b.length) lines.push(`A metà (ballottaggio o spesso dalla panchina): ${nm(b)}`);
-      if (c.length) lines.push(`Quasi mai: ${nm(c)}`);
-      if (d.shaky.length) lines.push(`Anche tra i titolari non è fisso: ${d.shaky.map(x => xesc(sn(x.n))).join(', ')}`) }
-    if (d.r != 'P' || d.g >= .05) lines.push(`Giornate in cui ti manca un titolare fisso: <b>${pc(d.g)}</b> · media lega ${pc(d.avg)}`);
-    if (d.fix) lines.push(`<span class="dsfix">Per allungarlo: <b>${xesc(d.fix.x.n)}</b> <span class="mut">${xesc(d.fix.x.t)}</span>, svincolato che gioca quasi sempre, al posto di ${xesc(sn(d.fix.out.n))}: giornate senza un titolare fisso ${pc(d.g)} → ${pc(d.fix.g2)}${d.v10 >= .005 ? ` · in 10 da questo reparto ${pc(d.v10)} → ${pc(d.fix.v2)}` : ''}${Math.abs(d.fix.gn) >= .05 ? ` · ${sg(d.fix.gn)} punti a giornata` : ''}</span>`);
-    else if (d.lv == 'corta') lines.push('Tra gli svincolati non c’è chi gioca sempre in questo ruolo: cercalo negli scambi.');
-    return `<div class="dsd"><div class="dsh"><b>${DS_RP[d.r]}</b><span class="pill ${LV[d.lv][1]}">${LV[d.lv][0]} · ${d.rk}ª su ${TEAMS.length}</span></div><small>${lines.join('<br>')}</small></div>` }).join('');
-  const sh = D.out.filter(d => d.lv == 'corta' && d.r != 'P').sort((a, b) => b.g - a.g)[0];
-  const lead = sh ? `<p class="dslead">Il punto debole della rosa è la <b>panchina ${{ D: 'in difesa', C: 'a centrocampo', A: 'in attacco' }[sh.r]}</b>: quando salta un titolare entra chi parte spesso dalla panchina (voto basso o nessun voto). Meglio una riserva normale che gioca sempre che una più forte in ballottaggio.</p>` : `<p class="dslead">La rosa non ha reparti corti rispetto alla lega.</p>`;
-  const anyM = D.out.some(d => d.rs.some(o => o.m));
-  /* giocare in 10: probabilità a giornata, volte attese nel resto della stagione e da quale reparto nasce */
+  const LV = { corta: ['corta', 'k-bad'], giusta: ['lunghezza ok', 'k-mut'], lunga: ['lunga', 'k-ok'] };
   const times = D.ten * D.left, src = D.out.slice().sort((a, b) => b.v10 - a.v10)[0];
+  const AT = { P: 'in porta', D: 'in difesa', C: 'a centrocampo', A: 'in attacco' };
   const tenH = `<div class="dsten"><div class="dsh"><b>Giocare con un uomo in meno</b><span class="pill ${D.tenRk >= 7 ? 'k-bad' : D.tenRk <= 3 ? 'k-ok' : 'k-mut'}">${D.tenRk}ª su ${TEAMS.length}</span></div>
-    <div class="dsnum2"><div><b>${pc(D.ten)}</b><small>a giornata (stima)</small></div><div><b>${times < .5 ? 'meno di 1' : '~' + Math.round(times)}</b><small>volt${times >= 1.5 ? 'e' : 'a'} nelle ${D.left} giornate che restano</small></div><div><b>${pc(D.tenAvg)}</b><small>media lega</small></div></div>
-    ${src && src.v10 >= .01 ? `<small>Nasce soprattutto ${{ P: 'in porta', D: 'in difesa', C: 'a centrocampo', A: 'in attacco' }[src.r]}: se non prendono voto ${src.need > 1 ? 'i titolari' : 'il titolare'} e le riserve, il posto resta vuoto (cambi solo nello stesso ruolo). È un minimo: infortuni e turni di riposo spesso arrivano insieme.</small>` : '<small>È una stima: infortuni e turni di riposo spesso arrivano insieme.</small>'}</div>`;
-  return `<div class="lbl">LUNGHEZZA DELLA ROSA</div><div class="card2 lst">${tenH}${lead}${rows}<p class="hint" style="margin:8px">Calcolato sul ${D.fk}. «Quasi sempre» = ${anyM ? 'gioca in media più di 60 minuti a partita (minuti da xGstats; senza minuti, prende voto in 8 partite su 10)' : 'prende voto in almeno 8 partite su 10'}; le percentuali sono stime.</p></div>` }
+    <div class="dsnum2"><div><b>${pc(D.ten)}</b><small>a giornata</small></div><div><b>${times < .5 ? 'meno di 1' : '~' + Math.round(times)}</b><small>volt${times >= 1.5 ? 'e' : 'a'} su ${D.left} giornate</small></div><div><b>${pc(D.tenAvg)}</b><small>media lega</small></div></div>
+    <small>Stima minima (infortuni e riposi spesso arrivano insieme)${src && src.v10 >= .01 ? `; il rischio nasce soprattutto ${AT[src.r]}` : ''}.</small></div>`;
+  const rows = D.out.map(d => {
+    const dg = R.diag.find(x => x.r == d.r) || { rk: '-', lv: 'nella media', notes: [] };
+    const a = d.rs.filter(o => o.c == 2), b = d.rs.filter(o => o.c == 1), c = d.rs.filter(o => o.c == 0);
+    const res = [a.length ? `gioca sempre ${nm(a)}` : d.r != 'P' ? '<b>nessuna riserva gioca sempre</b>' : '', b.length ? `a metà ${nm(b)}` : '', c.length ? `poco ${nm(c)}` : ''].filter(Boolean).join(' · ');
+    const lines = [`Riserve: ${res || 'nessuna'}`];
+    if (d.shaky.length) lines.push(`Titolari non fissi: ${d.shaky.map(x => xesc(sn(x.n))).join(', ')}`);
+    dg.notes.filter(n => !/merce di scambio/.test(n)).forEach(n => lines.push(xesc(n.charAt(0).toUpperCase() + n.slice(1))));
+    return `<div class="dsd"><div class="dsh"><b>${DS_RP[d.r]}</b><span class="dspl"><span class="pill ${dg.lv == 'forte' ? 'k-ok' : dg.lv == 'debole' ? 'k-bad' : 'k-mut'}">forza ${dg.rk}ª</span><span class="pill ${LV[d.lv][1]}">${LV[d.lv][0]}</span></span></div><small>${lines.join('<br>')}</small></div>` }).join('');
+  const anyM = D.out.some(d => d.rs.some(o => o.m));
+  return `<div class="lbl">LA TUA ROSA</div><div class="card2 lst">${tenH}${rows}<p class="hint" style="margin:8px">Forza: posizione nella lega (1ª = la migliore). Lunghezza sul ${D.fk}: «gioca sempre» = ${anyM ? 'più di 60 minuti a partita in media' : 'voto in 8 partite su 10'}.</p></div>` }
 const dsKey = () => [CURG, VUPD, DUPD, MUST.join(), (LS.get('ro_up', null) || {}).ts || 0].join('|');
 
 (function () {
@@ -313,7 +293,8 @@ const dsKey = () => [CURG, VUPD, DUPD, MUST.join(), (LS.get('ro_up', null) || {}
 .dsm{display:flex;align-items:center;gap:12px;padding:10px 8px;border-bottom:1px solid var(--line)}.dsm:last-child{border:0}
 .dsm .rl{width:28px;height:28px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-size:12px;font-weight:600;flex:none}
 .dsm .dmain{flex:1;min-width:0}.dsm small{display:block;color:var(--mut);font-size:12.5px;line-height:1.35}
-.dsm .dsno{width:16px;flex:none;text-align:right;color:var(--mut);font:600 14px "Barlow Condensed",sans-serif}.dsm .dsv{font:700 20px "Barlow Condensed",sans-serif;color:var(--mut)}.dsm .dg{font:700 20px "Barlow Condensed",sans-serif;color:#30A46C}
+.dsm .dsno{width:16px;flex:none;text-align:right;color:var(--mut);font:600 14px "Barlow Condensed",sans-serif}.dsp{display:flex;align-items:center;gap:10px;padding:10px 8px;border-bottom:1px solid var(--line)}.dsp:last-of-type{border:0}.dsp .dmain{flex:1;min-width:0}.dsio{display:flex;gap:8px;align-items:flex-start;margin:2px 0}.dsio small{display:block;color:var(--mut);font-size:12.5px;line-height:1.3}.dsio .ico{width:20px;flex:none;font-weight:700;text-align:center}.dsio .ico.o{color:var(--mut)}.dsio .ico.i{color:#30A46C}.dsp .dg{font:700 20px "Barlow Condensed",sans-serif;color:#30A46C}.dsmore summary{padding:10px 8px;color:var(--acc,#123E85);font-weight:600;cursor:pointer}.dspl{display:flex;gap:6px}
+.dsm .dsv{font:700 20px "Barlow Condensed",sans-serif;color:var(--mut)}.dsm .dg{font:700 20px "Barlow Condensed",sans-serif;color:#30A46C}
 .dst{margin-bottom:10px;padding:16px}.dsx{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin-top:10px}
 .dsx small{display:block;color:var(--mut);font-size:11px;letter-spacing:.04em}.dsx .ar{font-size:20px;color:var(--mut)}.dsx>div:last-child{text-align:right}
 .dsmeta{margin-top:6px;font-size:13px}
