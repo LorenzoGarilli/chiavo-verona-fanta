@@ -214,7 +214,15 @@ function dsBuild() {
     if (over) why.push('segna molto più delle occasioni che crea: i gol caleranno');
     return why.length ? { x, why, marg } : null }).filter(Boolean).sort((a, b) => a.marg - b.marg).slice(0, 4);
 
-  DSR = { diag, weakR, depth, faTop, trTop, sell, V0, str, rank, T, val, ts: Date.now() };
+  /* --- 5. da svincolare: chi porta meno alla rosa (valore × presenze, con i cambi automatici), poi chi gioca meno.
+     Per ognuno il miglior svincolato dello stesso ruolo che prenderebbe il suo posto. --- */
+  const cut = mine.filter(x => !MUST.includes(x.n)).map(x => {
+    const marg = V0 - dsTeamVal(mine.filter(z => z !== x)), rel = dsRelQ(x), fm = x.p.lg ? FMR(x.p.lg) : null, G = dsTG(x.p.t);
+    const rep = fa.filter(m => m.out === x).sort((a, b) => b.g - a.g)[0] || null;
+    return { x, marg, rel, fm, pres: x.p.pres || 0, G, rep, sc: marg + .01 * (x.p.pres || 0) / Math.max(1, G) * 10 + (fm != null ? .03 * (fm - 6) : 0) } });
+  cut.sort((a, b) => a.sc - b.sc);
+  const cutTop = cut.slice(0, 5);
+  DSR = { diag, weakR, depth, faTop, cutTop, trTop, sell, V0, str, rank, T, val, ts: Date.now() };
   return DSR }
 
 /* impatto sulla stagione (podio) delle mosse migliori: simulazioni con gli stessi numeri casuali */
@@ -261,9 +269,10 @@ function vDS() {
       <div class="dsx"><div><small>DAI</small>${x.give.map(g => `<div>${dsN(g)} <span class="mut">${g.r}</span></div>`).join('')}</div><span class="ar">→</span><div><small>RICEVI</small>${x.get.map(g => `<div>${dsN(g)} <span class="mut">${g.r}</span></div>`).join('')}</div></div>
       <div class="mut dsmeta">Fantamedia: dai ${f(dsFM(x.give), 2)}, ricevi ${f(dsFM(x.get), 2)}</div><div class="mut dsmeta">Tu ${sg(x.gm)} punti a giornata · lui ${Math.abs(x.gt) < .05 ? 'pari' : sg(x.gt)}${x.riv ? ' · <b style="color:#E5484D">attenzione: è una tua rivale in classifica</b>' : ''}</div>
       <button class="btn wide" style="margin-top:10px" onclick="dsShare(${i})">Proponi su WhatsApp</button></div>`).join('') : '<div class="card2"><p class="mut" style="margin:0 8px">Questa settimana non trovo scambi che convengano a te e che l’altro avrebbe motivo di accettare.</p></div>'}`;
+  const cutH = R.cutTop && R.cutTop.length ? `<div class="lbl">DA SVINCOLARE · TOP ${R.cutTop.length}</div><div class="card2 lst">${R.cutTop.map((c, i) => `<div class="dsm"><span class="dsno">${i + 1}</span><span class="rl">${c.x.r}</span><div class="dmain"><b>${xesc(c.x.n)}</b> <span class="mut">${xesc(c.x.p.t || '')}</span><small>${c.pres} presenze su ${c.G}${c.fm != null ? ' · fantamedia ' + f(c.fm, 2) : ''} · ${c.rel.c == 2 ? 'gioca quasi sempre' : c.rel.c == 1 ? 'gioca a metà' : 'gioca poco'}${LONG.includes(c.x.n) || c.x.p.st == 'infortunato' ? ' · infortunato' : ''}${c.rep ? `<br>Al suo posto: <b>${xesc(c.rep.x.n)}</b> (${xesc(c.rep.x.t)}) +${f(c.rep.g, 1)} punti a giornata` : '<br>Nessuno svincolato lo migliora davvero'}</small></div><span class="dsv">${c.marg < .05 ? '0' : '−' + f(c.marg, 1)}</span></div>`).join('')}<p class="hint" style="margin:8px">A destra: punti a giornata che la rosa perde senza di lui (stima, con i cambi automatici). Contano soprattutto le presenze: chi non gioca non porta punti.</p></div>` : '';
   const seH = R.sell.length ? `<div class="lbl">DA USARE COME MERCE DI SCAMBIO</div><div class="card2 lst">${R.sell.map(s => `<div class="dsm"><span class="rl">${s.x.r}</span><div class="dmain"><b>${xesc(s.x.n)}</b><small>${xesc(s.why.join(' · '))}</small></div></div>`).join('')}</div>` : '';
   const foot = `<div class="hint" style="margin-top:16px">Stime (+ = punti a giornata in più) sulle rose ${ro ? 'del ' + new Date(ro.ts).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) : 'del file iniziale'}. Dopo un acquisto carica l’Excel delle rose da ↻ Aggiorna.</div>`;
-  return head + plan + diag + faH + trH + seH + foot }
+  return head + plan + diag + faH + cutH + trH + seH + foot }
 /* «Lunghezza della rosa»: per ogni reparto chi gioca quasi sempre, a metà o quasi mai dietro ai titolari, e quanto spesso resti corto */
 function dsDepthH(R) {
   const D = R.depth; if (!D) return '';
@@ -304,7 +313,7 @@ const dsKey = () => [CURG, VUPD, DUPD, MUST.join(), (LS.get('ro_up', null) || {}
 .dsm{display:flex;align-items:center;gap:12px;padding:10px 8px;border-bottom:1px solid var(--line)}.dsm:last-child{border:0}
 .dsm .rl{width:28px;height:28px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-size:12px;font-weight:600;flex:none}
 .dsm .dmain{flex:1;min-width:0}.dsm small{display:block;color:var(--mut);font-size:12.5px;line-height:1.35}
-.dsm .dsno{width:16px;flex:none;text-align:right;color:var(--mut);font:600 14px "Barlow Condensed",sans-serif}.dsm .dg{font:700 20px "Barlow Condensed",sans-serif;color:#30A46C}
+.dsm .dsno{width:16px;flex:none;text-align:right;color:var(--mut);font:600 14px "Barlow Condensed",sans-serif}.dsm .dsv{font:700 20px "Barlow Condensed",sans-serif;color:var(--mut)}.dsm .dg{font:700 20px "Barlow Condensed",sans-serif;color:#30A46C}
 .dst{margin-bottom:10px;padding:16px}.dsx{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin-top:10px}
 .dsx small{display:block;color:var(--mut);font-size:11px;letter-spacing:.04em}.dsx .ar{font-size:20px;color:var(--mut)}.dsx>div:last-child{text-align:right}
 .dsmeta{margin-top:6px;font-size:13px}
