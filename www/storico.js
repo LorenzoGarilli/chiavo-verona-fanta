@@ -23,6 +23,27 @@ function stoMatch(g) {
 const stoK = (a, b) => a > b ? 'w' : a == b ? 'd' : 'l';
 
 /* i momenti chiave, massimo 4 righe */
+/* fortuna: punti veri contro punti previsti prima della chiusura, per te e per lui.
+   Sopra/sotto le attese solo da 4 punti (una giornata normale balla di ±7-8). Verdetto sulla differenza netta (tua − sua)
+   e su cosa sarebbe successo con i punti previsti. */
+function stoLuck(M) {
+  const e = M.e; if (!e || !e.pred || e.pred.ma == null) return null;
+  const dm = M.me - e.pred.ma, dop = M.op - e.pred.mo, net = dm - dop;
+  const how = d => Math.abs(d) < 4 ? 'in linea con le attese' : d >= 10 ? 'molto sopra le attese' : d > 0 ? 'sopra le attese' : d <= -10 ? 'molto sotto le attese' : 'sotto le attese';
+  const sg2 = d => (d >= 0 ? '+' : '−') + f(Math.abs(d), 1);
+  const k = stoK(gol(M.me), gol(M.op)), k0 = stoK(gol(e.pred.ma), gol(e.pred.mo)), ord = { l: 0, d: 1, w: 2 };
+  /* il verdetto guarda prima il risultato: migliore di quello che davano i punti previsti = fortunato, peggiore = sfortunato;
+     stesso esito: conta solo lo scarto netto, ma senza effetto sul risultato */
+  const v = ord[k] > ord[k0] ? ['Fortunato', 'k-ok'] : ord[k] < ord[k0] ? ['Sfortunato', 'k-bad']
+    : net >= 6 ? ['Un po’ fortunato, ma non è servito', 'k-mut'] : net <= -6 ? ['Un po’ sfortunato, ma non è costato', 'k-mut'] : ['Né fortuna né sfortuna', 'k-mut'];
+  const res = { w: 'vinta', d: 'pareggiata', l: 'persa' };
+  const chg = k == k0 ? `Con i punti previsti sarebbe finita ${gol(e.pred.ma)}-${gol(e.pred.mo)}: stesso esito, la fortuna non ha cambiato il risultato.`
+    : `Con i punti previsti sarebbe finita ${gol(e.pred.ma)}-${gol(e.pred.mo)} (${res[k0]}): ${ord[k] > ord[k0]
+      ? (net < 0 ? 'in punti è andata peggio del previsto, ma le soglie dei gol ti hanno dato una mano' : 'gli scarti ti hanno dato una mano')
+      : (net > 0 ? 'in punti è andata meglio del previsto, ma le soglie dei gol ti hanno girato contro' : 'gli scarti ti hanno tolto qualcosa')}.`;
+  return { v, rows: [['Tu', M.me, e.pred.ma, dm, how(dm)], ['Lui', M.op, e.pred.mo, dop, how(dop)]], sg2, chg,
+    est: !(M.uff || (e.real && e.real.opVera)) } }
+
 function stoMoments(M) {
   const F = RULES.first, S = RULES.step, out = [], a = gol(M.me), b = gol(M.op), k = stoK(a, b);
   const res = (x, y) => ({ w: 'avresti vinto', d: 'sarebbe finita pari', l: 'avresti perso' })[stoK(x, y)];
@@ -36,7 +57,7 @@ function stoMoments(M) {
   const day = CAL.filter(x => x.g == M.g && x.ok && x.hs != null).flatMap(x => [[x.h, x.hs], [x.a, x.as]]);
   if (M.uff && day.length >= 6) {
     const others = day.filter(x => x[0] != MY), beat = others.filter(x => gol(x[1]) < a).length, draw = others.filter(x => gol(x[1]) == a).length, rk = day.filter(x => x[1] > M.me).length + 1;
-    const luck = k == 'l' && beat >= others.length / 2 ? ': sfortunato' : k == 'w' && beat < others.length / 2 ? ': fortunato' : '';
+    const luck = k == 'l' && beat >= others.length / 2 ? ': hai trovato l’avversario sbagliato' : k == 'w' && beat < others.length / 2 ? ': ti è andata bene con l’avversario' : '';
     out.push(`Il tuo punteggio è il <b>${rk}°</b> su ${day.length} della giornata: ${beat ? `avresti battuto ${beat} squadre su ${others.length}` : 'non avresti battuto nessuno'}${draw ? `${beat ? ' e pareggiato con' : ', pareggiato con'} ${draw}` : ''}${luck}.`) }
   /* dalla pagella: chi è rimasto senza voto e chi è entrato (il modificatore è già in «Previsto e fatto») */
   const e = M.e;
@@ -70,6 +91,9 @@ function stoOpen(g) {
     <div class="stp"><span>${f(M.me)}</span><small>punti${M.uff ? '' : ' (stima dai voti)'}</small><span>${f(M.op)}</span></div>
     <div class="stv"><span class="pill ${k == 'w' ? 'k-ok' : k == 'l' ? 'k-bad' : 'k-mut'}">${lab}</span>${pr ? ` <span class="mut">prima della chiusura ti davo ${pc(pr.w)} vinta · ${pc(pr.d)} pari · ${pc(pr.l)} persa</span>` : ''}</div>
     ${stoSc(e) ? `<div class="stprev">Previsto <b>${stoSc(e)}</b>${stoSc(e).replace(/ – /, '-') == a + '-' + b ? ' <span class="pill k-ok">indovinato</span>' : ''}</div>` : ''}</div>
+  ${(() => { const L = stoLuck(M); if (!L) return ''; return `<div class="ulbl">Fortuna</div><div class="card2 stlk"><div class="dsh"><b>${L.v[0]}</b><span class="pill ${L.v[1]}">${L.sg2(L.rows[0][3] - L.rows[1][3])} netti</span></div>
+    ${L.rows.map(r => `<div class="stlr"><span>${r[0]}</span><span class="mut">${f(r[1])} fatti · ${f(r[2])} previsti</span><b class="${Math.abs(r[3]) < 4 ? '' : r[3] > 0 ? 'up' : 'dn'}">${L.sg2(r[3])}</b><small>${r[4]}</small></div>`).join('')}
+    <p class="mut" style="margin:8px 0 0;font-size:13px">${L.chg}${L.est ? ' I suoi punti sono una stima: non c’è la sua formazione vera né il risultato inserito.' : ''}</p></div>` })()}
   ${mo.length ? `<div class="ulbl">Momenti chiave</div><ul class="stmo">${mo.map(t => `<li>${t}</li>`).join('')}</ul>` : ''}
   ${e && e.pred && e.real ? `<div class="ulbl">Previsto e fatto</div><div class="stpg">${pgRound(g, e)}</div>` : ''}
   ${P ? `<div class="ulbl">Classifica</div><div class="stcl">Dopo la giornata ${g}: <b>${P.pos}°</b> con ${P.pt} punti${P0 ? (P0.pos != P.pos ? ` (${P0.pos > P.pos ? 'su' : 'giù'} di ${Math.abs(P0.pos - P.pos)} da ${P0.pos}°)` : ' (stessa posizione)') : ''}.</div>` : ''}
@@ -84,7 +108,7 @@ function stoOpen(g) {
 .stl .strow:first-child{border-top:0}.stg{font-weight:700;color:var(--mut);width:34px;flex:none;font-variant-numeric:tabular-nums}.stm{flex:1;min-width:0}.stm b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stm small{color:var(--mut);font-size:13px}.stm i{font-style:normal;font-weight:700}.stm i.up{color:var(--ok,#1C8A4C)}.stm i.dn{color:var(--bad,#C2372B)}
 .str{font:700 18px/1 "Barlow Condensed",sans-serif;padding:6px 9px;border-radius:9px;background:var(--line);min-width:42px;text-align:center}.str.w{background:color-mix(in srgb,var(--ok,#1C8A4C) 16%,transparent);color:var(--ok,#1C8A4C)}.str.lv{font:700 12px/1 Inter,system-ui,sans-serif;letter-spacing:.06em;color:var(--bad,#C2372B);padding:9px 8px}.str.l{background:color-mix(in srgb,var(--bad,#C2372B) 13%,transparent);color:var(--bad,#C2372B)}
-.stprev{margin-top:8px;font-size:15px;color:var(--mut)}.stprev b{color:var(--ink);font-size:17px}.sthd{text-align:center;margin:4px 0 6px}.sthd>small{color:var(--mut);font-weight:600}.sts{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;margin:10px 0 4px}.sts span{font-size:14px;line-height:1.2}
+.stlk{padding:14px 16px}.stlr{display:grid;grid-template-columns:44px 1fr auto;gap:2px 10px;align-items:baseline;margin-top:8px}.stlr small{grid-column:2/4;color:var(--mut);font-size:12px}.stlr b{font-variant-numeric:tabular-nums}.stlr b.up{color:var(--ok,#1C8A4C)}.stlr b.dn{color:var(--bad,#C2372B)}.stprev{margin-top:8px;font-size:15px;color:var(--mut)}.stprev b{color:var(--ink);font-size:17px}.sthd{text-align:center;margin:4px 0 6px}.sthd>small{color:var(--mut);font-weight:600}.sts{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;margin:10px 0 4px}.sts span{font-size:14px;line-height:1.2}
 .sts em{font:700 44px/1 "Barlow Condensed",sans-serif;font-style:normal}.sts em.w{color:var(--acc,#123E85)}.stp{display:grid;grid-template-columns:1fr auto 1fr;align-items:baseline;gap:10px;font-variant-numeric:tabular-nums}.stp span{font-weight:700;font-size:17px}.stp small{color:var(--mut)}
 .stv{margin-top:10px;font-size:13px}.stv .mut{display:block;margin-top:6px}
 .stmo{margin:0;padding:12px 14px 12px 30px;background:var(--bg);border-radius:16px}.stmo li{margin:5px 0}
