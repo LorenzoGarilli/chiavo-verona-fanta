@@ -83,13 +83,21 @@ function pgSum(D, F) {
     const err = av(R.map(x => Math.abs(x.E.me - x.e.pred.ma))), bias = av(R.map(x => x.E.me - x.e.pred.ma));
     const pTrue = av(R.map(x => ({ w: x.e.pred.w, d: x.e.pred.d, l: Math.max(0, 1 - x.e.pred.w - x.e.pred.d) })[x.E.k]));
     const mdP = av(R.map(x => x.e.pred.md)), mdR = av(R.map(x => x.e.real.me.m));
-    const tl = (b, s) => `<div><b>${b}</b><small>${s}</small></div>`;
-    sum = `<div class="dk"><div style="font-size:15px;opacity:.85">Su ${n} ${n == 1 ? 'giornata' : 'giornate'}</div><div class="pgk">
-      ${tl('±' + f(err, 1), 'punti di errore medio')}
-      ${tl(Math.round(pTrue * 100) + '%', 'dato al risultato vero (a caso: 33%)')}
-      ${tl((bias >= 0 ? '+' : '') + f(bias, 1), bias >= 0 ? 'fai più punti del previsto' : 'fai meno punti del previsto')}
-      ${tl('+' + f(mdP, 1) + ' / +' + f(mdR, 1), 'modificatore previsto / vero')}</div>
-      ${n < 5 ? '<div style="font-size:12px;opacity:.7">Con meno di 5 giornate questi numeri ballano molto: prendili come primo segnale.</div>' : ''}</div>`;
+    const sg = v => (v >= 0 ? '+' : '−') + f(Math.abs(v), 1), one = n == 1, r0 = R[0];
+    const ek = { w: 'alla vittoria', d: 'al pareggio', l: 'alla sconfitta' }, pc = Math.round(pTrue * 100);
+    const row = (t, v, s) => `<div class="pgq"><div class="pgq1"><span>${t}</span><b>${v}</b></div><small>${s}</small></div>`;
+    const ptsV = one ? `${f(r0.e.pred.ma, 1)} → ${f(r0.E.me, 1)}` : `±${f(err, 1)}`;
+    const ptsS = one ? (Math.abs(bias) < 1.5 ? 'Previsti → fatti: quasi uguali.' : `Previsti → fatti: ${f(Math.abs(bias), 1)} punti ${bias > 0 ? 'in più' : 'in meno'} del previsto.`)
+      : `Errore medio tra punti previsti e fatti. In media fai ${f(Math.abs(bias), 1)} punti ${bias >= 0 ? 'in più' : 'in meno'} del previsto.`;
+    const resS = one ? `La probabilità che dava ${ek[r0.E.k]}, cioè a come è finita. Più è alta, più ci aveva visto giusto (a caso sarebbe 33%).`
+      : `In media, la probabilità che dava al risultato poi uscito. Più è alta, meglio indovina (a caso sarebbe 33%).`;
+    const modV = one ? `${sg(mdP)} → ${mdR > 0 ? '+' + f(mdR, 1) : '0'}` : `${sg(mdP)} → ${sg(mdR)}`;
+    const modS = one ? (mdR > 0 ? 'Bonus difesa previsto e preso.' : 'Il bonus difesa era previsto, ma non è scattato.') : 'Bonus difesa previsto e preso, in media a giornata.';
+    sum = `<div class="dk pgbox"><div class="pgt">Quanto ci ha preso l'app${one ? ` <span>giornata ${F[0]}</span>` : ` <span>su ${n} giornate</span>`}</div>
+      ${row('I tuoi punti', ptsV, ptsS)}
+      ${row('Il risultato', pc + '%', resS)}
+      ${row('Modificatore difesa', modV, modS)}
+      ${n < 5 ? '<div class="pgn">Servono più giornate per giudicare: per ora è solo un primo segnale.</div>' : ''}</div>`;
   }
   return sum }
 
@@ -101,5 +109,6 @@ function pgSum(D, F) {
 .pgl b{text-align:right;font-variant-numeric:tabular-nums}.pgl .mut{font-variant-numeric:tabular-nums}.pgh{font-size:11px;color:var(--mut);letter-spacing:.04em;text-transform:uppercase;padding-bottom:2px}.pgh b{font-weight:600}
 .pgok{color:var(--ok,#1C8A4C)}.pgno{color:var(--bad,#C2372B)}.pgv{margin-top:10px;font-size:14px}
 .pgs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.pgp{font-size:13px;padding:5px 10px;border-radius:999px;background:var(--soft,#EEF1F6)}.pgp small{font-weight:700}.pgp.up small{color:var(--ok,#1C8A4C)}.pgp.dn small{color:var(--bad,#C2372B)}
+.pgbox{padding:18px;gap:0}.pgt{font-size:17px;font-weight:700;margin-bottom:6px}.pgt span{font-size:13px;font-weight:500;opacity:.65;margin-left:4px}.pgq{padding:12px 0;border-top:1px solid rgba(255,255,255,.12)}.pgt+.pgq{border-top:0}.pgq1{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:15px;font-weight:600}.pgq1 b{font:700 24px/1.1 "Barlow Condensed",sans-serif;color:var(--acc2,#FFD23F);font-variant-numeric:tabular-nums;white-space:nowrap}.pgq small{display:block;font-size:13px;opacity:.75;line-height:1.35;margin-top:3px}.pgn{font-size:12px;opacity:.65;margin-top:6px}
 .pgk{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px}.pgk div{display:flex;flex-direction:column;gap:2px}.pgk b{font:700 26px/1.1 "Barlow Condensed",sans-serif;color:var(--acc2,#FFD23F)}.pgk small{font-size:12px;opacity:.75;line-height:1.3}`;
   document.head.appendChild(s) })();
