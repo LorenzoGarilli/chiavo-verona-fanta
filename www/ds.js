@@ -152,7 +152,7 @@ function dsBuild() {
     let best = null;
     mine.filter(y => y.r == x.r && !MUST.includes(y.n)).forEach(y => {
       const g = dsTeamVal(mine.filter(z => z !== y).concat([x])) - V0; if (!best || g > best.g) best = { g, out: y } });
-    if (best && best.g >= .12) fa.push({ x, out: best.out, g: best.g, kind: x.fo != null && x.fo - x.fm >= .5 && x.fo >= 7 ? 'in forma' : x.pres >= 8 && x.fm >= 6.4 ? 'solido' : 'utile' }) });
+    if (best && best.g >= .05) fa.push({ x, out: best.out, g: best.g, kind: x.fo != null && x.fo - x.fm >= .5 && x.fo >= 7 ? 'in forma' : x.pres >= 8 && x.fm >= 6.4 ? 'solido' : 'utile' }) });
   /* per allungare il reparto più corto: uno svincolato che gioca quasi sempre al posto di chi gioca meno */
   const shortR = depth.out.filter(d => d.lv == 'corta' && d.r != 'P').sort((a, b) => b.g - a.g)[0];
   if (shortR) {
@@ -168,8 +168,12 @@ function dsBuild() {
   const rkMy = {}; ['P', 'D', 'C', 'A'].forEach(r => rkMy[r] = rank(MY, r));
   fa.forEach(m => { const k = rkMy[m.x.r]; m.sc = m.g * (k >= 6 ? 1.3 : k <= 2 ? .75 : 1); m.weak = k >= 6 });
   fa.sort((a, b) => b.sc - a.sc);
-  const faTop = []; const usedOut = new Set();
-  for (const m of fa) { if (faTop.length >= 5) break; if (usedOut.has(m.out.n) && faTop.length >= 3) continue; faTop.push(m); usedOut.add(m.out.n) }
+  /* top 10: i primi 3 cambiano giocatori diversi (sono le mosse da fare davvero), poi i migliori per guadagno */
+  const faTop = [], usedOut = new Set();
+  for (const m of fa) { if (faTop.length >= 3) break; if (usedOut.has(m.out.n)) continue; faTop.push(m); usedOut.add(m.out.n) }
+  faTop.sort((a, b) => b.g - a.g);
+  const rest = fa.filter(m => !faTop.includes(m)).sort((a, b) => b.g - a.g).slice(0, 10 - faTop.length); faTop.push(...rest)
+  faTop.forEach(m => m.rel = dsRel(LG.indexOf(m.x.lg), m.x.pres, m.x.t, m.x.n, INJN[m.x.n]))
 
   /* --- 3. scambi (1 per 1 e 2 per 2, stessi ruoli: le rose di Leghe hanno un numero fisso per ruolo) --- */
   const S = standings(), pos = t => S.findIndex(s => s.t == t) + 1, myPos = pos(MY), myPt = (S.find(s => s.t == MY) || {}).pt || 0;
@@ -249,7 +253,8 @@ function vDS() {
       pl.tr ? `${pl.fa ? 'e proponi' : 'Proponi'} a <b>${xesc(pl.tr.t)}</b>: ${pl.tr.give.map(dsN).join(' + ')} per ${pl.tr.get.map(dsN).join(' + ')}` : ''].filter(Boolean).join(' ')}.</div>
       <div class="dsnum"><div><small>Punti a giornata</small><b>+${f(pl.gm, 1)}</b></div><div><small>Podio</small><b>${dsPc(pl.base.top3)} → <span style="color:var(--acc2,#4C8DFF)">${dsPc(pl.s.top3)}</span></b></div></div></div>` : '';
   const diag = `<div class="lbl">LA TUA ROSA, REPARTO PER REPARTO</div><div class="card2 lst">${R.diag.map(d => `<div class="dsd"><div class="dsh"><b>${DS_RP[d.r]}</b><span class="pill ${d.lv == 'forte' ? 'k-ok' : d.lv == 'debole' ? 'k-bad' : 'k-mut'}">${d.rk}ª su ${TEAMS.length}</span></div>${bar(d)}${d.notes.length ? `<small>${xesc(d.notes.join(' · '))}</small>` : ''}</div>`).join('')}</div>`;
-  const faH = dsDepthH(R) + `<div class="lbl">SVINCOLATI CHE TI SERVONO</div>${R.faTop.length ? `<div class="card2 lst">${R.faTop.slice(0, 3).map(m => `<div class="dsm"><span class="rl">${m.x.r}</span><div class="dmain"><b>${xesc(m.x.n)}</b> <span class="mut">${xesc(m.x.t)}</span><small>Al posto di ${xesc(sn(m.out.n))} · ${m.kind == 'in forma' ? 'in forma, ultimi voti ' + f(m.x.fo, 1) : 'fantamedia ' + f(m.x.fm, 2) + (m.x.pres ? ' in ' + m.x.pres : '')}</small></div><span class="dg">+${f(m.g, 1)}</span></div>`).join('')}</div>` : '<div class="card2"><p class="mut" style="margin:0 8px">Nessuno svincolato migliora davvero la tua rosa adesso.</p></div>'}`;
+  const faRow = (m, i) => `<div class="dsm"><span class="dsno">${i + 1}</span><span class="rl">${m.x.r}</span><div class="dmain"><b>${xesc(m.x.n)}</b> <span class="mut">${xesc(m.x.t)}</span><small>Al posto di ${xesc(sn(m.out.n))} · ${m.kind == 'in forma' ? 'in forma, ultimi voti ' + f(m.x.fo, 1) : 'fantamedia ' + f(m.x.fm, 2) + (m.x.pres ? ' in ' + m.x.pres : '')}${m.rel && m.rel.c == 2 ? ' · gioca quasi sempre' : m.rel && m.rel.c == 0 ? ' · gioca poco' : ''}</small></div><span class="dg">+${f(m.g, 1)}</span></div>`;
+  const faH = dsDepthH(R) + `<div class="lbl">SVINCOLATI CHE TI SERVONO · TOP ${R.faTop.length}</div>${R.faTop.length ? `<div class="card2 lst">${R.faTop.map(faRow).join('')}<p class="hint" style="margin:8px">+ = punti a giornata in più per la tua rosa (stima). I primi 3 sostituiscono giocatori diversi: si possono prendere insieme.</p></div>` : '<div class="card2"><p class="mut" style="margin:0 8px">Nessuno svincolato migliora davvero la tua rosa adesso.</p></div>'}`;
   /* due scambi che usano lo stesso giocatore non si possono fare entrambi: il secondo deve essere diverso */
   const TR2 = []; R.trTop.forEach(x => { if (TR2.length < 2 && !TR2.some(y => y.give.some(a => x.give.some(b => a.n == b.n)))) TR2.push(x) }); DS_TR2 = TR2;
   const trH = `<div class="lbl">SCAMBI DA PROPORRE</div>${TR2.length ? TR2.map((x, i) => `<div class="card2 dst"><div class="dsh"><b>${xesc(x.t)}</b><span class="pill ${x.acc == 3 ? 'k-ok' : x.acc == 2 ? 'k-mut' : 'k-warn'}">${x.acc == 3 ? 'conviene anche a lui' : x.acc == 2 ? 'alla pari per lui' : 'difficile che accetti'}</span></div>
@@ -299,7 +304,7 @@ const dsKey = () => [CURG, VUPD, DUPD, MUST.join(), (LS.get('ro_up', null) || {}
 .dsm{display:flex;align-items:center;gap:12px;padding:10px 8px;border-bottom:1px solid var(--line)}.dsm:last-child{border:0}
 .dsm .rl{width:28px;height:28px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-size:12px;font-weight:600;flex:none}
 .dsm .dmain{flex:1;min-width:0}.dsm small{display:block;color:var(--mut);font-size:12.5px;line-height:1.35}
-.dsm .dg{font:700 20px "Barlow Condensed",sans-serif;color:#30A46C}
+.dsm .dsno{width:16px;flex:none;text-align:right;color:var(--mut);font:600 14px "Barlow Condensed",sans-serif}.dsm .dg{font:700 20px "Barlow Condensed",sans-serif;color:#30A46C}
 .dst{margin-bottom:10px;padding:16px}.dsx{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin-top:10px}
 .dsx small{display:block;color:var(--mut);font-size:11px;letter-spacing:.04em}.dsx .ar{font-size:20px;color:var(--mut)}.dsx>div:last-child{text-align:right}
 .dsmeta{margin-top:6px;font-size:13px}
