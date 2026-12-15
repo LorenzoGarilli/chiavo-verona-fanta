@@ -6,10 +6,10 @@
 
 const CAL_N = 4;                                   /* quante partite mostrare */
 const CAL_LV = [                                   /* livelli: soglia su (P vittoria − P sconfitta) */
-  { min: .25, k: 'Facile', c: '#30A46C', s: 'Sulla carta sei favorito: è una partita da non sbagliare.' },
+  { min: .35, k: 'Facile', c: '#30A46C', s: 'Sulla carta sei favorito: è una partita da non sbagliare.' },
   { min: .08, k: 'Abbordabile', c: '#7CB342', s: 'Parti leggermente avanti: con la formazione giusta si vince.' },
   { min: -.08, k: 'Equilibrata', c: '#E0A100', s: 'Partita aperta: decidono i dettagli e la formazione.' },
-  { min: -.25, k: 'Difficile', c: '#F06C1F', s: 'Lui parte avanti: servono i tuoi migliori e un po’ di fortuna.' },
+  { min: -.35, k: 'Difficile', c: '#F06C1F', s: 'Lui parte avanti: servono i tuoi migliori e un po’ di fortuna.' },
   { min: -9, k: 'Molto difficile', c: '#E5484D', s: 'Sulla carta è dura: anche un pareggio sarebbe un buon risultato.' }];
 const calLv = d => CAL_LV.find(l => d >= l.min);
 let CALC = null;
@@ -56,7 +56,7 @@ function calBuild() {
     /* perché: rosa, forma, reparti, assenze, Serie A, andata */
         /* rose: la classifica delle rose esagera (sono tutte entro 2-3 punti a giornata): dico di quanto, non solo il posto */
     const dv = (R.val[MY] || 0) - (R.val[op] || 0);
-    why.push({ w: Math.abs(dv) * 2, t: Math.abs(dv) < .5 ? `Rose quasi alla pari: meno di mezzo punto a giornata di differenza.` : `La ${dv > 0 ? 'tua' : 'sua'} rosa vale circa ${f(Math.abs(dv), 1)} punti a giornata in più${Math.abs(dv) < 1.5 ? ' (poco: conta di più come gioca quel giorno)' : ''}.` });
+    why.push({ w: Math.abs(dv) * (m.g == CURG && sim && sim.w != null && !live ? 1 : 2), t: Math.abs(dv) < .5 ? `Rose quasi alla pari: meno di mezzo punto a giornata di differenza.` : `La ${dv > 0 ? 'tua' : 'sua'} rosa vale circa ${f(Math.abs(dv), 1)} punti a giornata in più${Math.abs(dv) < 1.5 ? ' (poco: conta di più come gioca quel giorno)' : ''}.` });
     const hs = H[op] || [], av = hs.length ? hs.reduce((a, b) => a + b, 0) / hs.length : LM;
     if (hs.length >= 3 && Math.abs(av - LM) >= 2) why.push({ w: Math.abs(av - LM) / 1.5, t: `In lega fa ${f(av, 1)} punti di media a giornata (media della lega ${f(LM, 1)}): ${av > LM ? 'rende più di quanto dice la rosa' : 'finora ha reso poco'}.` });
     const h3 = hs.slice(-3);
@@ -66,10 +66,14 @@ function calBuild() {
     const rr = ['P', 'D', 'C', 'A'].map(r => ({ r, k: R.rank(op, r) })), top = rr.filter(x => x.k <= 2), low = rr.filter(x => x.k >= 9);
     if (top.length) why.push({ w: 2.5, t: `${top.map(x => DS_RP[x.r]).join(' e ')} tra le migliori della lega: è il suo punto di forza.` });
     if (low.length) why.push({ w: 2.2, t: `${low.map(x => DS_RP[x.r]).join(' e ')} tra le più deboli della lega: è il suo punto debole.` });
-    const ahead = m.g - CURG + 1, out = opXI.filter(x => LONG.includes(x.n) && dsMiss(x.n, x.p.st) >= ahead).map(x => sn(x.n));
-    if (out.length) why.push({ w: 2 + out.length, t: `Gli mancano ancora ${out.join(', ')} (infortunat${out.length > 1 ? 'i' : 'o'}).` });
-    if (fm && Math.abs(fm.s) >= .6) why.push({ w: 1.5 + Math.abs(fm.s), t: `Serie A: incroci ${fm.s > 0 ? 'favorevoli' : 'difficili'} per i tuoi titolari (${sg(fm.s)} punti${(fm.s > 0 ? fm.good : fm.bad).length ? ': ' + (fm.s > 0 ? fm.good : fm.bad).slice(0, 3).join(', ') : ''}).` });
-    if (fo && Math.abs(fo.s) >= .6) why.push({ w: 1.5 + Math.abs(fo.s), t: `Serie A: incroci ${fo.s > 0 ? 'favorevoli' : 'difficili'} per i suoi titolari (${sg(fo.s)} punti${(fo.s > 0 ? fo.good : fo.bad).length ? ': ' + (fo.s > 0 ? fo.good : fo.bad).slice(0, 3).join(', ') : ''}).` });
+    const ahead = m.g - CURG + 1;
+    /* assenti: chi sarebbe nel suo 11 tipo a rosa sana (per valore quando gioca) e salta questa giornata */
+    const hXI = calXI(op, { T: { [op]: R.T[op].map(x => Object.assign({}, x, { v: x.b * Math.min(1, x.a + .3) })) } }),
+      gone = x => { const st = x.p && x.p.st; return m.g == CURG ? st == 'infortunato' || st == 'squalificato' : (LONG.includes(x.n) || st == 'infortunato') && dsMiss(x.n, st) >= ahead },
+      out = hXI.filter(gone).map(x => sn(x.n));
+    if (out.length) why.push({ w: 2 + 1.2 * out.length, t: `${m.g == CURG ? 'Questa giornata gli mancano' : 'Gli mancano ancora'} ${out.slice(0, 4).join(', ')}${out.length > 4 ? ` e altri ${out.length - 4}` : ''} (infortunat${out.length > 1 ? 'i' : 'o'} o squalificat${out.length > 1 ? 'i' : 'o'}).` });
+    if (fm && Math.abs(fm.s) >= .6) why.push({ w: 2 + 2 * Math.abs(fm.s), t: `Serie A: incroci ${fm.s > 0 ? 'favorevoli' : 'difficili'} per i tuoi titolari (${sg(fm.s)} punti${(fm.s > 0 ? fm.good : fm.bad).length ? ': ' + (fm.s > 0 ? fm.good : fm.bad).slice(0, 3).join(', ') : ''}).` });
+    if (fo && Math.abs(fo.s) >= .6) why.push({ w: 2 + 2 * Math.abs(fo.s), t: `Serie A: incroci ${fo.s > 0 ? 'favorevoli' : 'difficili'} per i suoi titolari (${sg(fo.s)} punti${(fo.s > 0 ? fo.good : fo.bad).length ? ': ' + (fo.s > 0 ? fo.good : fo.bad).slice(0, 3).join(', ') : ''}).` });
     const prev = CAL.find(x => x.ok && x.g < m.g && ((x.h == MY && x.a == op) || (x.a == MY && x.h == op)));
     if (prev) { const [x, y] = prev.res.split('-').map(Number), mine = prev.h == MY ? x : y, his = prev.h == MY ? y : x;
       why.push({ w: 1.2, t: `All’andata (G${prev.g}): ${mine > his ? 'vinta' : mine < his ? 'persa' : 'pareggiata'} ${mine}-${his} (${f(prev.h == MY ? prev.hs : prev.as, 1)} a ${f(prev.h == MY ? prev.as : prev.hs, 1)}).` }) }
@@ -81,7 +85,7 @@ function calBuild() {
     const S0 = S.find(s => s.t == MY) || { pt: 0 }, gap = ptOf(op) - S0.pt, myPos = pos(MY);
     /* scontro diretto: lui è vicino in classifica (entro 4 punti) e almeno uno dei due lotta per il podio */
     const direct = Math.abs(gap) <= 2 && Math.min(pos(op), myPos) <= 4, atTop = direct && Math.min(pos(op), myPos) == 1;
-    return { m, op, w, d, l, me, he, lv, why: why.slice(0, 4).map(x => x.t), pos: pos(op), pt: ptOf(op), src, sa: !!fxm, sw, direct, top: atTop, gap } }) }
+    return { m, op, w, d, l, me, he, lv, why: why.sort((a, b) => b.w - a.w).slice(0, 4).map(x => x.t), pos: pos(op), pt: ptOf(op), src, sa: !!fxm, sw, direct, top: atTop, gap } }) }
 
 /* quanto conta questa partita per la classifica: podio e vittoria della lega se la vinci o se la perdi */
 function calStake(x) {
