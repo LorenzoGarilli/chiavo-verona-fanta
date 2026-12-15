@@ -496,7 +496,7 @@ function vPitchOld(){return`<div class="card"><div class="hd"><h2 style="margin:
 function vOpp(){if(!sim)runSim();const s=sim,so=r=>OP.xi.filter(p=>p.r==r).reduce((a,p)=>a+p.xfp,0)/N[r],sm=r=>ME.xi.filter(p=>p.r==r).reduce((a,p)=>a+p.xfp,0)/N[r],R=Object.keys(N),w=[...R].sort((x,y)=>so(x)-so(y))[0],adv=[...R].sort((x,y)=>(sm(y)-so(y))-(sm(x)-so(x)))[0];
  const pre=CAL.filter(m=>m.ok&&((m.h==MY&&m.a==opn)||(m.a==MY&&m.h==opn))).map(m=>`G${m.g}: ${m.h} ${m.res} ${m.a}`).join(' · '),inj=INJ.filter(x=>x.o==opn);
  return`<div class="card"><h2>Pronostico</h2><div class="wdl"><div><b>${f(s.w*100,0)}%</b><span class="mut">vittoria</span></div><div><b>${f(s.d*100,0)}%</b><span class="mut">pareggio</span></div><div><b>${f(s.l*100,0)}%</b><span class="mut">sconfitta</span></div></div>
- <p style="margin:0">${Date.now()>=DEADLINE?'Proiezione con i voti già arrivati: ':'Punti attesi '}<b>${f(s.ma)}</b> contro <b>${f(s.mo)}</b>. Risultato più probabile: <b>${s.sc[0][0]}</b>.</p>
+ <p style="margin:0">${Date.now()>=DEADLINE?'Proiezione con i voti già arrivati: ':'Punti attesi '}<b>${f(s.ma)}</b> contro <b>${f(s.mo)}</b>. ${scTop(s).l.length>1?'Risultati più probabili':'Risultato più probabile'}: ${scTxt(s)}.</p>
  <details><summary>Come è calcolato</summary><p class="mut">${Date.now()>=DEADLINE?'Durante la giornata i giocatori che hanno già il voto contano con il fantavoto reale (chi resta senza voto vale 6, come un cambio dalla panchina); gli altri sono simulati. ':''}${s.lv?`Calcolato sulle due formazioni giocatore per giocatore, 6.000 partite simulate. Prima della giornata usavo anche lo storico dei punteggi in lega (${f(s.ph.w*100,0)}% di vittoria), che durante il live non serve più.`:`Media di due modelli statistici su 6.000 partite simulate: le due formazioni giocatore per giocatore (${f(s.pr.w*100,0)}% di vittoria) e i punteggi reali delle due squadre in lega (${f(s.ph.w*100,0)}%).`} Gol a ${RULES.first} punti e poi ogni ${RULES.step}; modificatore difesa medio +${f(s.mod)}. Scenario peggiore e migliore per te: ${f(s.qa[0])} – ${f(s.qa[1])}. Chi sposta di più il risultato: ${s.dr.map(([p])=>p.n).join(', ')}. Sono probabilità, non certezze.</p></details></div>
  <div class="card"><div class="hd"><h2 style="margin:0">${opn}</h2><select aria-label="Avversario" onchange="opn=this.value;recalc();draw()">${TEAMS.filter(t=>t!=MY).map(t=>`<option ${t==opn?'selected':''}>${t}</option>`).join('')}</select></div>
  <div class="li"><span class="g">Più pericolosi</span><span>${[...OP.xi].sort((a,b)=>b.xfp-a.xfp).slice(0,3).map(p=>`<a href="#" onclick="openP(${p.i});return false">${p.n}</a>`).join(', ')}</span></div>
@@ -933,13 +933,16 @@ function lvGoal(me,op){const n=4000,A=side(ME.xi,n,rng(31)),B=side(OP.xi,n,rng(3
  return`<div class="sec"><span>Verso il gol</span></div><div class="lvc lvc2">${row('Tu',me.s,A.tot,left(ME.xi),1)}${row(esc2(opn),op.s,B.tot,left(OP.xi),0)}</div>`}
 /* live: riquadro dedicato alle percentuali (vinci/pari/perdi grandi, barra, previsione di fine giornata) */
 let LVPA=null;
+/* risultati più probabili: spesso 3-4 risultati sono quasi alla pari (~11% l'uno), quindi li mostro insieme con la loro % */
+const scTop=S=>{const L=(S&&S.sc||[]).filter((x,i,a)=>x[1]>=a[0][1]-.015).slice(0,3);return{l:L.map(x=>x[0]),p:L.length?Math.round(L.reduce((u,x)=>u+x[1],0)/L.length*100):0}};
+const scTxt=(S,sep)=>{const T=scTop(S);return T.l.length?`<b>${T.l.map(x=>x.replace('-',sep||'-')).join(', ')}</b> (${T.l.length>1?'circa '+T.p+'% ciascuno':T.p+'%'})`:''};
 function lvOdds(W,D,L){const sc=sim&&sim.sc&&sim.sc[0],top=Math.max(W,D,L),
  t=(k,v,l)=>`<div class="lvo-t ${k}${v==top?' top':''}"><b class="big3">${v}</b><i>%</i><small>${l}</small></div>`,end=Date.now()>END.getTime();
  const say=W>=85?'Ormai è fatta':L>=85?'Serve un miracolo':W>=60?'Sei avanti':L>=60?'Sei sotto':Math.abs(W-L)<=8?'È aperta':W>L?'Leggermente avanti':'Leggermente sotto';
  return`<div class="sec"><span>Come finisce</span></div><div class="lvo"><div class="lvo-say">${end?'Risultato finale':say}</div>
  <div class="lvo-r">${t('w',W,'vinci')}${t('d',D,'pari')}${t('l',L,'perdi')}</div>
  <div class="lvo-b"><i class="w" style="flex:${Math.max(W,1)}"></i><i class="d" style="flex:${Math.max(D,1)}"></i><i class="l" style="flex:${Math.max(L,1)}"></i></div>
- <div class="lvo-f"><div><small>Punti a fine giornata</small><b>${f(LVPA[0])} – ${f(LVPA[1])}</b></div>${sc?`<div><small>Risultato più probabile</small><b>${sc[0].replace('-',' – ')}</b></div>`:''}</div>
+ <div class="lvo-f"><div><small>Punti a fine giornata</small><b>${f(LVPA[0])} – ${f(LVPA[1])}</b></div>${sc?`<div><small>${scTop(sim).l.length>1?'Risultati più probabili':'Risultato più probabile'}</small><b>${scTop(sim).l.map(x=>x.replace('-',' – ')).join(' · ')}</b><small>${scTop(sim).p}%${scTop(sim).l.length>1?' ciascuno':''}</small></div>`:''}</div>
  <details class="lvd"><summary>Come le calcolo</summary>Stime. Vinci se fai più gol di lui. Le percentuali vengono da migliaia di partite simulate: i voti già usciti restano fissi, per chi deve giocare si simulano voto, gol, assist e cartellini (per i portieri anche gol subiti e rigori parati). Il modificatore della difesa è compreso.</details></div>`}
 const esc2=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 /* ballottaggi: titolari in bilico con le riserve dello stesso ruolo */
@@ -1037,7 +1040,7 @@ function vMatch(){if(Date.now()>=DEADLINE)return vLive2();if(!sim)runSim();const
  `<div class="hero m2h"><div class="m2tm"><div><span class="cr me">${ini2(MY)}</span><b>${esc2(MY)}</b></div><span class="m2vs">vs</span><div><span class="cr">${ini2(opn)}</span><b>${esc2(opn)}</b></div></div>
  <div class="m2p"><div class="w"><b>${W}%</b><small>vinci</small></div><div><b>${D}%</b><small>pari</small></div><div class="l"><b>${L}%</b><small>perdi</small></div></div>
  <div class="pb"><i class="w" style="flex:${Math.max(W,1)}"></i><i class="d" style="flex:${Math.max(D,1)}"></i><i class="l" style="flex:${Math.max(L,1)}"></i></div>
- <div class="m2x"><span><b>${f(s.ma)}</b> – <b>${f(s.mo)}</b> punti attesi</span><span>più probabile <b>${sc}</b></span></div></div>
+ <div class="m2x"><span><b>${f(s.ma)}</b> – <b>${f(s.mo)}</b> punti attesi</span><span>${scTop(s).l.length>1?'più probabili':'più probabile'} ${scTxt(s)}</span></div></div>
  <div class="lbl">CHI È PIÙ FORTE <small class="mut">tocca per i giocatori</small></div><div class="card2 m2k">${['P','D','C','A'].map(row).join('')}
  ${bar(ma,mb,'Modificatore',ma>0&&mb>0?'lo prendete tutti e due':ma>0?'solo tu: lui ha 3 difensori':mb>0?'solo lui: tu hai 3 difensori':'nessuno: difese a 3','')}</div>
  <div class="lbl">I SUOI PIÙ PERICOLOSI</div><div class="m2z">${dz.map(p=>`<button onclick="openP(${p.i})"><span class="av3">${p.r}</span><b>${sn(p.n)}</b><em>${f(p.xfp,1)}</em><small>${p.opp?'contro '+esc2(p.opp):esc2(p.t||'')}</small></button>`).join('')}</div>

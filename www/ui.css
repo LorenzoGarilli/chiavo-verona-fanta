@@ -129,3 +129,5 @@ nav.tabs button:active{transform:none}
 .p2o>*{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .p2o b{font-weight:700;opacity:1}
 .p2{padding-bottom:30px}
+/* punti attesi e risultati più probabili: una riga ciascuno, centrati */
+.m2x{flex-direction:column;align-items:center;gap:3px;text-align:center}
