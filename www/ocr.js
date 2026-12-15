@@ -53,13 +53,17 @@ function ocrResults(words, matches) {
   const lines = []; words.forEach(w => { (lines[w.line] ||= []).push(w) });
   const L = lines.filter(Boolean).map(ws => ({ y: ws[0].y, ws, txt: ocrNorm(ws.map(w => w.t).join(' ')) })).sort((a, b) => a.y - b.y);
   const teamAt = name => { const k = ocrKey(name).main; for (let i = 0; i < L.length; i++) { const ws = L[i].ws.map(w => ocrNorm(w.t)); for (let s = 0; s < ws.length; s++) { let ok = true; for (let j = 0; j < k.length; j++) if (!ws[s + j] || !ocrEq(ws[s + j], k[j])) { ok = false; break } if (ok) return { i, x: L[i].ws[s].x } } } return null };
-  const nums = i => (L[i] ? L[i].ws : []).map(w => ({ x: w.x, v: (ocrNorm(w.t).match(/^(\d{2,3})(?:[.,](\d))?$/) || []) })).filter(o => o.v[1]).map(o => ({ x: o.x, v: +(o.v[1] + '.' + (o.v[2] || 0)) })).filter(o => o.v >= 30 && o.v <= 130);
+  const nums = i => (L[i] ? L[i].ws : []).map(w => ({ x: w.x, y: w.y, v: (ocrNorm(w.t).match(/^(\d{2,3})(?:[.,](\d))?$/) || []) })).filter(o => o.v[1]).map(o => ({ x: o.x, y: o.y, v: +(o.v[1] + '.' + (o.v[2] || 0)) })).filter(o => o.v >= 30 && o.v <= 130);
+  /* altezza tipica di una riga: serve a decidere quanto lontano cercare i fantapunti */
+  const gaps = L.slice(1).map((l, i) => l.y - L[i].y).filter(d => d > 0).sort((p, q) => p - q), lh = gaps.length ? gaps[Math.floor(gaps.length / 2)] : 30;
   return matches.map(m => {
-    const a = teamAt(m.h), b = teamAt(m.a); if (!a || !b) return null;
-    /* fantapunti: per ogni squadra il numero più vicino al suo nome (stessa riga o quella sotto) */
-    const rows = [...new Set([a.i, b.i, a.i + 1, b.i + 1].filter(i => i >= 0 && i < L.length))];
+    const a = teamAt(m.h), b = teamAt(m.a); if (!a || !b) return null; a.y = L[a.i].y; b.y = L[b.i].y;
+    /* fantapunti: per ogni squadra il numero più vicino al suo nome, sulla stessa riga, quella sopra (Leghe: punti sopra i nomi)
+       o quella sotto; vicino = distanza in pixel, l'altezza conta più della larghezza */
+    const rows = [...new Set([a.i - 1, a.i, a.i + 1, b.i - 1, b.i, b.i + 1].filter(i => i >= 0 && i < L.length))];
     const ns = rows.flatMap(i => nums(i).map(o => ({ ...o, i })));
-    const near = (t, ex) => ns.filter(o => o !== ex && o.i >= t.i && o.i <= t.i + 1).sort((p, q) => (Math.abs(p.i - t.i) * 2000 + Math.abs(p.x - t.x)) - (Math.abs(q.i - t.i) * 2000 + Math.abs(q.x - t.x)))[0];
+    const dist = (o, t) => Math.abs((o.y != null ? o.y : L[o.i].y) - t.y) * 3 + Math.abs(o.x - t.x);
+    const near = (t, ex) => ns.filter(o => o !== ex && Math.abs(o.i - t.i) <= 1 && Math.abs((o.y != null ? o.y : L[o.i].y) - t.y) <= lh * 2.5).sort((p, q) => dist(p, t) - dist(q, t))[0];
     const nh = near(a), na = near(b, nh);
     return nh && na ? { hs: nh.v, as: na.v } : null }) }
 

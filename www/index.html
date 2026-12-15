@@ -409,7 +409,9 @@ function tech(r,lg,li,t,fx){const X=lg?XGD[li]:null,B=baseOf(r,lg);
  /* ax: assist attesi in più (xA) rispetto agli assist veri, xGstats */const att=GV[r]*(r=='P'?0:gx/pr)+AV[r]*(lg[5]+ax)/pr,own=t?rate(t):[AVG,AVG],lam0=own[1],cs0=Math.exp(-lam0);
  const neu=sh+fa+luck;let fix=0,dfx=0,hm=0,lam=lam0,cs=cs0;
  if(fx){const[oa,od]=rate(fx.opp),odf=1+.7*(Math.max(.6,Math.min(1.6,od/AVG))-1),hf=fx.home?1.1:.92;lam=oa*own[1]/AVG*(fx.home?.92:1.08);cs=Math.exp(-lam);
-  fix=att*(odf*hf-1);hm=fx.home?.1:-.05;dfx=r=='P'?(lam0-lam)+(cs-cs0):r=='D'?.6*(cs-cs0):0}
+  fix=att*(odf*hf-1);hm=fx.home?.1:-.05;/* difensori e portieri: anche il voto puro scende quando la partita è difficile (~0,25 a gol atteso subito in più per i difensori, 0,3 per il portiere,
+   oltre ai gol subiti del portiere). Prima un difensore contro l'Inter valeva quasi come contro chiunque. */
+  const vd=Math.max(-1.5,Math.min(1.5,lam0-lam));dfx=r=='P'?(lam0-lam)+(cs-cs0)+.3*vd:r=='D'?.25*vd+.3*(cs-cs0):0}
  return{xp:neu+fix+dfx+hm,neu,base:sh,fo:B.fo,fa,luck,ax,att,fix,dfx,hm,cs,lam,X,gx}}
 /* portieri: la fantamedia LEGAF non sottrae i gol subiti; la correggiamo per valori, classifiche e statistiche */
 const AGC=(()=>{let s=0,n=0;LG.forEach(p=>{if(p[2]=='P'){s+=p[4];n+=p[3]}});return n?s/n:-1.3})();
@@ -738,8 +740,12 @@ function benchOf(xi){const o=xi[0]&&xi[0].o,base=o==MY?ME.bench:o==opn?OP.bench:
    con 5 voti fittizi) + un po' di effetto avversario + lo scarto simulato di quella partita, riscalato sulla variabilità vera dei voti. */
 const vmod=(o,q)=>{if(o.f)return o.v;const e=q._ev,vb=(e&&e.vb)||6,R=typeof MVR!='undefined'&&MVR&&MVR[q.r];
  if(!R||R.n<150||!e)return o.v-.6*(vb-6);
- const M=MVP&&MVP[q.n],mu=M?(M[1]+5*R.m)/(M[0]+5):R.m,fx=q.T?Math.max(-1.5,Math.min(1.5,(q.T.xp-q.T.neu)||0)):0,sc=Math.max(.6,Math.min(1.5,R.sd/.6));
- return mu+.3*fx+(o.v-vb)*sc};
+ const M=MVP&&MVP[q.n],mu=M?(M[1]+5*R.m)/(M[0]+5):R.m,fx=vfx(q),sc=Math.max(.6,Math.min(1.5,R.sd/.6));
+ return mu+fx+(o.v-vb)*sc};
+/* voto puro di portiere e difensori: conta quanti gol la squadra rischia di prendere in QUESTA partita rispetto al solito
+   (lam = gol attesi subiti, lam0 = media della squadra): ~0,2 di voto a gol per i difensori, 0,3 per il portiere.
+   Prima si usava xp−neu, che per i portieri conteneva la correzione dei gol subiti della fantamedia (+1,6 a Caprile) e per i difensori ignorava l'avversario. */
+const vfx=q=>{const T=q.T;if(!T||T.lam==null||!q.t)return 0;const l0=rate(q.t)[1],d=Math.max(-1.5,Math.min(1.5,l0-T.lam));return(q.r=='P'?.3:.2)*d};
 function side(xi,n,r,bench){bench=bench||(xi===ME.xi?ME.bench:xi===OP.xi?OP.bench:benchOf(xi));const tot=new Float64Array(n),mdf=new Float64Array(n),pts=xi.map(()=>new Float64Array(n)),nd=xi.filter(p=>p.r=='D').length,mx=MAXS();
  const known=p=>{const V=vt(p);if(V&&V.fv!=null)return{f:1,x:V.fv,v:V.v};if(noVote(p))return{f:0};return null};
  const KX=xi.map(known),KB=bench.map(known);let ZI=0;const ZC={},zt=t=>t?(ZC[t]!==undefined?ZC[t]:(ZC[t]=tzOf(t,ZI))):0,dr=(p,k)=>{if(k)return k.f?k:null;if(r()>=p.pv)return null;return evt(p,r,zt(p.t))};
@@ -941,17 +947,27 @@ const esc2=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let MODR=null,MODK='';
 function modRank(){const key=opn+'|'+(LIVE&&Date.now()>=DEADLINE);if(MODK==key&&MODR)return MODR;
  if(!sim)runSim();const HPH=sim&&sim.ph;const n=6000,g=t=>Math.max(0,Math.floor((t-RULES.first)/RULES.step)+1),b=side(OP.xi,n,rng(9)),keep=mod,r=[];
- for(const k in FORM){mod=k;recalc();const a=side(REC.xi,n,rng(5),REC.bench);let w=0,d=0;for(let i=0;i<n;i++){const x=g(a.tot[i]),y=g(b.tot[i]);if(x>y)w++;else if(x==y)d++}const lv=LIVE&&Date.now()>=DEADLINE,kk=lv?1:SIMK,H0=HPH||{w:0,d:0},ww=kk*w/n+(1-kk)*H0.w,dd=kk*d/n+(1-kk)*H0.d,av=x=>x.reduce((u,v)=>u+v,0)/n;r.push({k,w:ww,d:dd,e:3*ww+dd,e0:(3*w+d)/n,ws:w/n,ds:d/n,ma:av(a.tot),md:av(a.mdf)})}
- mod=keep;recalc();r.sort((a,b)=>b.e-a.e);/* quasi pari nei punti in classifica attesi: vince il modulo con più vittorie (prima vinceva quello con più attaccanti, anche se vinceva meno) */if(r[1]&&r[0].e-r[1].e<.02&&r[1].w>r[0].w)r.unshift(r.splice(1,1)[0]);MODK=key;return MODR=r}
-function modNote(k){if(!RULES.mod||FORM[k][0]<4)return'';const keep=mod;mod=k;recalc();const d=REC.xi.filter(p=>p.r=='D').sort((a,b)=>a.pv-b.pv)[0];mod=keep;recalc();return d&&d.pv<.85?' · se gioca '+sn(d.n):FORM[mod][0]<4?' · con il modificatore':''}
+ for(const k in FORM){mod=k;recalc();const a=side(REC.xi,n,rng(5),REC.bench);let w=0,d=0;for(let i=0;i<n;i++){const x=g(a.tot[i]),y=g(b.tot[i]);if(x>y)w++;else if(x==y)d++}const lv=LIVE&&Date.now()>=DEADLINE,kk=lv?1:SIMK,H0=HPH||{w:0,d:0},ww=kk*w/n+(1-kk)*H0.w,dd=kk*d/n+(1-kk)*H0.d,av=x=>x.reduce((u,v)=>u+v,0)/n;r.push({k,w:ww,d:dd,e:3*ww+dd,e0:(3*w+d)/n,ws:w/n,ds:d/n,ma:av(a.tot),md:av(a.mdf),nosub:FORM[k][0]>=4&&!REC.bench.some(p=>p.r=='D'&&p.pv>=.5)})}
+ mod=keep;recalc();r.sort((a,b)=>b.e-a.e);/* quasi pari nei punti in classifica attesi: vince il modulo con più vittorie (prima vinceva quello con più attaccanti, anche se vinceva meno) */if(r[1]&&r[0].e-r[1].e<.02&&r[1].w>r[0].w)r.unshift(r.splice(1,1)[0]);
+ /* difesa a 4 o 5 senza un difensore di riserva che gioca (pv ≥ 50%): se uno salta quel posto vale 0 (≈ −6 punti) e a inizio settimana
+    le probabili danno 100% a tutti; la si consiglia solo se vince con almeno 5 punti di % di margine (15/12, con l'utente);
+    passa avanti il miglior modulo che non ha il problema e ci si ricorda chi è stato scavalcato (RISKY) */
+ RISKY=null;if(r[0].nosub){const j=r.findIndex(x=>!x.nosub);if(j>0&&r[0].w-r[j].w<.05){RISKY=r[0];r.unshift(r.splice(j,1)[0])}}MODK=key;return MODR=r}
+let RISKY=null;
+/* sotto il modulo con 4+ difensori: chi è in dubbio, se vince solo grazie al modificatore (senza bonus farebbe meno punti
+   del miglior modulo a 3) e se in panchina manca un difensore che gioca davvero (pv ≥ 50%) */
+function modNote(k){if(!RULES.mod||FORM[k][0]<4)return'';const keep=mod;mod=k;recalc();const ds=REC.xi.filter(p=>p.r=='D'),d=ds.slice().sort((a,b)=>a.pv-b.pv)[0],sub=REC.bench.some(p=>p.r=='D'&&p.pv>=.5);mod=keep;recalc();
+ const R=MODR||[],me=R.find(x=>x.k==k),b3=R.filter(x=>FORM[x.k][0]==3).sort((a,b)=>b.ma-a.ma)[0],only=me&&b3&&me.ma>=b3.ma&&me.ma-me.md<b3.ma;
+ const o=[];if(d&&d.pv<.85)o.push('se gioca '+sn(d.n));if(only)o.push(`solo grazie al modificatore (+${f(me.md,1)} in media)`);if(!sub)o.push('nessun difensore di riserva sicuro');return o.length?' · '+o.join(' · '):''}
 /* un solo numero per la vittoria: i moduli sono simulati a parte (altri numeri casuali); li allineo al pronostico
    della testata (sim) spostandoli tutti della stessa quantità, così il modulo in uso mostra lo stesso % e le differenze restano */
 function mwAdj(R){if(!sim)runSim();const cur=R.find(x=>x.k==mod),off=cur&&!isCus()?sim.w-cur.w:0;return x=>Math.max(0,Math.min(1,x.w+off))}
 function modRow(){const R=modRank(),b=R[0],z=R[R.length-1],mw=mwAdj(R),pc=x=>Math.round(mw(x)*100)+'%';
- return`<div class="card2 lst mrows">${mod==b.k?`<div class="row2 mok"><span class="rt"><b>${b.k} · il modulo consigliato</b><small>vinci il ${pc(b)}${modNote(b.k)}</small></span><span class="pill k-ok">✓</span></div>`:`<button class="row2" onclick="setMod('${b.k}')"><span class="rt"><b>Consigliato il ${b.k}</b><small>vinci il ${pc(b)}${modNote(b.k)} · tocca per usarlo</small></span><span class="ap">Usa</span></button>`}
+ return`<div class="card2 lst mrows">${mod==b.k?`<div class="row2 mok"><span class="rt"><b>${b.k} · il modulo consigliato</b><small>vinci il ${pc(b)}${modNote(b.k)}${riskNote(R)}</small></span><span class="pill k-ok">✓</span></div>`:`<button class="row2" onclick="setMod('${b.k}')"><span class="rt"><b>Consigliato il ${b.k}</b><small>vinci il ${pc(b)}${modNote(b.k)}${riskNote(R)} · tocca per usarlo</small></span><span class="ap">Usa</span></button>`}
  <button class="row2" onclick="MODALL=!MODALL;draw()" aria-expanded="${MODALL}"><span class="rt"><b>${MODALL?'Nascondi i moduli':'Tutti i moduli'}</b></span>${CHEV}</button></div>
  ${MODALL?`<div class="card2 mlist"><div class="mhd"><span>Modulo</span><span>vinci</span></div>${R.map(x=>`<button class="mrow${x.k==mod?' cur':''}${x.k==b.k?' best':''}" onclick="setMod('${x.k}')"><b>${x.k}</b><span class="mbar"><u style="width:${Math.max(3,Math.round(x.w/R[0].w*100))}%"></u></span><span class="mpc">${pc(x)}</span><span class="mtag">${x.k==mod?'in uso':x.k==b.k?'consigliato':''}</span></button>`).join('')}<p class="mnote">Probabilità di vincere contro ${esc2(opn)} con la formazione migliore per ogni modulo. Tocca un modulo per usarlo.</p></div>`:''}`}
 let MODALL=false;
+function riskNote(R){const x=RISKY&&R.find(y=>y.k==RISKY.k);if(!x)return'';const mw=mwAdj(R);return` · il ${x.k} vincerebbe il ${Math.round(mw(x)*100)}%, ma senza un difensore di riserva è troppo rischioso`}
 /* ballottaggi: ogni scambio titolare/riserva è simulato contro l'avversario (stessi numeri casuali, così conta solo la differenza) */
 let BALR=null,BALK='';
 function balEval(xi,bench,n){const g=t=>Math.max(0,Math.floor((t-RULES.first)/RULES.step)+1),a=side(xi,n,rng(77),bench),b=BALB;let w=0,d=0;for(let i=0;i<n;i++){const x=g(a.tot[i]),y=g(b.tot[i]);if(x>y)w++;else if(x==y)d++}return{w:w/n,d:d/n}}

@@ -52,6 +52,12 @@ let fail = 0;
   assert.deepStrictEqual(lu.xi, ['Maignan', 'Jimenez A.', 'Kevin Carlos', 'Zè Pedro']); assert.deepStrictEqual(lu.bench, ['Diego Carlos', 'Martinez Jo.']);
   const rr = O.ocrResults(W('Paris Saint Madottain 1-2 Chiavo Verona\n71,5 76'), [{ h: 'Chiavo Verona', a: 'Paris Saint Madottain' }]);
   assert.deepStrictEqual(rr[0], { hs: 76, as: 71.5 });
+  /* calendario di Leghe (15/12): punti su una riga sopra i nomi, due partite una sotto l'altra */
+  const WL = (rows) => rows.flatMap(([y, ws], k) => ws.map(([t, x]) => ({ t, x, y, line: 100 + k })));
+  const rl = O.ocrResults(WL([[753, [['2|0', 490]]], [833, [['76', 493], ['58', 554]]], [858, [['Chiavo', 124], ['Verona', 247], ['Paris', 659], ['Saint', 751], ['Madottain', 853]]],
+    [1003, [['1|3', 492]]], [1083, [['71', 493], ['79', 553]]], [1109, [['Mistonero', 161], ['A.F.C.', 696], ['Richmond', 807]]]]),
+    [{ h: 'Chiavo Verona', a: 'Paris Saint Madottain' }, { h: 'Mistonero', a: 'A.F.C. Richmond' }]);
+  assert.deepStrictEqual(rl, [{ hs: 76, as: 58 }, { hs: 71, as: 79 }]);
   console.log('== lettura screenshot (funzioni) OK');
 }
 
