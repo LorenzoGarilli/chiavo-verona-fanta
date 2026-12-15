@@ -1046,7 +1046,7 @@ function vMatch(){if(Date.now()>=DEADLINE)return vLive2();if(!sim)runSim();const
  `<div class="hero m2h"><div class="m2tm"><div><span class="cr me">${ini2(MY)}</span><b>${esc2(MY)}</b></div><span class="m2vs">vs</span><div><span class="cr">${ini2(opn)}</span><b>${esc2(opn)}</b></div></div>
  <div class="m2p"><div class="w"><b>${W}%</b><small>vinci</small></div><div><b>${D}%</b><small>pari</small></div><div class="l"><b>${L}%</b><small>perdi</small></div></div>
  <div class="pb"><i class="w" style="flex:${Math.max(W,1)}"></i><i class="d" style="flex:${Math.max(D,1)}"></i><i class="l" style="flex:${Math.max(L,1)}"></i></div>
- <div class="m2x"><span><b>${f(s.ma)}</b> – <b>${f(s.mo)}</b> punti attesi</span><span>${scTop(s).l.length>1?'più probabili':'più probabile'} ${scTxt(s)}</span></div></div>
+ <div class="m2x"><span><b>${f(s.ma)}</b> – <b>${f(s.mo)}</b> punti attesi</span><span>${scTop(s).l.length>1?'più probabili':'più probabile'} ${scTxt(s)}</span><span><b>${f(3*s.w+s.d)}</b> punti in classifica attesi (su 3)</span></div></div>
  <div class="lbl">CHI È PIÙ FORTE <small class="mut">tocca per i giocatori</small></div><div class="card2 m2k">${['P','D','C','A'].map(row).join('')}
  ${bar(ma,mb,'Modificatore',ma>0&&mb>0?'lo prendete tutti e due':ma>0?'solo tu: lui ha 3 difensori':mb>0?'solo lui: tu hai 3 difensori':'nessuno: difese a 3','')}</div>
  <div class="lbl">I SUOI PIÙ PERICOLOSI</div><div class="m2z">${dz.map(p=>`<button onclick="openP(${p.i})"><span class="av3">${p.r}</span><b>${sn(p.n)}</b><em>${f(p.xfp,1)}</em><small>${p.opp?'contro '+esc2(p.opp):esc2(p.t||'')}</small></button>`).join('')}</div>
