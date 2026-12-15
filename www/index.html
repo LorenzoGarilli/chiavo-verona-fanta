@@ -460,7 +460,13 @@ const corr=(a,b)=>{const n=a.length;let ma=0,mb=0;for(let i=0;i<n;i++){ma+=a[i];
 const pc=(a,q)=>Float64Array.from(a).sort()[Math.floor(q*(a.length-1))];
 /* peso della simulazione della partita rispetto allo storico in lega: uguale ovunque (pronostico, moduli, ballottaggi) */
 const SIMK=.8;
-function runSim(){const n=6000,r=rng(11),a=side(ME.xi,n,r),b=side(OP.xi,n,r),g=t=>Math.max(0,Math.floor((t-RULES.first)/RULES.step)+1),[m1,s1]=MS(H[MY]),[m2,s2]=MS(H[opn]);
+/* incertezza sulla forza vera delle due squadre in questa giornata (stima dei titolari, notizie che cambiano): stessa SU di season().
+   Senza, i punteggi simulati ballavano ±6,2 contro i ±7,1 veri della lega e le % erano un filo troppo sicure. Solo prima della chiusura. */
+const SIM_SU=2.5;
+function runSim(){const n=6000,r=rng(11),a0=side(ME.xi,n,r),b0=side(OP.xi,n,r),g=t=>Math.max(0,Math.floor((t-RULES.first)/RULES.step)+1),
+ lvx=LIVE&&Date.now()>=DEADLINE,ru=rng(13),su=lvx?0:SIM_SU,a={tot:a0.tot.map(v=>v+gs(ru)*su),mdf:a0.mdf,pts:a0.pts},b={tot:b0.tot.map(v=>v+gs(ru)*su),mdf:b0.mdf,pts:b0.pts},
+ /* storico in lega: media vera, ma scarto ristretto come in lgPar (una giornata da 48,5 non deve rendere una squadra imprevedibile) */
+ LP=lgPar(0),[m1]=MS(H[MY]),[m2]=MS(H[opn]),s1=LP[TEAMS.indexOf(MY)][1],s2=LP[TEAMS.indexOf(opn)][1];
  const R={w:0,d:0,l:0},Hs={w:0,d:0,l:0},sc={};for(let i=0;i<n;i++){const x=g(a.tot[i]),y=g(b.tot[i]);x>y?R.w++:x==y?R.d++:R.l++;const k=x+'-'+y;sc[k]=(sc[k]||0)+1;const hx=g(m1+gs(r)*s1),hy=g(m2+gs(r)*s2);hx>hy?Hs.w++:hx==hy?Hs.d++:Hs.l++}
  const mg=a.tot.map((v,i)=>v-b.tot[i]),av=x=>x.reduce((s,v)=>s+v,0)/n,P2=o=>({w:o.w/n,d:o.d/n,l:o.l/n});
  const pr=P2(R),ph=P2(Hs),lv=LIVE&&Date.now()>=DEADLINE,k=lv?1:SIMK;/* 80% simulazione della partita, 20% storico in lega (prima era 50/50 e gonfiava le percentuali) */sim={pr,ph,lv,w:k*pr.w+(1-k)*ph.w,d:k*pr.d+(1-k)*ph.d,l:k*pr.l+(1-k)*ph.l,ma:av(a.tot),mo:av(b.tot),qa:[.1,.9].map(q=>pc(a.tot,q)),qo:[.1,.9].map(q=>pc(b.tot,q)),mod:av(a.mdf),
