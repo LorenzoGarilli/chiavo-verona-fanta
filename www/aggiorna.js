@@ -96,7 +96,10 @@ function mvStats(p, roleOf) { const R = {};
     o.c += a[0]; o.s += a[1]; if (a[0] >= 2) { o.w += Math.max(0, a[2] - a[1] * a[1] / a[0]); o.df += a[0] - 1 } }
   const out = {}; for (const r in R) { const o = R[r]; out[r] = { n: o.c, m: o.c ? o.s / o.c : 6, sd: o.df > 10 ? Math.sqrt(o.w / o.df) : .6 } } return out }
 var PSTR = null; const SUB_VOTE = .55;
-function pctPv(n, pct, vr) { const p = pct / 100, bench = PSTR ? !PSTR.has(n) : pct < 65; if (!bench) return p;
+/* titolare delle probabili in ballottaggio: se perde il posto spesso entra lo stesso e prende voto (SUB_IN per ruolo) */
+const SUB_IN = { P: 0, D: .2, C: .35, A: .4 };
+function pctPv(n, pct, vr, r) { const p = pct / 100, bench = PSTR ? !PSTR.has(n) : pct < 65;
+  if (!bench) { if (!r || p >= .95) return p; const k = vr != null && isFinite(vr) ? Math.max(0, Math.min(1, (vr - .3) / .5)) : .5; return Math.min(.95, Math.max(p, p + (1 - p) * (SUB_IN[r] || 0) * k)) }
   const base = PSTR ? SUB_VOTE : .75, k = vr != null && isFinite(vr) ? Math.max(0, Math.min(1, (vr - .3) / .5)) : 0;
   return p * (base + (1 - base) * k) }
 const vok = v => v != null && isFinite(v) && v >= 1 && v <= 10 ? v : null;
