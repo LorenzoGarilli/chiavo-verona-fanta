@@ -38,10 +38,18 @@ function dsMiss(n, st) {
   return long ? 6 : 2 }
 /* nessuno gioca tutte le giornate che restano (infortuni, squalifiche, turnover): tetto 0,92 */
 const DS_AMAX = .92;
-const dsAvN = (n, st, pres) => {
-  const pr = dsPR(pres), a = Math.min(DS_AMAX, st == 'titolare' ? Math.max(.9, pr) : st == 'riserva' ? .5 * pr : pr), L = dsLeft();
+/* Revisione 15/12: prima lo stato di questa settimana decideva quasi tutto (titolare → almeno 0,9, riserva → metà):
+   Vitinha, a voto 14 volte su 15, valeva 0,5 perché nelle probabili di inizio settimana era in panchina; Spence, a voto
+   7 volte su 15, valeva 0,9. Ora conta per il 70% la quota vera di partite a voto (sulle partite della sua squadra)
+   e per il 30% lo stato della settimana (titolare 0,92 · ballottaggio 0,6 · riserva 0,3; altrimenti la quota stessa). */
+const DS_SIG = { titolare: .92, ballottaggio: .6, riserva: .3 };
+const dsAvN = (n, st, pres, t) => {
+  const pr = Math.min(1, (pres || 0) / dsTG(t)), sg = DS_SIG[st] != null ? DS_SIG[st] : pr, a = Math.min(DS_AMAX, .7 * pr + .3 * sg), L = dsLeft();
   return a * Math.max(0, 1 - dsMiss(n, st) / L) };
-const dsAv = q => dsAvN(q.n, q.st, q.pres);
+/* presenze per la disponibilità: se xGstats dà più minuti di quante partite intere dicono le presenze (riga vecchia o messa
+   a mano, es. Diego Carlos 1 presenza e 510 minuti), conto almeno minuti/90 */
+const dsPres = (li, pres) => { const x = li != null && XGD[li]; return Math.max(pres || 0, x && x[0] ? Math.floor(x[0] / 90) : 0) };
+const dsAv = q => dsAvN(q.n, q.st, dsPres(q.li, q.pres), q.t);
 /* equilibrio di uno scambio: quanto vale ciò che dai rispetto a ciò che chiedi (1 = alla pari). Un altro allenatore guarda anche questo, non solo i suoi punti. */
 const dsFM = xs => xs.reduce((s, x) => s + (x.p && x.p.lg ? FMR(x.p.lg) : 6), 0) / xs.length;
 /* mai cedere chi ha una fantamedia chiaramente più alta di chi arriva */
@@ -62,7 +70,10 @@ const dsReal = (gv, rc) => {
   return top(rc) <= top(gv) + .3 };
 const dsFair = (gv, rc) => gv.reduce((s, x) => s + x.v, 0) / Math.max(.01, rc.reduce((s, x) => s + x.v, 0));
 /* valore quando gioca per la stagione: tech().neu (con xG e xA) + cartellini e rigori (cpSeason) */
-const dsB = q => q.base + (q.cps || 0);
+/* valore quando gioca, per il resto della stagione: la forma delle ultime 3 (fa) vale per la prossima giornata, non per 24:
+   ne tengo il 40% (prima tutta: Zerbin, svincolato con un 12,5 nelle ultime 3, valeva 0,6 in più della sua fantamedia) */
+const DS_FA = .4;
+const dsB = q => q.base - (1 - DS_FA) * ((q.T && q.T.fa) || 0) + (q.cps || 0);
 const dsV = q => dsB(q) * dsAv(q);
 /* valore di una rosa = punti attesi a giornata del miglior modulo, con le riserve che entrano quando un titolare non gioca.
    Per ogni reparto: giocatori in ordine di valore; ognuno porta il suo valore × probabilità che giochi × probabilità che
@@ -115,7 +126,9 @@ function dsDepth(T, val) {
     const L = T[MY].filter(x => x.r == r).sort((a, b) => b.v - a.v), st = L.slice(0, NEED[r]), rs = L.slice(NEED[r]).map(x => Object.assign({ x }, dsRelQ(x)));
     const g = gap[MY][r], avg = TEAMS.reduce((s, t) => s + gap[t][r], 0) / TEAMS.length, rk = 1 + TEAMS.filter(t => gap[t][r] < g - 1e-9).length;
     const sAvg = TEAMS.reduce((s, t) => s + sure[t][r], 0) / TEAMS.length, shaky = st.filter(x => dsRelQ(x).c < 2);
-    const lv = rk >= 7 || (!sure[MY][r] && g > avg * 1.25 && g >= .05) ? 'corta' : rk <= 3 && sure[MY][r] >= 1 ? 'lunga' : 'giusta';
+    /* «corta» solo se ti manca davvero un titolare fisso in almeno l'8% delle giornate: con 6% contro 3% della lega la classifica
+       diceva 9ª e «corta», ma sono differenze minime */
+    const lv = (rk >= 7 && g >= .08) || (!sure[MY][r] && g > avg * 1.25 && g >= .08) ? 'corta' : rk <= 3 && sure[MY][r] >= 1 ? 'lunga' : 'giusta';
     return { r, need: NEED[r], st, rs, shaky, g, avg, rk, s: sure[MY][r], sAvg, lv, v10: vg[MY][r] } });
   return { fk, NEED, out, gap, ten: ten[MY], tenAvg, tenRk, left: dsLeft() } }
 
@@ -145,7 +158,7 @@ function dsBuild() {
   /* --- 2. svincolati utili --- */
   const free = LG.map((p, i) => ({ i, p })).filter(x => !USED.has(x.i) && x.p[3] >= 3 && !LONG.includes(x.p[0]) && !outNews(x.p) && (INJN[x.p[0]] != 'infortunato' && INJN[x.p[0]] != 'squalificato'))
     .map(x => { const p = x.p, Tq = tech(p[2], p, x.i, p[1], null), l = (p[8] || []).slice(-3), fo = l.length >= 2 ? l.reduce((s, v) => s + Math.min(v, 12), 0) / l.length : null;
-      const a = dsAvN(p[0], INJN[p[0]], p[3]), b = Tq.neu + (typeof cpSeason == 'function' ? cpSeason(p, p[2]).d : 0);
+      const a = dsAvN(p[0], INJN[p[0]], dsPres(x.i, p[3]), p[1]), b = Tq.neu - (1 - DS_FA) * (Tq.fa || 0) + (typeof cpSeason == 'function' ? cpSeason(p, p[2]).d : 0);
       return { n: p[0], t: p[1], r: p[2], b, a, v: b * a, lg: p, fo, fm: FMR(p), pres: p[3], pct: PCT[p[0]] } });
   /* tutte le coppie fuori → dentro dello stesso ruolo, con il guadagno della rosa */
   const allP = [];
@@ -202,7 +215,7 @@ function dsBuild() {
     if (over) why.push('segna molto più delle occasioni che crea: i gol caleranno');
     return why.length ? { x, why, marg } : null }).filter(Boolean).sort((a, b) => a.marg - b.marg).slice(0, 4);
 
-  DSR = { diag, weakR, depth, faTop, faMore, trTop, sell, V0, str, rank, T, val, ts: Date.now() };
+  DSR = { diag, weakR, depth, faTop, faMore, trTop, sell, V0, str, rank, T, val, ts: Date.now(), nTr: trades.length, nTr2: trades.filter(x => x.acc >= 2).length };
   return DSR }
 
 /* impatto sulla stagione (podio) delle mosse migliori: simulazioni con gli stessi numeri casuali */
