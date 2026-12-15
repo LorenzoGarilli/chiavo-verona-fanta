@@ -202,12 +202,13 @@ function updWarn(D) { const W = D && D.WARN; if (!W || !W.v || !W.v.length) retu
 function updPanel(R, UNMl) {
   const D = datiGet() || {}, m = updAgeMin(), st = xget('stile', 'auto'), short = t => String(t || '').replace(/(\d+) (\w{3})\w*/, '$1 $2');
   const age = m == null ? 'Dati del file iniziale' : m < 2 ? 'Aggiornati adesso' : m < 60 ? `Aggiornati ${Math.round(m)} min fa` : m < 1440 ? `Aggiornati ${Math.round(m / 60)} h fa` : 'Aggiornati il ' + fmtNow(D.ts).split(',')[0];
+  /* voti: la data vale solo se sono della giornata in corso; prima della chiusura non ce ne sono ancora (prima restava la data del file, «8 dic») */
   const lv = m == null || m > 720 ? 'old' : m > 180 ? 'mid' : 'ok';
   const row = (k, v) => `<div><small>${k}</small><b>${xesc(short(v))}</b></div>`;
   const chev = '<i class="uch" aria-hidden="true">›</i>';
   return `<h2 class="uh">Aggiorna</h2>
   <div class="uhero"><div class="uage"><span class="udot ${lv}"></span>${age}</div>
-    <div class="ugrid">${row('Voti', VUPD)}${row('Formazioni', DUPD)}${row('Statistiche', D.LGts ? fmtNow(D.LGts) : 'file iniziale')}</div>
+    <div class="ugrid">${row('Voti', D.VOTES && D.VOTES.g == CURG ? VUPD : Date.now() < DEADLINE ? 'dal ' + new Date(DLS).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric' }) : 'in arrivo')}${row('Formazioni', DUPD)}${row('Statistiche', D.LGts ? fmtNow(D.LGts) : 'file iniziale')}</div>
     <button class="ubig" onclick="reqUpd(this)"><span class="usp" aria-hidden="true"></span><span class="ubt">Aggiorna adesso</span></button>
     ${updWarn(D)}
     <p id="updmsg" class="umsg" role="status">Si aggiorna anche da solo quando apri l’app, se i dati hanno più di 3 ore.</p></div>
