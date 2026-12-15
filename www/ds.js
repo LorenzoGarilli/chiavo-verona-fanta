@@ -272,7 +272,8 @@ function vDS() {
       <div class="mut dsmeta">Fantamedia: dai ${f(dsFM(x.give), 2)}, ricevi ${f(dsFM(x.get), 2)}</div><div class="mut dsmeta">Tu ${sg(x.gm)} punti a giornata · lui ${Math.abs(x.gt) < .05 ? 'pari' : sg(x.gt)}${x.riv ? ' · <b style="color:#E5484D">attenzione: è una tua rivale in classifica</b>' : ''}</div>
       <button class="btn wide" style="margin-top:10px" onclick="dsShare(${i})">Proponi su WhatsApp</button></div>`).join('') : '<div class="card2"><p class="mut" style="margin:0 8px">Questa settimana non trovo scambi che convengano a te e che l’altro avrebbe motivo di accettare.</p></div>'}`;
   const foot = `<div class="hint" style="margin-top:16px">Stime sulle rose ${ro ? 'del ' + new Date(ro.ts).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) : 'del file iniziale'}. Dopo un acquisto carica l’Excel delle rose da ↻ Aggiorna.</div>`;
-  return head + plan + rosa + faH + trH + foot }
+  const astaH = `<div class="lbl">ASTA DI RIPARAZIONE</div><div class="card2"><p class="mut" style="margin:0 0 10px">Un Excel con tutti gli svincolati (chi sostituirebbero e quanto rendono), i reparti da rinforzare, chi tenere della tua rosa e dove sono deboli le altre squadre.</p><button class="btn wide" onclick="dsExcel()">Scarica l’Excel per l’asta</button></div>`;
+  return head + plan + rosa + faH + trH + astaH + foot }
 /* «La tua rosa»: per reparto forza (rispetto alla lega) e lunghezza (chi gioca davvero dietro ai titolari), più il rischio di giocare in 10 */
 function dsRosaH(R) {
   const D = R.depth; if (!D) return '';
@@ -314,3 +315,63 @@ const dsKey = () => [CURG, VUPD, DUPD, MUST.join(), (LS.get('ro_up', null) || {}
 .dslead{margin:6px 8px 8px;font-size:14.5px;line-height:1.4}.dsd small b{color:var(--ink,#111)}.dsfix{display:block;margin-top:4px;color:var(--ink,#111)}
 .dsten{padding:10px 8px 12px;border-bottom:1px solid var(--line)}.dsten small{display:block;color:var(--mut);margin-top:6px;font-size:12.5px;line-height:1.35}.dsnum2{display:flex;gap:10px;margin-top:8px}.dsnum2>div{flex:1}.dsnum2 b{font:700 24px/1.1 "Barlow Condensed",sans-serif;display:block}.dsnum2 small{margin-top:2px}`;
   document.head.appendChild(s) })();
+
+/* ---------- Excel per l'asta di riparazione (15/12) ----------
+   Un file con 4 fogli: Riepilogo (reparti da rinforzare, piano), Svincolati (tutti, con chi sostituirebbero e quanto rendono),
+   La mia rosa (chi tenere e chi si può lasciare), Rivali (dove sono deboli le altre: chi ti farà concorrenza su quale ruolo).
+   Tutti i valori sono stime dell'app; i crediti dell'asta non sono considerati. */
+function dsAstaData() {
+  const R = DSR && DSR.k == dsKey() ? DSR : Object.assign(dsBuild(), { k: dsKey() }), mine = R.T[MY], V0 = R.val[MY], r2 = v => v == null || isNaN(v) ? '' : Math.round(v * 100) / 100;
+  const relT = q => q.c == 2 ? 'sempre' : q.c == 1 ? 'a metà' : 'poco', RN = { P: 'Portiere', D: 'Difensore', C: 'Centrocampista', A: 'Attaccante' };
+  const weak = new Set(R.diag.filter(d => d.rk >= 6).map(d => d.r).concat(R.depth.out.filter(o => o.lv == 'corta').map(o => o.r)));
+  /* svincolati: tutti quelli con almeno 3 presenze, anche infortunati (a gennaio possono essere rientrati) */
+  const S = dsPrep(mine), out = [];
+  LG.forEach((p, i) => {
+    if (USED.has(i) || (p[3] || 0) < 3 || !DS_NEED[p[2]]) return;
+    const Tq = tech(p[2], p, i, p[1], null), st = INJN[p[0]] || '', pres = dsPres(i, p[3]), a = dsAvN(p[0], st, pres, p[1]);
+    const b = Tq.neu - (1 - DS_FA) * (Tq.fa || 0) + (typeof cpSeason == 'function' ? cpSeason(p, p[2]).d : 0), x = { n: p[0], t: p[1], r: p[2], b, a, v: b * a, p: { lg: p } };
+    let best = null; mine.filter(y => y.r == x.r && !MUST.includes(y.n)).forEach(y => { const g = dsSwap(S, [y], [x]) - V0; if (!best || g > best.g) best = { y, g } });
+    const xg = XGD[i] || [], rel = dsRel(i, p[3], p[1], p[0], st), l = (p[8] || []).slice(-5), inj = (typeof INJ != 'undefined' ? INJ : []).find(z => z.n == p[0]);
+    const g = best ? best.g : 0, pr = g >= .3 ? 'Alta' : g >= .1 ? (weak.has(x.r) ? 'Alta' : 'Media') : g >= .02 ? 'Media' : 'Bassa';
+    out.push({ g, row: [pr, RN[x.r], p[0], p[1], p[3] || 0, dsTG(p[1]), xg[0] || '', relT(rel), r2(FMR(p)), r2(p[6]), x.r == 'P' ? '' : p[4], p[5], r2(xg[1]), r2(xg[2]), l.join(' · '),
+      r2(b), Math.round(a * 100), r2(x.v), best ? best.y.n : '', best ? r2(g) : '', st && st != 'titolare' ? st + (inj && inj.p ? ': ' + inj.p : '') : ''] }) });
+  out.sort((a, b) => b.g - a.g);
+  const svH = ['Priorità', 'Ruolo', 'Giocatore', 'Squadra', 'Presenze', 'Partite squadra', 'Minuti', 'Gioca', 'Fantamedia', 'Media voto', 'Gol', 'Assist', 'xG', 'xA', 'Ultimi voti',
+    'Valore quando gioca (stima)', '% giornate in cui gioca (stima)', 'Valore a giornata (stima)', 'Prenderlo al posto di', 'Punti a giornata in più (stima)', 'Stato'];
+  /* la mia rosa: quanto perdo se lo tolgo */
+  const xi = new Set((typeof ME != 'undefined' && ME.xi || []).map(p => p.n));
+  const my = mine.slice().sort((a, b) => 'PDCA'.indexOf(a.r) - 'PDCA'.indexOf(b.r) || b.v - a.v).map(x => {
+    const marg = V0 - dsTeamVal(mine.filter(z => z !== x)), p = x.p, rel = dsRelQ(x), keep = MUST.includes(x.n) || marg >= .15 ? 'Tieni' : marg >= .05 ? 'Valuta' : 'Si può lasciare';
+    const sw = out.find(o => o.row[18] == x.n && o.g >= .05);
+    return [keep, RN[x.r], x.n, p.t || '', p.cost || '', p.pres || 0, r2(p.lg ? FMR(p.lg) : null), relT(rel), r2(x.b), Math.round(x.a * 100), r2(marg), xi.has(x.n) ? 'sì' : '', p.st && p.st != 'titolare' ? p.st : '', sw ? sw.row[2] + ' (+' + r2(sw.g) + ')' : ''] });
+  const myH = ['Consiglio', 'Ruolo', 'Giocatore', 'Squadra', 'Costo asta', 'Presenze', 'Fantamedia', 'Gioca', 'Valore quando gioca (stima)', '% giornate in cui gioca (stima)', 'Punti persi a giornata se lo togli (stima)', 'Titolare ora', 'Stato', 'Miglior svincolato al suo posto'];
+  /* rivali: forza per reparto e reparto più debole */
+  const St = standings();
+  const riv = TEAMS.map(t => { const rk = ['P', 'D', 'C', 'A'].map(r => R.rank(t, r)), w = ['P', 'D', 'C', 'A'][rk.indexOf(Math.max(...rk))], s = St.find(z => z.t == t) || {};
+    return [t, St.indexOf(s) + 1, s.pt || 0, r2(R.val[t]), ...rk, DS_RP[w], t == MY ? '(tu)' : 'probabile concorrente su: ' + DS_R1[w]] }).sort((a, b) => a[1] - b[1]);
+  const rivH = ['Squadra', 'Posizione', 'Punti', 'Valore rosa a giornata (stima)', 'Porta (posto)', 'Difesa (posto)', 'Centrocampo (posto)', 'Attacco (posto)', 'Reparto più debole', 'All’asta'];
+  /* riepilogo */
+  const pl = dsPlan(R), d = R.depth, ro = LS.get('ro_up', null);
+  const sum = [['Chiavo Verona · preparazione asta di riparazione'], ['Creato il ' + new Date().toLocaleString('it-IT') + ' · rose ' + (ro ? 'del ' + new Date(ro.ts).toLocaleDateString('it-IT') : 'del file iniziale (ricarica l’Excel di Leghe se c’è stato mercato)')], [],
+    ['REPARTI', 'Forza (posto su 10)', 'Lunghezza', 'Riserve che giocano sempre', 'Da rinforzare', 'Note'],
+    ...['P', 'D', 'C', 'A'].map(r => { const g = R.diag.find(z => z.r == r), o = d.out.find(z => z.r == r); return [DS_RP[r], g.rk, o.lv == 'corta' ? 'corta' : o.lv == 'lunga' ? 'lunga' : 'ok', o.s, weak.has(r) ? 'SÌ' : '', g.notes.join('; ')] }), [],
+    ['Rischio di giocare con un uomo in meno', Math.round(d.ten * 100) + '% a giornata', 'media lega ' + Math.round(d.tenAvg * 100) + '%'], [],
+    ['MOSSA MIGLIORE ADESSO', pl && pl.fa ? `Svincola ${pl.fa.out.n} e prendi ${pl.fa.x.n}` : 'nessuna', pl ? '+' + r2(pl.gm) + ' punti a giornata (stima)' : ''], [],
+    ['MIGLIORI SVINCOLATI PER RUOLO'], ['Ruolo', 'Giocatore', 'Squadra', 'Fantamedia', 'Al posto di', 'Punti a giornata in più (stima)'],
+    ...['P', 'D', 'C', 'A'].flatMap(r => out.filter(o => o.row[1] == RN[r] && o.g > 0).slice(0, 5).map(o => [RN[r], o.row[2], o.row[3], o.row[8], o.row[18], o.row[19]])), [],
+    ['Come leggere: «Valore quando gioca» = fantavoto atteso; «% giornate in cui gioca» = quota di partite a voto con un ritocco per la settimana; «Punti a giornata in più» = quanto migliora la tua rosa (titolari e cambi) prendendolo al posto di quel giocatore. Tutto stimato dall’app; i crediti non sono considerati.']];
+  return { sum, sv: [svH, ...out.map(o => o.row)], my: [myH, ...my], riv: [rivH, ...riv] } }
+
+async function dsExcel() {
+  try {
+    xtoast('Preparo l’Excel…'); await loadXLSX(); const D = dsAstaData(), wb = XLSX.utils.book_new();
+    const add = (rows, name, w, filt) => { const ws = XLSX.utils.aoa_to_sheet(rows); ws['!cols'] = w.map(c => ({ wch: c })); if (filt) ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: rows.length - 1, c: rows[0].length - 1 } }) }; XLSX.utils.book_append_sheet(wb, ws, name) };
+    add(D.sum, 'Riepilogo', [34, 26, 22, 26, 14, 50]);
+    add(D.sv, 'Svincolati', [9, 15, 22, 13, 9, 9, 8, 8, 10, 10, 6, 7, 6, 6, 26, 12, 12, 12, 20, 12, 40], true);
+    add(D.my, 'La mia rosa', [16, 15, 20, 13, 9, 9, 10, 8, 12, 12, 14, 10, 12, 26], true);
+    add(D.riv, 'Rivali', [24, 9, 7, 12, 10, 10, 12, 10, 16, 34], true);
+    const name = 'asta-chiavo-verona-' + new Date().toISOString().slice(0, 10) + '.xlsx', F = plug('Filesystem'), S = plug('Share');
+    if (isNative() && F && S) {
+      const data = XLSX.write(wb, { type: 'base64', bookType: 'xlsx' }), r = await F.writeFile({ path: name, data, directory: 'CACHE' });
+      try { await S.share({ title: 'Asta di riparazione', files: [r.uri] }) } catch (e) { if (!String(e && e.message).match(/cancel/i)) throw e } return }
+    XLSX.writeFile(wb, name) } catch (e) { xtoast('Excel non riuscito: ' + (e.message || e)) } }
