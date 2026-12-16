@@ -148,6 +148,14 @@ Repository pubblico: https://github.com/LorenzoGarilli/chiavo-verona-fanta — o
 - Firma: chiave in `_firma/` (fuori dal repository, da conservare) e nei segreti GitHub `KEYSTORE_B64`, `KEYSTORE_PASSWORD`. Se si perde, gli aggiornamenti non si installano sopra.
 - Test: `npm test` (scenari giornata 12 + funzioni di Aggiorna). Caratteri e libreria Excel sono in `www/fonts` e `www/vendor` (`npm run vendor`).
 
+## Web app per iPhone (16/12, per il secondo allenatore della stessa squadra)
+
+- GitHub Pages (`.github/workflows/web.yml`): pubblica `www/` con `version.js` che contiene `window.WEBAPP = true`. Push su main, ogni 2 ore ven–lun e ogni 6 ore mar–gio.
+- Il browser non può leggere fantacalcio.it/LEGAF/xGstats (nessun permesso CORS): **`tools/web_dati.js`** apre l'app in Chromium sul server di GitHub, fa passare le richieste dal server (Playwright `route.fetch`) ed esegue lo stesso `aggiornaTutto` → `dati.json` (stessi parser, niente codice doppio). Riparte dal `dati.json` pubblicato prima (cache xA, voti passati), senza `CALR`. Se fallisce tiene i dati precedenti.
+- Nell'app: con `WEBAPP` `aggiornaTutto` → `aggiornaWeb` (scarica `dati.json`, tiene i `CALR` locali); `webPull` all'apertura e al ritorno sull'app (max ogni 15 minuti, ricarica solo se `ts` è più nuovo); niente controllo versione APK, niente promemoria (`checkNow` ricarica la pagina).
+- PWA: `manifest.webmanifest`, icone `icon-180/192/512.png`, meta Apple in index.html. Su iPhone: Safari → Condividi → Aggiungi alla schermata Home.
+- Ogni allenatore ha i suoi dati sul telefono (formazione avversaria, risultati, rose): per condividerli c'è backup/ripristino.
+
 ## Piano originale dell'APK (storico)
 
 Richiesta dell'utente: un'app installabile sul telefono che con "Aggiorna" si prende da sola i dati, senza claude.ai.

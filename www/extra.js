@@ -159,6 +159,7 @@ function webStLine() { const w = xget('web_st', null); if (!w) return ''; const 
   return `<br><span style="font-size:12px">Aggiornamento automatico (${d.getDate()}/${d.getMonth() + 1} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}): ${xesc(w.m)}</span>` }
 /* «controlla aggiornamenti» e avviso nel pannello: prima prova a scaricare la nuova versione dentro l'app, poi (solo se non si può) l'APK */
 async function checkNow() {
+  if (window.WEBAPP) { location.reload(); return }
   xtoast('Controllo gli aggiornamenti…', null, null, 30000);
   const rel = await checkVersion(true);
   if (!rel) { xtoast('Non riesco a controllare: sei connesso?'); return }
@@ -169,7 +170,7 @@ async function checkNow() {
   openUpd(); xtoast(`Non si aggiorna da sola (${why}): installa l’APK`, 'Scarica', () => openUrl(rel.url), 20000) }
 async function liveNow() { const d = xget('web_dl', null), U = UPD(); if (d && U) try { await U.set({ id: d.id }) } catch (e) { xtoast('Non riesco: chiudi e riapri l’app') } }
 function openUrl(u) { window.open(u, '_system') }
-function newVerBanner() { const c = xget('ver_chk', null); if (!c || !c.rel || !vnewer(c.rel.tag, window.APP_VERSION)) return '';
+function newVerBanner() { if (window.WEBAPP) return ''; const c = xget('ver_chk', null); if (!c || !c.rel || !vnewer(c.rel.tag, window.APP_VERSION)) return '';
   const d = xget('web_dl', null); if (d && d.tag == c.rel.tag) return `<a class="xnew" href="#" onclick="liveNow();return false"><b>Versione ${xesc(c.rel.tag)} pronta</b><br><span class="mut">Si attiva alla prossima apertura. Tocca per attivarla subito.</span></a>`;
   const w = xget('web_st', null); if (LIVE_BUSY && w) return `<div class="xnew"><b>Sto scaricando la versione ${xesc(c.rel.tag)}…</b><br><span class="mut">Fra poco ti avviso: non serve l’APK.</span></div>`;
   if (c.rel.web && UPD()) return `<a class="xnew" href="#" onclick="checkNow();return false"><b>Nuova versione ${xesc(c.rel.tag)} disponibile</b><br><span class="mut">Tocca per scaricarla: si installa da sola, i tuoi dati restano.</span></a>`;
@@ -211,7 +212,7 @@ function updPanel(R, UNMl) {
     <div class="ugrid">${row('Voti', D.VOTES && D.VOTES.g == CURG ? VUPD : Date.now() < DEADLINE ? 'dal ' + new Date(DLS).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric' }) : 'in arrivo')}${row('Formazioni', DUPD)}${row('Statistiche', D.LGts ? fmtNow(D.LGts) : 'file iniziale')}</div>
     <button class="ubig" onclick="reqUpd(this)"><span class="usp" aria-hidden="true"></span><span class="ubt">Aggiorna adesso</span></button>
     ${updWarn(D)}
-    <p id="updmsg" class="umsg" role="status">Si aggiorna anche da solo quando apri l’app, se i dati hanno più di 3 ore.</p></div>
+    <p id="updmsg" class="umsg" role="status">${window.WEBAPP ? 'I dati li prepara il server ogni 2 ore nel fine settimana, ogni 6 negli altri giorni: arrivano da soli quando apri l’app.' : 'Si aggiorna anche da solo quando apri l’app, se i dati hanno più di 3 ore.'}</p></div>
   ${newVerBanner()}
   <div class="ulbl">Lega</div>
   <div class="ugrp">
@@ -225,7 +226,7 @@ function updPanel(R, UNMl) {
   <div class="ugrp">
     <div class="urow ustatic"><span><b>Stile</b></span></div>
     <div class="useg" id="stsel">${STILI.map(([k, n]) => `<button data-s="${k}" class="${k == st ? 'on' : ''}" onclick="setStile('${k}')">${n}</button>`).join('')}</div>
-    <label class="urow"><span><b>Promemoria</b><small>1 ora e 15 minuti prima della chiusura, e se un tuo titolare diventa incerto</small></span><input class="xsw" type="checkbox" ${NOTIF() ? 'checked' : ''} onchange="setNotif(this.checked)"></label>
+    ${window.WEBAPP ? '' : `<label class="urow"><span><b>Promemoria</b><small>1 ora e 15 minuti prima della chiusura, e se un tuo titolare diventa incerto</small></span><input class="xsw" type="checkbox" ${NOTIF() ? 'checked' : ''} onchange="setNotif(this.checked)"></label>`}
     <div class="urow ustatic ucol"><span><b>Backup</b><small>Formazioni, rose e risultati sono solo su questo telefono</small></span>
       <span class="ubk"><button class="upill" onclick="exportBackup()">Esporta</button><label class="upill">Importa<input type="file" accept="application/json,.json" onchange="importBackup(this)" style="display:none"></label></span></div>
   </div>
@@ -265,6 +266,7 @@ function updExtra() { return newVerBanner() }
 /* ---------- 2. avvio ---------- */
 async function appReady() {
   scheduleReminders(); lineupAlert();
+  if (window.WEBAPP) { webPull(); return }
   checkVersion(false).then(async rel => { if (!rel || !vnewer(rel.tag, window.APP_VERSION)) return;
     if (await liveUpdate(rel)) { if (!xget('ver_seen_' + rel.tag, false)) { xset('ver_seen_' + rel.tag, true); xtoast(`Versione ${rel.tag} scaricata: sarà attiva alla prossima apertura`, 'Attiva ora', liveNow, 10000) } return }
     if (!xget('ver_seen_' + rel.tag, false)) { xset('ver_seen_' + rel.tag, true); xtoast(`C’è la versione ${rel.tag}: serve installare l’APK`, 'Scarica', () => openUrl(rel.url), 12000) } });
@@ -276,6 +278,12 @@ async function appReady() {
       if (quiet) { LS.set('upd_req', { k: 'dati', ts: Date.now(), v: VUPD, d: DUPD, warn: r.warn }); location.reload() }
       else xtoast('Dati aggiornati', 'Mostra', () => location.reload(), 15000) }
     catch (e) { xtoast('Aggiornamento automatico non riuscito: riprova da ↻') } } }
+/* web app: all'apertura (e quando torni sull'app) scarica dati.json se è più nuovo, al massimo ogni 15 minuti */
+async function webPull() { if (navigator.onLine === false || Date.now() - xget('web_chk', 0) < 15 * 60e3) return; xset('web_chk', Date.now());
+  try { const R = await webDati(), D = datiGet(); if (D && D.ts >= R.ts) return; await aggiornaWeb(null, R);
+    const quiet = Date.now() - T0 < 20000 && !document.querySelector('#sheet.on');
+    if (quiet) { LS.set('upd_req', { k: 'dati', ts: Date.now(), v: VUPD, d: DUPD, warn: [] }); location.reload() } else xtoast('Dati aggiornati', 'Mostra', () => location.reload(), 15000) } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (window.WEBAPP && !document.hidden) webPull() });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && typeof DEADLINE != 'undefined') { const D = datiGet(); if (isNative() && D && Date.now() - D.ts > 3 * 3600e3) appReady() } });
 
 /* ---------- movimento: al cambio di scheda il contenuto entra con una dissolvenza e i numeri grandi salgono ----------

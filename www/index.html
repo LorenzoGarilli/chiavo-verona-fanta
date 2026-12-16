@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="it"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Chiavo Fanta"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <title>Chiavo Verona · Fanta</title>
 <link href="fonts/fonts.css" rel="stylesheet">
 <script src="version.js"></script>
@@ -1089,7 +1090,7 @@ function doneUpd(){const q=LS.get('upd_req',null);if(!q)return;LS.set('upd_req',
  else if(q.k=='reset')toast('✓ Fatto: sei tornato alle rose iniziali.');
  else if(q.k=='ris')toast('✓ Risultati salvati: classifica e probabilità ricalcolate.');
  else if(q.warn&&q.warn.length)toast(`Aggiornamento parziale: ${q.warn.join('; ')}.`);
- else toast(q.v!=VUPD||q.d!=DUPD?`✓ Aggiornamento completato. Voti al ${VUPD}, infortuni e formazioni al ${DUPD}.`:`✓ Aggiornamento completato: hai già i dati più recenti (voti al ${VUPD}, infortuni al ${DUPD}).`)}
+ else{const DD=typeof datiGet=='function'&&datiGet()||{},vv=DD.VOTES&&DD.VOTES.g==CURG;toast(q.v!=VUPD||q.d!=DUPD?`✓ Aggiornamento completato. ${vv?`Voti al ${VUPD}, i`:'I'}nfortuni e formazioni al ${DUPD}.`:`✓ Aggiornamento completato: hai già i dati più recenti (${vv?`voti al ${VUPD}, `:''}infortuni al ${DUPD}).`)}}
 bestMod();recalc();autoMod();draw();doneUpd();
 if(typeof appReady=='function')appReady();
 </script></body></html>

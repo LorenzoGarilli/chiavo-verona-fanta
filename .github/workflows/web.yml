@@ -1,0 +1,61 @@
+name: Web app (iPhone)
+
+# Pubblica l'app su GitHub Pages e prepara dati.json eseguendo "Aggiorna" sul server
+# (il browser dell'iPhone non può leggere fantacalcio.it, LEGAF e xGstats: CORS).
+# Ogni 2 ore da venerdì a lunedì (partite e voti), ogni 6 ore negli altri giorni.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 */2 * * 5,6,0,1'
+    - cron: '23 */6 * * 2,3,4'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Dipendenze
+        run: |
+          npm ci
+          npm run vendor
+          npm i --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Versione web
+        run: |
+          printf "window.APP_VERSION = 'web %s';\nwindow.APP_REPO = '%s';\nwindow.WEBAPP = true;\n" "$(TZ=Europe/Rome date +'%d/%m %H:%M')" "${{ github.repository }}" > www/version.js
+
+      - name: Dati aggiornati (Aggiorna eseguito sul server)
+        run: |
+          cp www/version.js /tmp/version.web.js
+          # per eseguire Aggiorna serve la versione "telefono" (senza WEBAPP), poi si rimette quella web
+          printf "window.APP_VERSION = 'server';\nwindow.APP_REPO = '%s';\n" "${{ github.repository }}" > www/version.js
+          node tools/web_dati.js www www/dati.json "https://$(echo ${{ github.repository_owner }} | tr A-Z a-z).github.io/${{ github.event.repository.name }}/dati.json"
+          cp /tmp/version.web.js www/version.js
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: www
+
+      - id: deploy
+        uses: actions/deploy-pages@v4

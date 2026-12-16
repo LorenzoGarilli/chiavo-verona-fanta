@@ -282,7 +282,16 @@ function applyLGX(L) { const D = datiGet(); if (D && D.LGX && D.LGX.length) { L.
 
 /* ---------- Aggiorna ---------- */
 const FC = 'https://www.fantacalcio.it', LF = 'https://legaf.it';
+/* web app (iPhone, window.WEBAPP): il browser non può leggere i siti (CORS). I dati li prepara GitHub ogni poche ore
+   eseguendo questo stesso Aggiorna sul server (tools/web_dati.js) e li pubblica in dati.json accanto all'app.
+   I risultati inseriti a mano (CALR) restano quelli del telefono. */
+async function webDati() { const r = await fetch('dati.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error('dati non disponibili (HTTP ' + r.status + ')');
+  const R = await r.json(); if (!R || !R.ts) throw new Error('file dei dati vuoto'); return R }
+async function aggiornaWeb(say, R) { (say || (() => {}))('Scarico i dati aggiornati…'); R = R || await webDati();
+  const L = datiGet() || {}; if (L.CALR) R.CALR = L.CALR; else delete R.CALR; datiSet(R);
+  return { warn: R.WARN && R.WARN.ts == R.ts ? R.WARN.v : [] } }
 async function aggiornaTutto(say) {
+  if (window.WEBAPP) return aggiornaWeb(say);
   say = say || (() => {}); const now = Date.now(), D = datiGet() || {}, warn = [], list = teamList(), nameOf = mkNameMap(P);
   let g = CURG;
   /* 1. probabili formazioni, infortuni, orari */
