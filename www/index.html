@@ -471,7 +471,14 @@ function runSim(){const n=6000,r=rng(11),a0=side(ME.xi,n,r),b0=side(OP.xi,n,r),g
  const R={w:0,d:0,l:0},Hs={w:0,d:0,l:0},sc={};for(let i=0;i<n;i++){const x=g(a.tot[i]),y=g(b.tot[i]);x>y?R.w++:x==y?R.d++:R.l++;const k=x+'-'+y;sc[k]=(sc[k]||0)+1;const hx=g(m1+gs(r)*s1),hy=g(m2+gs(r)*s2);hx>hy?Hs.w++:hx==hy?Hs.d++:Hs.l++}
  const mg=a.tot.map((v,i)=>v-b.tot[i]),av=x=>x.reduce((s,v)=>s+v,0)/n,P2=o=>({w:o.w/n,d:o.d/n,l:o.l/n});
  const pr=P2(R),ph=P2(Hs),lv=LIVE&&Date.now()>=DEADLINE,k=lv?1:SIMK;/* 80% simulazione della partita, 20% storico in lega (prima era 50/50 e gonfiava le percentuali) */sim={pr,ph,lv,w:k*pr.w+(1-k)*ph.w,d:k*pr.d+(1-k)*ph.d,l:k*pr.l+(1-k)*ph.l,ma:av(a.tot),mo:av(b.tot),qa:[.1,.9].map(q=>pc(a.tot,q)),qo:[.1,.9].map(q=>pc(b.tot,q)),mod:av(a.mdf),
- sc:Object.entries(sc).sort((x,y)=>y[1]-x[1]).slice(0,4).map(([k,v])=>[k,v/n]),dr:ME.xi.map((p,j)=>[p,corr(a.pts[j],mg)]).sort((x,y)=>y[1]-x[1]).slice(0,3)}}
+ sc:Object.entries(sc).sort((x,y)=>y[1]-x[1]).slice(0,4).map(([k,v])=>[k,v/n]),dr:ME.xi.map((p,j)=>[p,corr(a.pts[j],mg)]).sort((x,y)=>y[1]-x[1]).slice(0,3),
+ /* giocare in 10 (o meno): posto vuoto perché il titolare non prende voto e in panchina nessuno dello stesso ruolo lo prende */
+ e10:[a0,b0].map(o=>o.emp.reduce((s,v)=>s+(v>0),0)/n),e10r:[a0,b0].map(o=>Object.keys(o.emR).sort((x,y)=>o.emR[y]-o.emR[x])[0])}}
+/* Partita: probabilità di giocare in 10 (stima della simulazione, con le % delle probabili e la panchina in ordine) */
+const RNM={P:'in porta',D:'in difesa',C:'a centrocampo',A:'in attacco'};
+function e10H(){if(!sim||!sim.e10)return'';const[a,b]=sim.e10.map(x=>Math.round(x*100));if(Math.max(a,b)<3)return'';
+ const why=[a>=10?`tu soprattutto ${RNM[sim.e10r[0]]}`:'',b>=10?`lui soprattutto ${RNM[sim.e10r[1]]}`:''].filter(Boolean).join(', ');
+ return`<div class="lbl">IN 10 <small class="mut">stima</small></div><div class="card2" style="padding:14px 16px"><div style="display:flex;justify-content:space-around;text-align:center"><div><b style="font:700 26px/1.1 'Barlow Condensed',Inter,sans-serif;color:var(--acc)">${a}%</b><br><small class="mut">tu</small></div><div><b style="font:700 26px/1.1 'Barlow Condensed',Inter,sans-serif">${b}%</b><br><small class="mut">lui</small></div></div><p style="margin:10px 0 0;font-size:13px;color:var(--mut)">Probabilità di finire con almeno un posto vuoto: un titolare senza voto e nessuno dello stesso ruolo in panchina che lo prende${why?` (${why})`:''}. Cambia fino alla chiusura, con le probabili${LUX.op?'':' e la sua formazione vera'}.</p></div>`}
 let MODV={},BEST='3-4-3';function bestMod(){const keep=mod;for(const k in FORM){mod=k;recalc();const s=side(REC.xi,12000,rng(7));MODV[k]=s.tot.reduce((x,v)=>x+v,0)/12000}mod=keep;BEST=Object.keys(MODV).sort((a,b)=>MODV[b]-MODV[a])[0]}
 const vt=p=>LIVE&&Date.now()>=DEADLINE?VOTES[p.n]:null;
 /* senza voto «vero»: partita finita e i voti della sua squadra sono usciti, ma lui ha s.v. oppure non c'è proprio
@@ -753,13 +760,13 @@ const vmod=(o,q)=>{if(o.f)return o.v;const e=q._ev,vb=(e&&e.vb)||6,R=typeof MVR!
    (lam = gol attesi subiti, lam0 = media della squadra): ~0,2 di voto a gol per i difensori, 0,3 per il portiere.
    Prima si usava xp−neu, che per i portieri conteneva la correzione dei gol subiti della fantamedia (+1,6 a Caprile) e per i difensori ignorava l'avversario. */
 const vfx=q=>{const T=q.T;if(!T||T.lam==null||!q.t)return 0;const l0=rate(q.t)[1],d=Math.max(-1.5,Math.min(1.5,l0-T.lam));return(q.r=='P'?.3:.2)*d};
-function side(xi,n,r,bench){bench=bench||(xi===ME.xi?ME.bench:xi===OP.xi?OP.bench:benchOf(xi));const tot=new Float64Array(n),mdf=new Float64Array(n),pts=xi.map(()=>new Float64Array(n)),nd=xi.filter(p=>p.r=='D').length,mx=MAXS();
+function side(xi,n,r,bench){bench=bench||(xi===ME.xi?ME.bench:xi===OP.xi?OP.bench:benchOf(xi));const tot=new Float64Array(n),mdf=new Float64Array(n),pts=xi.map(()=>new Float64Array(n)),emp=new Uint8Array(n),emR={P:0,D:0,C:0,A:0},nd=xi.filter(p=>p.r=='D').length,mx=MAXS();
  const known=p=>{const V=vt(p);if(V&&V.fv!=null)return{f:1,x:V.fv,v:V.v};if(noVote(p))return{f:0};return null};
  const KX=xi.map(known),KB=bench.map(known);let ZI=0;const ZC={},zt=t=>t?(ZC[t]!==undefined?ZC[t]:(ZC[t]=tzOf(t,ZI))):0,dr=(p,k)=>{if(k)return k.f?k:null;if(r()>=p.pv)return null;return evt(p,r,zt(p.t))};
- for(let i=0;i<n;i++){ZI=i;for(const k in ZC)delete ZC[k];let s=0,gv=null,sub=0;const dv=[],B=bench.map((q,k)=>dr(q,KB[k])),used=new Set();
+ for(let i=0;i<n;i++){ZI=i;for(const k in ZC)delete ZC[k];let s=0,gv=null,sub=0;const er={},dv=[],B=bench.map((q,k)=>dr(q,KB[k])),used=new Set();
   xi.forEach((p,j)=>{let o=dr(p,KX[j]),who=p;if(!o&&sub<mx){const k=bench.findIndex((q,k)=>q.r==p.r&&!used.has(k)&&B[k]);if(k>=0){used.add(k);o=B[k];who=bench[k];sub++}}
-   const x=o?o.x:0;pts[j][i]=x;s+=x;if(o){if(p.r=='D')dv.push(vmod(o,who));else if(p.r=='P')gv=vmod(o,who)}});
-  let m=0;if(RULES.mod&&nd>=4&&gv!=null&&dv.length>=3){dv.sort((a,b)=>b-a);const av=(gv+dv[0]+dv[1]+dv[2])/4;MODS.forEach(([q,v])=>{if(av>=q)m=v})}mdf[i]=m;tot[i]=s+m}return{tot,mdf,pts}}
+   if(!o){emp[i]++;er[p.r]=1}const x=o?o.x:0;pts[j][i]=x;s+=x;if(o){if(p.r=='D')dv.push(vmod(o,who));else if(p.r=='P')gv=vmod(o,who)}});
+  let m=0;if(RULES.mod&&nd>=4&&gv!=null&&dv.length>=3){dv.sort((a,b)=>b-a);const av=(gv+dv[0]+dv[1]+dv[2])/4;MODS.forEach(([q,v])=>{if(av>=q)m=v})}mdf[i]=m;tot[i]=s+m;for(const R in er)emR[R]++}return{tot,mdf,pts,emp,emR}}
 function partial(xi,bench){let s=0,n=0,k=0;const used=new Set(),subs=[],wait=[],outs=[],mx=MAXS(),sv=q=>noVote(q)||outNow(q);
  xi.forEach(p=>{const x=vt(p);if(x&&x.fv!=null){s+=x.fv;n++;return}if(!sv(p))return;const o=outNow(p);if(k>=mx){outs.push({p,b:null,o});return}const b=bench.find(q=>q.r==p.r&&!used.has(q.i)&&!sv(q));outs.push({p,b:b||null,o});if(!b)return;used.add(b.i);k++;const y=vt(b);if(y&&y.fv!=null){s+=y.fv;n++;subs.push(b.n+' per '+p.n)}else wait.push(b.n+' per '+p.n)});return{s,n,subs,wait,outs}}
 /* live: titolari che le notizie danno fuori prima della loro partita e chi entra al loro posto */
@@ -1052,6 +1059,7 @@ function vMatch(){if(Date.now()>=DEADLINE)return vLive2();if(!sim)runSim();const
  ${bar(ma,mb,'Modificatore',ma>0&&mb>0?'lo prendete tutti e due':ma>0?'solo tu: lui ha 3 difensori':mb>0?'solo lui: tu hai 3 difensori':'nessuno: difese a 3','')}</div>
  <div class="lbl">I SUOI PIÙ PERICOLOSI</div><div class="m2z">${dz.map(p=>`<button onclick="openP(${p.i})"><span class="av3">${p.r}</span><b>${sn(p.n)}</b><em>${f(p.xfp,1)}</em><small>${p.opp?'contro '+esc2(p.opp):esc2(p.t||'')}</small></button>`).join('')}</div>
  ${inj.length?`<div class="lbl">GLI MANCANO</div><div class="m2a">${inj.map(x=>`<button onclick="toast(${esc2(JSON.stringify(sn(x.n)+': '+(x.p||x.lv||''))).replace(/"/g,'&quot;')})"><i class="${x.lv=='lieve'?'lv':'hv'}"></i>${sn(x.n)}</button>`).join('')}</div>`:''}
+ ${e10H()}
  <div class="lbl">LA SUA FORMAZIONE</div>
  <button class="m2e ${LUX.op?'ok':''}" onclick="editLU('op')"><b>${LUX.op?'✓ Inserita da te':'È una stima'}</b><span>${LUX.op?'Modifica':'Inserisci la sua formazione'} ›</span></button>
  <div class="card2">${pitch2(OP.xi,false)}</div>
