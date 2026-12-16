@@ -36,6 +36,16 @@ function ocrFindNames(words, names) {
       if (twin) { const nx = words[i + k.main.length], ini = nx && ocrNorm(nx.t).replace(/[^a-z]/g, ''); if (!ini || !k.ini.some(c => ini.startsWith(c))) continue }
       for (let j = 0; j < k.main.length; j++) used.add(i + j);
       hit[n] = { n, x: words[i].x, y: words[i].y } } }
+  /* seconda passata per chi manca: nome e iniziale attaccati («PazN.» = Paz N.) e nomi corti con una lettera sbagliata
+     («Caiò» = Calò), solo se nessun altro della rosa somiglia alla stessa parola */
+  const loose = (w, t) => ocrLev(w, t) <= Math.max(1, Math.floor(t.length / 4));
+  for (const { n, k } of keys) {
+    if (hit[n]) continue; const glued = k.main.join('') + k.ini.join('');
+    for (let i = 0; i < words.length && !hit[n]; i++) {
+      if (used.has(i)) continue; const w = ocrNorm(words[i].t).replace(/[^a-z]/g, ''); if (w.length < 3) continue;
+      let ok = w == glued || (k.ini.length && w == k.main.join(''));
+      if (!ok && k.main.length == 1 && k.main[0].length >= 4) ok = loose(w, k.main[0]) && !keys.some(o => o.n != n && o.k.main.some(m => m.length >= 3 && loose(w, m)));
+      if (!ok) continue; used.add(i); hit[n] = { n, x: words[i].x, y: words[i].y } } }
   return Object.values(hit) }
 /* formazione da parole lette: sopra "Panchina" titolari, sotto riserve */
 function ocrLineup(words, roster, roleOf) {
