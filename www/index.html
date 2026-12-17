@@ -428,6 +428,7 @@ if(RUP&&RUP.RO&&RUP.RO[MY]){for(const k in RO)delete RO[k];Object.assign(RO,RUP.
 const LGX=[["Diego Carlos", "Parma", "D", 7, 0, 0, 5.4, 5.21, [5.5, 4.5, 6.5]]];
 if(typeof applyLGX=='function')applyLGX(LGX);
 LGX.forEach(x=>{if(LMAP[x[0]]==null&&!LG.some(y=>y[0]==x[0]&&y[1]==x[1])){LG.push(x);LMAP[x[0]]=LG.length-1}});
+if(typeof applyFCS=='function')applyFCS(LG);
 if(typeof applyXGS=='function')applyXGS(LG,XGD);
 for(const o in RO)RO[o].forEach(([n,,r])=>{const i=LMAP[n];if(i!=null&&LG[i]&&(LG[i][2]=='P')!=(r=='P'))delete LMAP[n]});
 const USED=new Set(Object.values(LMAP));
