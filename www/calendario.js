@@ -115,12 +115,37 @@ function vCalendar() {
     <div class="mut calft">${x.src == 'partita' ? 'Numeri del pronostico della scheda Partita.' : `Punti attesi: tu ${f(x.me, 0)}, lui ${f(x.he, 0)}${x.sa ? '' : ' · incroci di Serie A non ancora noti'}.`}</div></div>`).join('');
   return `<div class="lbl">PROSSIME PARTITE</div>${strip}${cards}<div class="hint">Stime: forza delle rose, punti fatti in lega e, quando si conoscono, le partite di Serie A dei titolari.</div>` }
 
-/* fortuna: punti veri meno punti attesi giocando ogni giornata contro tutte le altre (stessi punteggi, stesse soglie dei gol) */
-function stLuck() { const gl = t => Math.max(0, Math.floor((t - RULES.first) / RULES.step) + 1), E = {}, Pt = {}, G = {};
+/* fortuna: punti veri meno punti attesi giocando ogni giornata contro tutte le altre (stessi punteggi, stesse soglie dei gol).
+   ST_D[t] = dettagli per la scheda che si apre toccando la squadra in classifica (stTeam) */
+let ST_D = {};
+function stLuck() { const gl = t => Math.max(0, Math.floor((t - RULES.first) / RULES.step) + 1), E = {}, G = {}, D = {};
+  const d = t => D[t] = D[t] || { n: 0, pt: 0, gf: 0, gs: 0, egs: 0, op: 0, cw: 0, cl: 0 };
   CAL.filter(m => m.ok && m.res && isFinite(m.hs) && isFinite(m.as)).forEach(m => { (G[m.g] = G[m.g] || []).push([m.h, m.hs], [m.a, m.as]);
-    const [x, y] = m.res.split('-').map(Number); Pt[m.h] = (Pt[m.h] || 0) + (x > y ? 3 : x == y ? 1 : 0); Pt[m.a] = (Pt[m.a] || 0) + (y > x ? 3 : x == y ? 1 : 0) });
-  Object.values(G).forEach(sc => { if (sc.length < 4) return; sc.forEach(([t, p]) => { let e = 0; sc.forEach(([u, q]) => { if (u == t) return; const a = gl(p), c = gl(q); e += a > c ? 3 : a == c ? 1 : 0 }); E[t] = (E[t] || 0) + e / (sc.length - 1) }) });
-  const L = {}; Object.keys(E).forEach(t => L[t] = (Pt[t] || 0) - E[t]); return L }
+    const [x, y] = m.res.split('-').map(Number);
+    [[m.h, x, y, m.hs, m.as], [m.a, y, x, m.as, m.hs]].forEach(([t, f, a, p, q]) => { const o = d(t); o.n++; o.gf += f; o.gs += a; o.op += q; o.pt += f > a ? 3 : f == a ? 1 : 0;
+      if (f != a && Math.abs(p - q) < 6) f > a ? o.cw++ : o.cl++ }) });
+  Object.values(G).forEach(sc => { if (sc.length < 4) return; sc.forEach(([t, p]) => { let e = 0, eg = 0; sc.forEach(([u, q]) => { if (u == t) return; const a = gl(p), c = gl(q); e += a > c ? 3 : a == c ? 1 : 0; eg += c });
+    E[t] = (E[t] || 0) + e / (sc.length - 1); d(t).egs += eg / (sc.length - 1) }) });
+  const L = {}; let lp = 0, ln = 0; Object.keys(D).forEach(t => { lp += D[t].op; ln += D[t].n });
+  Object.keys(E).forEach(t => { L[t] = D[t].pt - E[t]; D[t].ept = E[t]; D[t].lg = ln ? lp / ln : 0 }); ST_D = D; return L }
+function stTeam(t) { const o = ST_D[t]; if (!o || !o.n) return; const f1 = v => v.toFixed(1).replace('.', ','), lk = o.pt - o.ept, r = Math.round(o.ept);
+  const row = (k, v, s) => `<div class="stdr"><span>${k}</span><b>${v}</b>${s ? `<small>${s}</small>` : ''}</div>`;
+  const gsd = o.gs - o.egs, opd = o.op / o.n - o.lg;
+  const why = Math.abs(lk) < 3 ? 'In linea: ha più o meno i punti che i suoi punteggi meritano.' :
+    `${lk > 0 ? 'Fortunato' : 'Sfortunato'}: con gli stessi punteggi, giocando ogni giornata contro tutte, avrebbe circa ${r} punti invece di ${o.pt}.` +
+    (Math.abs(gsd) >= 2 ? ` Ha subito ${Math.round(Math.abs(gsd))} gol ${gsd < 0 ? 'in meno' : 'in più'} del normale: ${gsd < 0 ? 'ha pescato gli avversari nelle giornate storte' : 'ha pescato gli avversari nelle giornate migliori'}.` : '');
+  $('#sh').innerHTML = `<button class="x" onclick="closeSheet()" aria-label="Chiudi">×</button>
+    <div class="stdh"><b>${xesc(t)}</b><small>${o.n} giornate giocate</small></div>
+    <div class="stdw">${why}</div>
+    <div class="stdc">
+    ${row('Punti in classifica', o.pt, `meritati circa ${f1(o.ept)}`)}
+    ${row('Gol fatti', o.gf, 'dipendono solo dai suoi punti')}
+    ${row('Gol subiti', o.gs, `attesi ${f1(o.egs)}`)}
+    ${row('Punti degli avversari', f1(o.op / o.n), `a giornata · la lega fa ${f1(o.lg)}${Math.abs(opd) >= 1 ? (opd < 0 ? ' · gli sono capitati in giornate storte' : ' · gli sono capitati in giornate buone') : ''}`)}
+    ${row('Partite strette', `${o.cw} ${o.cw == 1 ? 'vinta' : 'vinte'} · ${o.cl} ${o.cl == 1 ? 'persa' : 'perse'}`, 'decise da meno di 6 punti (meno di un gol di soglia)')}
+    </div>
+    <p class="mut lkn">Gol attesi subiti = quanti ne avrebbe presi in media contro i punteggi di tutte le altre squadre nelle stesse giornate. Sono dati veri del calendario, i «meritati» sono un calcolo.</p>`;
+  $('#sheet').classList.add('on') }
 /* scheda Lega: probabilità di vincere, calendario con difficoltà, classifica (prende il posto di "Chi vince la lega") */
 function vCal() {
   if (!SEAS) SEAS = season(0);
@@ -129,14 +154,14 @@ function vCal() {
     `<div class="hero"><div class="big3">${pc(me.win)}</div><div class="mut2">di vincere la lega</div><div class="tl2"><div><b>${pc(me.top3)}</b><small>podio</small></div><div><b>${pc(me.last)}</b><small>ultimo posto</small></div></div></div>` +
     vCalendar() +
     `<div class="lbl">CLASSIFICA DI OGGI</div><div class="card2 scroll"><table class="stb"><thead><tr><th></th><th>Squadra</th><th class="n">Pt</th><th class="n">V-N-P</th><th class="n">Media</th></tr></thead><tbody>${S.map((s, i) => { const g = s.v + s.n + s.p, d = LK[s.t];
-      return `<tr class="${s.t == MY ? 'me' : ''}"><td class="n">${i + 1}</td><td>${xesc(s.t)}${d != null && Math.abs(d) >= 3 ? `<span class="lkt ${d > 0 ? 'up' : 'dn'}">${d > 0 ? '+' : '−'}${Math.round(Math.abs(d))} ${d > 0 ? 'fortuna' : 'sfortuna'}</span>` : ''}</td><td class="n"><b>${s.pt}</b></td><td class="n">${s.v}-${s.n}-${s.p}</td><td class="n">${g ? (s.fp / g).toFixed(1).replace('.', ',') : '–'}</td></tr>` }).join('')}</tbody></table>
-    <p class="mut lkn">Media = fantapunti a giornata. Fortuna = punti in classifica in più (o in meno) di quelli che avrebbe fatto con gli stessi punteggi giocando ogni giornata contro tutte le altre squadre: misura gli avversari pescati. Mostrata da ±3 punti.</p></div>
+      return `<tr class="${s.t == MY ? 'me' : ''} sttap" data-t="${xesc(s.t)}" onclick="stTeam(this.dataset.t)"><td class="n">${i + 1}</td><td>${xesc(s.t)}${d != null && Math.abs(d) >= 3 ? `<span class="lkt ${d > 0 ? 'up' : 'dn'}">${d > 0 ? '+' : '−'}${Math.round(Math.abs(d))} ${d > 0 ? 'fortuna' : 'sfortuna'}</span>` : ''}</td><td class="n"><b>${s.pt}</b></td><td class="n">${s.v}-${s.n}-${s.p}</td><td class="n">${g ? (s.fp / g).toFixed(1).replace('.', ',') : '–'}</td></tr>` }).join('')}</tbody></table>
+    <p class="mut lkn">Media = fantapunti a giornata. Fortuna = punti in classifica in più (o in meno) di quelli che avrebbe fatto con gli stessi punteggi giocando ogni giornata contro tutte le altre squadre: misura gli avversari pescati. Mostrata da ±3 punti. Tocca una squadra per i dettagli.</p></div>
     <button class="lk ctr" onclick="openRis()">Inserisci i risultati di una giornata</button>` }
 
 (function () {
   const s = document.createElement('style');
   s.textContent = `
-.lkt{display:table;margin-top:2px;font-size:10.5px;font-weight:600;padding:1px 6px;border-radius:8px;white-space:nowrap;vertical-align:1px}.lkt.up{background:var(--surf2,rgba(0,0,0,.06));color:var(--mut)}.lkt.dn{background:rgba(220,60,60,.12);color:#c43c3c}.lkn{font-size:11.5px;margin:8px 4px 2px}
+.lkt{display:table;margin-top:2px;font-size:10.5px;font-weight:600;padding:1px 6px;border-radius:8px;white-space:nowrap;vertical-align:1px}.lkt.up{background:var(--surf2,rgba(0,0,0,.06));color:var(--mut)}.lkt.dn{background:rgba(220,60,60,.12);color:#c43c3c}.sttap{cursor:pointer}.stdh{padding:4px 44px 0 2px}.stdh b{display:block;font-size:22px;letter-spacing:-.3px}.stdh small{color:var(--mut)}.stdw{font-size:14.5px;line-height:1.45;margin:6px 0 14px}.stdc{background:var(--surf);border-radius:20px;padding:4px 16px}.stdr{display:grid;grid-template-columns:1fr auto;padding:11px 0;border-bottom:1px solid var(--line,rgba(0,0,0,.08))}.stdr:last-child{border:0}.stdr b{text-align:right}.stdr small{grid-column:1/3;color:var(--mut);font-size:12px;margin-top:2px}.lkn{font-size:11.5px;margin:8px 4px 2px}
 .calstrip{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 12px}
 .calstrip button{background:var(--surf);border:0;border-radius:16px;padding:10px 8px;border-top:5px solid var(--c);min-width:0;text-align:left;font:inherit;color:inherit;cursor:pointer;box-shadow:inset 0 0 0 2px transparent}.calstrip button.on{box-shadow:inset 0 0 0 2px var(--c)}
 .calstrip small{display:block;color:var(--mut);font-size:11px}.calstrip b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
