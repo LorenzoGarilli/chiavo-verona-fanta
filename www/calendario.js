@@ -115,19 +115,28 @@ function vCalendar() {
     <div class="mut calft">${x.src == 'partita' ? 'Numeri del pronostico della scheda Partita.' : `Punti attesi: tu ${f(x.me, 0)}, lui ${f(x.he, 0)}${x.sa ? '' : ' · incroci di Serie A non ancora noti'}.`}</div></div>`).join('');
   return `<div class="lbl">PROSSIME PARTITE</div>${strip}${cards}<div class="hint">Stime: forza delle rose, punti fatti in lega e, quando si conoscono, le partite di Serie A dei titolari.</div>` }
 
+/* fortuna: punti veri meno punti attesi giocando ogni giornata contro tutte le altre (stessi punteggi, stesse soglie dei gol) */
+function stLuck() { const gl = t => Math.max(0, Math.floor((t - RULES.first) / RULES.step) + 1), E = {}, Pt = {}, G = {};
+  CAL.filter(m => m.ok && m.res && isFinite(m.hs) && isFinite(m.as)).forEach(m => { (G[m.g] = G[m.g] || []).push([m.h, m.hs], [m.a, m.as]);
+    const [x, y] = m.res.split('-').map(Number); Pt[m.h] = (Pt[m.h] || 0) + (x > y ? 3 : x == y ? 1 : 0); Pt[m.a] = (Pt[m.a] || 0) + (y > x ? 3 : x == y ? 1 : 0) });
+  Object.values(G).forEach(sc => { if (sc.length < 4) return; sc.forEach(([t, p]) => { let e = 0; sc.forEach(([u, q]) => { if (u == t) return; const a = gl(p), c = gl(q); e += a > c ? 3 : a == c ? 1 : 0 }); E[t] = (E[t] || 0) + e / (sc.length - 1) }) });
+  const L = {}; Object.keys(E).forEach(t => L[t] = (Pt[t] || 0) - E[t]); return L }
 /* scheda Lega: probabilità di vincere, calendario con difficoltà, classifica (prende il posto di "Chi vince la lega") */
 function vCal() {
   if (!SEAS) SEAS = season(0);
-  const me = SEAS.find(o => o.t == MY), S = standings(), cur = S.findIndex(s => s.t == MY) + 1, left = new Set(CAL.filter(m => !m.ok).map(m => m.g)).size, pc = v => Math.round(v * 100) + '%';
+  const me = SEAS.find(o => o.t == MY), S = standings(), LK = stLuck(), cur = S.findIndex(s => s.t == MY) + 1, left = new Set(CAL.filter(m => !m.ok).map(m => m.g)).size, pc = v => Math.round(v * 100) + '%';
   return ttl(`${cur}° POSTO · ${left} GIORNATE DA GIOCARE`, 'Lega') +
     `<div class="hero"><div class="big3">${pc(me.win)}</div><div class="mut2">di vincere la lega</div><div class="tl2"><div><b>${pc(me.top3)}</b><small>podio</small></div><div><b>${pc(me.last)}</b><small>ultimo posto</small></div></div></div>` +
     vCalendar() +
-    `<div class="lbl">CLASSIFICA DI OGGI</div><div class="card2 scroll"><table class="stb"><thead><tr><th></th><th>Squadra</th><th class="n">Pt</th><th class="n">G</th><th class="n">V-N-P</th><th class="n">Fanta</th></tr></thead><tbody>${S.map((s, i) => `<tr class="${s.t == MY ? 'me' : ''}"><td class="n">${i + 1}</td><td>${xesc(s.t)}</td><td class="n"><b>${s.pt}</b></td><td class="n">${s.v + s.n + s.p}</td><td class="n">${s.v}-${s.n}-${s.p}</td><td class="n">${Math.round(s.fp)}</td></tr>`).join('')}</tbody></table></div>
+    `<div class="lbl">CLASSIFICA DI OGGI</div><div class="card2 scroll"><table class="stb"><thead><tr><th></th><th>Squadra</th><th class="n">Pt</th><th class="n">V-N-P</th><th class="n">Media</th></tr></thead><tbody>${S.map((s, i) => { const g = s.v + s.n + s.p, d = LK[s.t];
+      return `<tr class="${s.t == MY ? 'me' : ''}"><td class="n">${i + 1}</td><td>${xesc(s.t)}${d != null && Math.abs(d) >= 3 ? `<span class="lkt ${d > 0 ? 'up' : 'dn'}">${d > 0 ? '+' : '−'}${Math.round(Math.abs(d))} ${d > 0 ? 'fortuna' : 'sfortuna'}</span>` : ''}</td><td class="n"><b>${s.pt}</b></td><td class="n">${s.v}-${s.n}-${s.p}</td><td class="n">${g ? (s.fp / g).toFixed(1).replace('.', ',') : '–'}</td></tr>` }).join('')}</tbody></table>
+    <p class="mut lkn">Media = fantapunti a giornata. Fortuna = punti in classifica in più (o in meno) di quelli che avrebbe fatto con gli stessi punteggi giocando ogni giornata contro tutte le altre squadre: misura gli avversari pescati. Mostrata da ±3 punti.</p></div>
     <button class="lk ctr" onclick="openRis()">Inserisci i risultati di una giornata</button>` }
 
 (function () {
   const s = document.createElement('style');
   s.textContent = `
+.lkt{display:table;margin-top:2px;font-size:10.5px;font-weight:600;padding:1px 6px;border-radius:8px;white-space:nowrap;vertical-align:1px}.lkt.up{background:var(--surf2,rgba(0,0,0,.06));color:var(--mut)}.lkt.dn{background:rgba(220,60,60,.12);color:#c43c3c}.lkn{font-size:11.5px;margin:8px 4px 2px}
 .calstrip{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 12px}
 .calstrip button{background:var(--surf);border:0;border-radius:16px;padding:10px 8px;border-top:5px solid var(--c);min-width:0;text-align:left;font:inherit;color:inherit;cursor:pointer;box-shadow:inset 0 0 0 2px transparent}.calstrip button.on{box-shadow:inset 0 0 0 2px var(--c)}
 .calstrip small{display:block;color:var(--mut);font-size:11px}.calstrip b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
