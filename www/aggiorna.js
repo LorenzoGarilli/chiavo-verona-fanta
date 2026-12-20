@@ -104,11 +104,19 @@ function offNow(t) { if (!POFF || !t || !POFF.has(t) || typeof FX == 'undefined'
   return new Date(FX[t].ko).getTime() - Date.now() < 2 * 3600e3 }
 /* titolare delle probabili in ballottaggio: se perde il posto spesso entra lo stesso e prende voto (SUB_IN per ruolo) */
 const SUB_IN = { P: 0, D: .2, C: .35, A: .4 };
-function pctPv(n, pct, vr, r, t) { const p = pct / 100, bench = PSTR ? !PSTR.has(n) : pct < 65;
+function pctPv(n, pct, vr, r, t, x) { const p = pct / 100, bench = PSTR ? !PSTR.has(n) : pct < 65;
   if (!bench) { if (!r || p >= .95) return p; const k = vr != null && isFinite(vr) ? Math.max(0, Math.min(1, (vr - .3) / .5)) : .5; return Math.min(.95, Math.max(p, p + (1 - p) * (SUB_IN[r] || 0) * k)) }
   const base = PSTR ? SUB_VOTE : .75, k = vr != null && isFinite(vr) ? Math.max(0, Math.min(1, (vr - .3) / .5)) : 0;
   const v = p * (base + (1 - base) * k);
-  return PSTR && r && offNow(t) ? Math.min(v, OFF_CAP[r] ?? .4) : v }
+  if (!(PSTR && r && offNow(t))) return v;
+  const cap = OFF_CAP[r] ?? .4, b = benchVote(x, r);
+  return b == null ? Math.min(v, cap) : Math.min(v, b) }
+/* quanto spesso prende voto quando parte dalla panchina (stima): partite a voto A, minuti M, partite della squadra G.
+   Titolare ~78', subentrato con voto ~22' → titolari S = (M − 22A)/56, ingressi con voto B = A − S;
+   quota B / (G − S) avvicinata al tetto del ruolo con 4 partite fittizie (le partite da infortunato contano come panchina: prudente) */
+function benchVote(x, r) { if (!x || !x.g || x.a == null || x.m == null || r == 'P') return null;
+  const A = x.a, S = Math.max(0, Math.min(A, (x.m - 22 * A) / 56)), B = A - S, NB = Math.max(0, x.g - S), cap = OFF_CAP[r] ?? .4;
+  return Math.max(.03, Math.min(.7, (B + cap * 4) / (NB + 4))) }
 const vok = v => v != null && isFinite(v) && v >= 1 && v <= 10 ? v : null;
 /* voti salvati prima della correzione: 55 (= senza voto) diventa senza voto */
 function fixSV(V) { for (const n in V) { const x = V[n]; if (x && x.v != null && vok(x.v) == null) { x.v = null; x.fv = null; x.n = 'senza voto' } } return V }
