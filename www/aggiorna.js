@@ -95,13 +95,20 @@ function mvStats(p, roleOf) { const R = {};
   for (const n in p) { const r = roleOf(n); if (r != 'P' && r != 'D') continue; const a = p[n], o = R[r] = R[r] || { c: 0, s: 0, w: 0, df: 0 };
     o.c += a[0]; o.s += a[1]; if (a[0] >= 2) { o.w += Math.max(0, a[2] - a[1] * a[1] / a[0]); o.df += a[0] - 1 } }
   const out = {}; for (const r in R) { const o = R[r]; out[r] = { n: o.c, m: o.c ? o.s / o.c : 6, sd: o.df > 10 ? Math.sqrt(o.w / o.df) : .6 } } return out }
-var PSTR = null; const SUB_VOTE = .55;
+var PSTR = null, POFF = null; const SUB_VOTE = .55;
+/* FORMAZIONI UFFICIALI: quando una squadra ha tutti gli 11 titolari al 100% e la sua partita inizia entro 2 ore,
+   le % della panchina sul sito restano quelle generiche della settimana (es. 60%). Chi non è titolare allora
+   prende un voto solo se entra presto: stima, al massimo il 40% per centrocampisti e attaccanti, 25% difensori, 2% portieri. */
+const OFF_CAP = { P: .02, D: .25, C: .4, A: .4 };
+function offNow(t) { if (!POFF || !t || !POFF.has(t) || typeof FX == 'undefined' || !FX[t] || !FX[t].ko) return false;
+  return new Date(FX[t].ko).getTime() - Date.now() < 2 * 3600e3 }
 /* titolare delle probabili in ballottaggio: se perde il posto spesso entra lo stesso e prende voto (SUB_IN per ruolo) */
 const SUB_IN = { P: 0, D: .2, C: .35, A: .4 };
-function pctPv(n, pct, vr, r) { const p = pct / 100, bench = PSTR ? !PSTR.has(n) : pct < 65;
+function pctPv(n, pct, vr, r, t) { const p = pct / 100, bench = PSTR ? !PSTR.has(n) : pct < 65;
   if (!bench) { if (!r || p >= .95) return p; const k = vr != null && isFinite(vr) ? Math.max(0, Math.min(1, (vr - .3) / .5)) : .5; return Math.min(.95, Math.max(p, p + (1 - p) * (SUB_IN[r] || 0) * k)) }
   const base = PSTR ? SUB_VOTE : .75, k = vr != null && isFinite(vr) ? Math.max(0, Math.min(1, (vr - .3) / .5)) : 0;
-  return p * (base + (1 - base) * k) }
+  const v = p * (base + (1 - base) * k);
+  return PSTR && r && offNow(t) ? Math.min(v, OFF_CAP[r] ?? .4) : v }
 const vok = v => v != null && isFinite(v) && v >= 1 && v <= 10 ? v : null;
 /* voti salvati prima della correzione: 55 (= senza voto) diventa senza voto */
 function fixSV(V) { for (const n in V) { const x = V[n]; if (x && x.v != null && vok(x.v) == null) { x.v = null; x.fv = null; x.n = 'senza voto' } } return V }
@@ -272,7 +279,7 @@ function applyDati() {
   try {
     if (D.g && D.g.CURG >= CURG) { CURG = D.g.CURG; DLS = D.g.DLS; ENDS = D.g.ENDS; NEXTDLS = D.g.NEXTDLS; if (D.g.SF && D.g.SF.length) { SF.length = 0; D.g.SF.forEach(x => SF.push(x)) } }
     if (CURG != G0) repl(VOTES, {});
-    if (D.PCT && D.PCT.g == CURG) { repl(PCT, D.PCT.v); PSTR = D.PCT.s ? new Set(D.PCT.s) : null }
+    if (D.PCT && D.PCT.g == CURG) { repl(PCT, D.PCT.v); PSTR = D.PCT.s ? new Set(D.PCT.s) : null; POFF = D.PCT.o ? new Set(D.PCT.o) : null }
     else if (CURG != G0) repl(PCT, {});
     if (D.INJN) { repl(INJN, D.INJN); staleInfo(D.INJN) }
     if (D.NOTE) Object.assign(NOTE, D.NOTE);
@@ -331,14 +338,16 @@ async function aggiornaTutto(say) {
       D.g = { CURG: g, DLS: romeISO(kos[0] - 5 * 60e3), ENDS: romeISO(kos[kos.length - 1] + 2 * 3600e3),
         NEXTDLS: old && new Date(old).getTime() > kos[kos.length - 1] ? old : romeISO(kos[0] + 7 * 864e5),
         SF: pf.matches.filter(m => m.ko).map(m => [canonTeam(m.h, list), canonTeam(m.a, list), romeISO(m.ko)]) };
-      const pct = {}, st = {}, str = [];
+      const pct = {}, st = {}, str = [], sq = {};
       pf.players.forEach(x => { const n = nameOf(x.n, canonTeam(x.t, list));
         if (x.pct != null && pct[n] == null) pct[n] = x.pct;
         if (x.starter && x.pct != null && !str.includes(n)) str.push(n);
+        if (x.starter && x.pct != null) { const T = canonTeam(x.t, list), q = sq[T] = sq[T] || [0, 0]; q[0]++; if (x.pct >= 99) q[1]++ }
         if (x.st && x.st != 'ballottaggio') st[n] = x.st; else if (x.st == 'ballottaggio' && !st[n]) st[n] = 'ballottaggio' });
       /* pagina letta ma quasi vuota: il sito è cambiato. Tengo i dati di prima invece di cancellarli */
       if (Object.keys(pct).length < 100) throw new Error('trovati solo ' + Object.keys(pct).length + ' giocatori: la pagina potrebbe essere cambiata');
-      D.PCT = { g, v: pct, s: str }; D.INJN = st;
+      const off = Object.keys(sq).filter(T => sq[T][0] >= 11 && sq[T][1] == sq[T][0]);
+      D.PCT = { g, v: pct, s: str, o: off }; D.INJN = st;
       const notes = {}; for (const t in pf.notes) { const N = pf.notes[t], s = [];
         if (N.squalificati.length) s.push('squalificati ' + N.squalificati.join(', '));
         if (N.indisponibili.length) s.push('indisponibili ' + N.indisponibili.join(', '));
