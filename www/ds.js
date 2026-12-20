@@ -78,7 +78,18 @@ const dsV = q => dsB(q) * dsAv(q);
 /* valore di una rosa = punti attesi a giornata del miglior modulo, con le riserve che entrano quando un titolare non gioca.
    Per ogni reparto: giocatori in ordine di valore; ognuno porta il suo valore × probabilità che giochi × probabilità che
    davanti a lui ne giochino meno di quanti ne servono (come i cambi automatici di Leghe, stesso ruolo). Se non basta nessuno: 0. */
+/* portieri della stessa squadra di Serie A: ne gioca uno solo, quindi non sono indipendenti (es. Martinez Jo. e Provedel
+   dell'Inter: insieme prendono voto in tutte le partite). Diventano un solo «posto» con probabilità = somma (max 0,97)
+   e valore = media pesata. Prima risultavano senza portiere il 31%·69% = 21% delle giornate. */
+const dsClub = x => (x.p && x.p.t) || x.t || '';
+function dsGK(list, av, set) {
+  if (!list.length || list.some(x => x.r != 'P')) return list; const g = {}, out = [];
+  list.forEach(x => { const c = dsClub(x); if (!c) { out.push(x); return } (g[c] = g[c] || []).push(x) });
+  for (const c in g) { const L = g[c]; if (L.length == 1) { out.push(L[0]); continue }
+    const A = L.map(av), s = A.reduce((u, v) => u + v, 0); out.push(set(L, Math.min(.97, s), A, s)) }
+  return out }
 function dsRole(list, kmax) {
+  list = dsGK(list, x => Math.max(0, Math.min(1, x.a)), (L, a, A, s) => ({ r: 'P', b: s ? L.reduce((u, x, i) => u + Math.max(0, x.b) * A[i], 0) / s : 0, a }));
   const L = list.slice().sort((a, b) => b.b - a.b), E = new Array(kmax + 1).fill(0);
   let dist = [1];                                   /* dist[j] = probabilità che j giocatori più forti siano disponibili */
   for (const x of L) {
@@ -108,6 +119,7 @@ const dsModK = E => { let best = -1, bk = null; for (const k in FORM) { const [d
 /* probabilità che in un reparto giochino davvero (da titolari in Serie A) meno di "need" giocatori: allora entra chi parte
    dalla panchina o non entra nessuno. Probabilità di ciascuno = quota di minuti (dsRel). */
 function dsGap(list, need) {
+  list = dsGK(list, x => Math.max(0, Math.min(1, x.rl != null ? x.rl : dsRelQ(x).v)), (L, a) => ({ r: 'P', rl: a }));
   let dist = [1]; list.forEach(x => { const a = Math.max(0, Math.min(1, x.rl != null ? x.rl : dsRelQ(x).v)), nd = new Array(dist.length + 1).fill(0); dist.forEach((p, j) => { nd[j] += p * (1 - a); nd[j + 1] += p * a }); dist = nd });
   return dist.slice(0, need).reduce((s, p) => s + p, 0) }
 /* probabilità che prenda un voto in una giornata qualsiasi: quota di partite a voto (anche spezzoni), senza chi è fuori a lungo */
@@ -118,7 +130,7 @@ function dsDepth(T, val) {
   const gap = {}; TEAMS.forEach(t => { gap[t] = {}; for (const r in NEED) gap[t][r] = dsGap(T[t].filter(x => x.r == r), NEED[r]) });
   /* giocare in 10: in un reparto meno giocatori con voto di quanti ne schieri (i cambi sono solo nello stesso ruolo).
      Stima con giocatori indipendenti: nella realtà infortuni e turni di riposo si accumulano, quindi è un minimo. */
-  const vg = {}, ten = {}; TEAMS.forEach(t => { vg[t] = {}; let ok = 1; for (const r in NEED) { vg[t][r] = dsGap(T[t].filter(x => x.r == r).map(x => ({ rl: dsVoteP(x) })), NEED[r]); ok *= 1 - vg[t][r] } ten[t] = 1 - ok });
+  const vg = {}, ten = {}; TEAMS.forEach(t => { vg[t] = {}; let ok = 1; for (const r in NEED) { vg[t][r] = dsGap(T[t].filter(x => x.r == r).map(x => ({ rl: dsVoteP(x), r: x.r, t: x.p.t })), NEED[r]); ok *= 1 - vg[t][r] } ten[t] = 1 - ok });
   const tenAvg = TEAMS.reduce((s, t) => s + ten[t], 0) / TEAMS.length, tenRk = 1 + TEAMS.filter(t => ten[t] < ten[MY] - 1e-9).length;
   /* riserve che giocano quasi sempre, per squadra e reparto (dietro ai titolari, cioè i primi per valore) */
   const sure = {}; TEAMS.forEach(t => { sure[t] = {}; for (const r in NEED) sure[t][r] = T[t].filter(x => x.r == r).sort((a, b) => b.v - a.v).slice(NEED[r]).filter(x => dsRelQ(x).c == 2).length });
