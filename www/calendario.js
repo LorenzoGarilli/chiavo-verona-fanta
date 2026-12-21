@@ -6,11 +6,11 @@
 
 const CAL_N = 4;                                   /* quante partite mostrare */
 const CAL_LV = [                                   /* livelli: soglia su (P vittoria − P sconfitta) */
-  { min: .35, k: 'Facile', c: '#30A46C', s: 'Sulla carta sei favorito: è una partita da non sbagliare.' },
-  { min: .08, k: 'Abbordabile', c: '#7CB342', s: 'Parti leggermente avanti: con la formazione giusta si vince.' },
+  { min: .35, k: 'Favorito', c: '#30A46C', s: 'Sulla carta parti avanti, ma nel fantacalcio una giornata storta capita: non è mai facile.' },
+  { min: .08, k: 'Abbordabile', c: '#7CB342', s: 'Parti leggermente avanti: la formazione giusta può fare la differenza.' },
   { min: -.08, k: 'Equilibrata', c: '#E0A100', s: 'Partita aperta: decidono i dettagli e la formazione.' },
   { min: -.35, k: 'Difficile', c: '#F06C1F', s: 'Lui parte avanti: servono i tuoi migliori e un po’ di fortuna.' },
-  { min: -9, k: 'Molto difficile', c: '#E5484D', s: 'Sulla carta è dura: anche un pareggio sarebbe un buon risultato.' }];
+  { min: -9, k: 'Sfavorito', c: '#E5484D', s: 'Sulla carta parte avanti lui, ma una giornata buona basta per ribaltarla.' }];
 const calLv = d => CAL_LV.find(l => d >= l.min);
 let CALC = null;
 
