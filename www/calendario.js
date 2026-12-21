@@ -1,6 +1,6 @@
 /* calendario.js — le prossime partite di lega con la difficoltà.
    Difficoltà = probabilità di vittoria/sconfitta stimate con la stessa forza squadre della classifica prevista (lgPar),
-   più gli incroci di Serie A quando si conoscono (giornata in corso e la successiva).
+   più gli incroci di Serie A (orari per la giornata in corso e la successiva, il resto dal calendario SAC).
    Per la giornata in corso, prima della chiusura, usa il pronostico della scheda Partita (sim).
    Tutto è una stima: lo dice anche la scheda. */
 
@@ -14,10 +14,54 @@ const CAL_LV = [                                   /* livelli: soglia su (P vitt
 const calLv = d => CAL_LV.find(l => d >= l.min);
 let CALC = null;
 
-/* partite di Serie A note: giornata in corso (SF) e la successiva (NEXTSF, solo se è davvero un'altra giornata) */
+/* calendario completo di Serie A 2026-27 (giornate 1-38, fantacalcio.it /serie-a/calendario, letto il 21/12/2026): solo gli incroci, senza orari.
+   Gli orari della giornata in corso e della successiva restano in SF/NEXTSF. */
+const SAC = [null,
+"Inter-Monza|Udinese-Como|Genoa-Napoli|Parma-Cagliari|Frosinone-Juventus|Venezia-Lecce|Atalanta-Sassuolo|Torino-Milan|Bologna-Lazio|Roma-Fiorentina",
+"Milan-Venezia|Fiorentina-Frosinone|Monza-Udinese|Sassuolo-Torino|Juventus-Parma|Napoli-Como|Cagliari-Inter|Lazio-Genoa|Lecce-Roma|Atalanta-Bologna",
+"Genoa-Como|Fiorentina-Torino|Inter-Napoli|Roma-Atalanta|Frosinone-Venezia|Parma-Monza|Bologna-Sassuolo|Juventus-Milan|Cagliari-Lecce|Udinese-Lazio",
+"Venezia-Fiorentina|Genoa-Frosinone|Lazio-Milan|Atalanta-Cagliari|Lecce-Monza|Napoli-Bologna|Sassuolo-Juventus|Como-Parma|Torino-Roma|Inter-Udinese",
+"Monza-Sassuolo|Bologna-Torino|Udinese-Cagliari|Roma-Inter|Venezia-Lazio|Fiorentina-Napoli|Frosinone-Como|Parma-Genoa|Juventus-Atalanta|Milan-Lecce",
+"Genoa-Fiorentina|Inter-Parma|Napoli-Frosinone|Como-Roma|Lazio-Monza|Lecce-Bologna|Sassuolo-Milan|Cagliari-Juventus|Atalanta-Venezia|Torino-Udinese",
+"Frosinone-Sassuolo|Venezia-Napoli|Bologna-Inter|Roma-Genoa|Udinese-Lecce|Fiorentina-Como|Milan-Atalanta|Juventus-Lazio|Monza-Cagliari|Parma-Torino",
+"Torino-Monza|Cagliari-Bologna|Como-Sassuolo|Napoli-Roma|Lazio-Parma|Inter-Fiorentina|Atalanta-Frosinone|Genoa-Venezia|Lecce-Juventus|Udinese-Milan",
+"Sassuolo-Lazio|Roma-Cagliari|Torino-Como|Milan-Bologna|Parma-Udinese|Venezia-Inter|Genoa-Juventus|Monza-Napoli|Frosinone-Lecce|Fiorentina-Atalanta",
+"Bologna-Monza|Udinese-Roma|Milan-Inter|Como-Venezia|Frosinone-Torino|Lazio-Cagliari|Lecce-Genoa|Juventus-Napoli|Sassuolo-Fiorentina|Atalanta-Parma",
+"Venezia-Udinese|Cagliari-Frosinone|Torino-Lecce|Parma-Bologna|Roma-Sassuolo|Napoli-Lazio|Genoa-Milan|Monza-Atalanta|Inter-Como|Fiorentina-Juventus",
+"Como-Cagliari|Lazio-Lecce|Parma-Roma|Napoli-Torino|Juventus-Venezia|Bologna-Udinese|Sassuolo-Genoa|Milan-Frosinone|Atalanta-Inter|Monza-Fiorentina",
+"Venezia-Bologna|Frosinone-Parma|Torino-Lazio|Inter-Genoa|Udinese-Fiorentina|Sassuolo-Napoli|Roma-Monza|Como-Juventus|Lecce-Atalanta|Cagliari-Milan",
+"Bologna-Roma|Monza-Como|Frosinone-Inter|Napoli-Lecce|Genoa-Torino|Lazio-Atalanta|Juventus-Udinese|Milan-Parma|Venezia-Sassuolo|Fiorentina-Cagliari",
+"Udinese-Frosinone|Cagliari-Venezia|Lecce-Sassuolo|Como-Bologna|Lazio-Roma|Inter-Torino|Parma-Fiorentina|Napoli-Milan|Atalanta-Genoa|Juventus-Monza",
+"Frosinone-Lazio|Lecce-Inter|Sassuolo-Parma|Milan-Como|Roma-Juventus|Fiorentina-Bologna|Torino-Cagliari|Venezia-Monza|Genoa-Udinese|Atalanta-Napoli",
+"Cagliari-Genoa|Fiorentina-Lazio|Torino-Venezia|Roma-Frosinone|Monza-Milan|Inter-Sassuolo|Como-Lecce|Udinese-Atalanta|Parma-Napoli|Bologna-Juventus",
+"Genoa-Monza|Venezia-Roma|Milan-Fiorentina|Juventus-Torino|Frosinone-Bologna|Lecce-Parma|Atalanta-Como|Lazio-Inter|Sassuolo-Udinese|Napoli-Cagliari",
+"Monza-Frosinone|Roma-Milan|Bologna-Genoa|Como-Lazio|Fiorentina-Lecce|Parma-Venezia|Torino-Atalanta|Inter-Juventus|Cagliari-Sassuolo|Udinese-Napoli",
+"Parma-Inter|Atalanta-Roma|Cagliari-Como|Lazio-Bologna|Napoli-Fiorentina|Lecce-Udinese|Sassuolo-Monza|Milan-Torino|Juventus-Genoa|Venezia-Frosinone",
+"Bologna-Atalanta|Genoa-Parma|Lecce-Torino|Inter-Venezia|Roma-Udinese|Fiorentina-Sassuolo|Como-Napoli|Frosinone-Milan|Juventus-Cagliari|Monza-Lazio",
+"Atalanta-Fiorentina|Cagliari-Parma|Genoa-Lecce|Lazio-Venezia|Milan-Juventus|Monza-Roma|Napoli-Inter|Sassuolo-Como|Torino-Frosinone|Udinese-Bologna",
+"Atalanta-Lazio|Bologna-Milan|Como-Monza|Fiorentina-Udinese|Inter-Cagliari|Juventus-Sassuolo|Lecce-Napoli|Parma-Frosinone|Roma-Torino|Venezia-Genoa",
+"Bologna-Como|Cagliari-Lazio|Frosinone-Fiorentina|Genoa-Atalanta|Inter-Milan|Monza-Lecce|Napoli-Juventus|Roma-Parma|Torino-Sassuolo|Udinese-Venezia",
+"Atalanta-Monza|Como-Torino|Fiorentina-Inter|Juventus-Bologna|Lazio-Napoli|Lecce-Frosinone|Milan-Genoa|Sassuolo-Roma|Udinese-Parma|Venezia-Cagliari",
+"Bologna-Lecce|Cagliari-Udinese|Como-Milan|Frosinone-Napoli|Genoa-Lazio|Inter-Atalanta|Monza-Juventus|Parma-Sassuolo|Roma-Venezia|Torino-Fiorentina",
+"Atalanta-Torino|Fiorentina-Venezia|Juventus-Roma|Lazio-Frosinone|Lecce-Como|Milan-Cagliari|Monza-Genoa|Napoli-Parma|Sassuolo-Bologna|Udinese-Inter",
+"Bologna-Napoli|Cagliari-Fiorentina|Como-Udinese|Frosinone-Monza|Genoa-Roma|Lazio-Juventus|Milan-Sassuolo|Parma-Lecce|Torino-Inter|Venezia-Atalanta",
+"Atalanta-Milan|Fiorentina-Genoa|Inter-Frosinone|Juventus-Como|Monza-Bologna|Napoli-Venezia|Parma-Lazio|Roma-Lecce|Sassuolo-Cagliari|Udinese-Torino",
+"Cagliari-Napoli|Como-Fiorentina|Frosinone-Udinese|Genoa-Inter|Lecce-Lazio|Milan-Monza|Roma-Bologna|Sassuolo-Atalanta|Torino-Juventus|Venezia-Parma",
+"Bologna-Venezia|Cagliari-Atalanta|Fiorentina-Milan|Frosinone-Genoa|Inter-Roma|Juventus-Lecce|Lazio-Torino|Napoli-Sassuolo|Parma-Como|Udinese-Monza",
+"Atalanta-Udinese|Bologna-Cagliari|Como-Frosinone|Fiorentina-Parma|Milan-Napoli|Monza-Inter|Roma-Lazio|Sassuolo-Lecce|Torino-Genoa|Venezia-Juventus",
+"Cagliari-Monza|Frosinone-Roma|Genoa-Sassuolo|Inter-Bologna|Juventus-Fiorentina|Lazio-Como|Lecce-Milan|Napoli-Udinese|Parma-Atalanta|Venezia-Torino",
+"Atalanta-Juventus|Bologna-Fiorentina|Como-Inter|Lecce-Cagliari|Milan-Lazio|Monza-Venezia|Roma-Napoli|Sassuolo-Frosinone|Torino-Parma|Udinese-Genoa",
+"Fiorentina-Roma|Frosinone-Atalanta|Genoa-Cagliari|Inter-Lecce|Lazio-Sassuolo|Napoli-Monza|Parma-Milan|Torino-Bologna|Udinese-Juventus|Venezia-Como",
+"Bologna-Frosinone|Cagliari-Torino|Como-Atalanta|Juventus-Inter|Lazio-Udinese|Lecce-Fiorentina|Milan-Roma|Monza-Parma|Napoli-Genoa|Sassuolo-Venezia",
+"Atalanta-Lecce|Fiorentina-Monza|Frosinone-Cagliari|Genoa-Bologna|Inter-Lazio|Parma-Juventus|Roma-Como|Torino-Napoli|Udinese-Sassuolo|Venezia-Milan",
+"Bologna-Parma|Cagliari-Roma|Como-Genoa|Juventus-Frosinone|Lazio-Fiorentina|Lecce-Venezia|Milan-Udinese|Monza-Torino|Napoli-Atalanta|Sassuolo-Inter"];
+
+/* partite di Serie A di una giornata di lega: giornata in corso (SF, con orari), la successiva (NEXTSF se è davvero un'altra giornata),
+   altrimenti il calendario completo (SAC, giornata di Serie A = CAL.sa) */
 function calSA(g) {
-  const L = g == CURG ? SF : g == CURG + 1 && typeof NEXTSF != 'undefined' && NEXTSF && NEXTSF.length && (!SF.length || NEXTSF[0][0] != SF[0][0] || NEXTSF[0][1] != SF[0][1]) ? NEXTSF : null;
-  if (!L) return null; const m = {}; L.forEach(([h, a, ko]) => { m[h] = { opp: a, home: true, ko }; m[a] = { opp: h, home: false, ko } }); return m }
+  let L = g == CURG ? SF : g == CURG + 1 && typeof NEXTSF != 'undefined' && NEXTSF && NEXTSF.length && (!SF.length || NEXTSF[0][0] != SF[0][0] || NEXTSF[0][1] != SF[0][1]) ? NEXTSF : null;
+  if (!L || !L.length) { const sa = (CAL.find(m => m.g == g) || {}).sa, r = sa && SAC[sa]; if (r) L = r.split('|').map(x => x.split('-')) }
+  if (!L || !L.length) return null; const m = {}; L.forEach(([h, a, ko]) => { m[h] = { opp: a, home: true, ko }; m[a] = { opp: h, home: false, ko } }); return m }
 
 /* 11 tipo di una squadra (miglior modulo per valore DS) */
 function calXI(t, R) {
