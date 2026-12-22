@@ -202,6 +202,21 @@ function applyFCS(L) { const D = datiGet(); if (!D || !D.FCS || !D.FCS.v || D.FC
     const y = [x[0], x[1], x[2], pv, gk ? -r[6] : r[5], r[7], +r[3].toFixed(2), +fm.toFixed(2), (x[8] || []).map(v => +(v + sh).toFixed(1)), [r[8], r[9]]];
     L[i] = y; n++ });
   return n }
+/* ultimi voti (forma) dalle pagine voti di fantacalcio.it delle giornate finite: D.ULT.r[giornata Serie A] = [[nome, squadra, fantavoto]].
+   Portieri nel formato di LG (fantamedia senza gol subiti e con porta inviolata): fantavoto + gol subiti + 1 se porta inviolata.
+   Prende gli ultimi 3 voti di ogni giocatore delle giornate lette (al posto di quelli di LEGAF). */
+function ultRows(V, list) { return V.filter(x => x.v != null && x.fv != null).map(x => { const gs = +((x.note || '').match(/(\d+) gol subiti/) || [0, 0])[1];
+  return [x.n, canonTeam(x.t, list), x.fv, gs] }) }
+function applyULT(L) { const D = datiGet(); if (!D || !D.ULT || !D.ULT.r) return 0;
+  const rs = Object.keys(D.ULT.r).map(Number).sort((a, b) => a - b); if (!rs.length) return 0;
+  const by = {}, sur = {}; rs.forEach(s => D.ULT.r[s].forEach(([n, t, fv, gs]) => { const k = t + '|' + nz(n), q = t + '|' + nz(n).split(' ')[0];
+    (by[k] = by[k] || {})[s] = [fv, gs]; (sur[q] = sur[q] || {})[k] = 1 }));
+  let c = 0;
+  L.forEach(x => { const k0 = nz(x[0]), t = x[1]; let k = t + '|' + k0; if (!by[k]) { const o = Object.keys(sur[t + '|' + k0.split(' ')[0]] || {}); if (o.length == 1) k = o[0] }
+    const m = by[k]; if (!m) return; const gk = x[2] == 'P';
+    const u = rs.filter(s => m[s]).slice(-3).map(s => { const [fv, gs] = m[s]; return +(gk ? fv + gs + (gs ? 0 : 1) : fv).toFixed(1) });
+    if (u.length) { x[8] = u; c++ } });
+  return c }
 /* rigoristi (fantacalcio.it): non dipende dalla struttura della pagina. Nel testo cerca i nomi delle squadre;
    dopo ogni nome, fino alla squadra successiva, cerca i giocatori di quella squadra (da LG) e li tiene nell'ordine
    in cui compaiono (1° rigorista, 2°, 3°). Per ogni squadra tiene il tratto con più giocatori trovati (i menu
@@ -302,7 +317,8 @@ function applyDati() {
     if (D.LG) for (const i in D.LG) if (LG[i] && LG[i][0] == D.LG[i][0]) LG[i] = D.LG[i];
     /* forza delle squadre: partite e gol fatti/subiti aggiornati dalla classifica; gli xG di squadra restano quelli del file
        ma riscalati sulle partite giocate (stessa media a partita), così la forza = metà gol veri, metà xG */
-    if (D.TAB && D.TAB.v && typeof XS == 'object') for (const t in D.TAB.v) { const x = XS[t], [pg, gf, gs] = D.TAB.v[t]; if (!x || !(pg > 0) || pg < x[0]) continue; const k = pg / x[0];
+    const TB = D.XGS && D.XGS.T && (!D.TAB || D.XGS.ts > D.TAB.ts) ? (() => { const v = {}; for (const t in D.XGS.T) v[t] = D.XGS.T[t].slice(0, 3); return { v } })() : D.TAB;
+    if (TB && TB.v && typeof XS == 'object') for (const t in TB.v) { const x = XS[t], [pg, gf, gs] = TB.v[t]; if (!x || !(pg > 0) || pg < x[0]) continue; const k = pg / x[0];
       XS[t] = [pg, gf, gs, +(x[3] * k).toFixed(2), +(x[4] * k).toFixed(2)].concat(x.slice(5).map(v => Math.round(v * k))) }
     /* xG di squadra di xGstats (stessa media a partita, sulle partite che ha XS) */
     if (D.XGS && D.XGS.T && typeof XS == 'object') for (const t in D.XGS.T) { const x = XS[t], [mp, , , xgf, xga] = D.XGS.T[t]; if (!x || !(mp > 0)) continue;
@@ -394,14 +410,26 @@ async function aggiornaTutto(say) {
         if (V.length < 100) { bad++; continue } mvAdd(MV, V, nameOf, n => RL[n], list); MV.done.push(s) } catch (e) { bad++ } }
     if (bad) warn.push(`voti delle giornate passate: ${bad} ${bad == 1 ? 'pagina non letta' : 'pagine non lette'} (riprovo al prossimo aggiornamento)`) }
 
+  /* 2b'. ultimi voti per la forma: le ultime 5 giornate finite (ognuna letta una volta sola) */
+  if (sa) { const U = D.ULT = D.ULT && D.ULT.v == 1 ? D.ULT : { v: 1, r: {} }, last = now > new Date(ENDS).getTime() ? sa : sa - 1, todo = [];
+    for (let s = Math.max(1, last - 4); s <= last; s++) if (!U.r[s]) todo.push(s);
+    for (const s in U.r) if (+s < last - 4) delete U.r[s];
+    let bad = 0;
+    for (const s of todo) { say(`Leggo i voti della ${s}ª giornata (forma dei giocatori)…`);
+      try { const V = parseVoti(toDoc(await getText(`${FC}/voti-fantacalcio-serie-a/${stagione(now)}/${s}`))); if (V.length < 100) { bad++; continue } U.r[s] = ultRows(V, list) } catch (e) { bad++ } }
+    if (bad) warn.push(`ultimi voti: ${bad} ${bad == 1 ? 'giornata non letta' : 'giornate non lette'} (riprovo al prossimo aggiornamento)`) }
+
   /* 2c. statistiche di fantacalcio.it (MV e FM vere della lega), una pagina, al massimo ogni 6 ore */
   if (!D.FCS || now - D.FCS.ts > 6 * 3600e3) {
     say('Leggo medie e fantamedie da fantacalcio.it…');
     try { const R = parseFcStats(toDoc(await getText(FC + '/statistiche-serie-a'))); if (R.length < 300) throw new Error('pagina cambiata'); D.FCS = { ts: now, v: R } }
-    catch (e) { warn.push('fantamedie di fantacalcio.it non lette (uso LEGAF)') } }
+    catch (e) { warn.push('fantamedie di fantacalcio.it non lette (provo LEGAF)') } }
 
   /* 3. statistiche LEGAF (al massimo una volta ogni 12 ore: sono 20 pagine) */
-  if (!D.LGts || now - D.LGts > 12 * 3600e3 || D.LGv != 3) {
+  /* dal 22/12 solo di riserva: statistiche da fantacalcio.it, ultimi voti dalle pagine voti, classifica da xGstats.
+     Si legge solo se mancano le statistiche di fantacalcio.it, e un errore qui non è più un avviso se quelle ci sono. */
+  const fcsOk = D.FCS && D.FCS.v && D.FCS.v.length >= 300 && now - D.FCS.ts < 3 * 86400e3;
+  if (!fcsOk && (!D.LGts || now - D.LGts > 12 * 3600e3 || D.LGv != 3)) {
     say('Leggo le statistiche da LEGAF…');
     try {
       const idx = await getText(LF + '/serie-a'), slugs = [...new Set((idx.match(/href="\/serie-a\/[a-z0-9_]+"/g) || []).map(s => s.slice(6, -1)))];
@@ -414,7 +442,7 @@ async function aggiornaTutto(say) {
       for (let i = 0; i < slugs.length; i += 5) await Promise.all(slugs.slice(i, i + 5).map(one));
       if (Object.keys(upd).length < 100) throw new Error('trovati pochi giocatori');
       D.LG = Object.assign(D.LG || {}, upd); D.LGX = lgx; D.LGts = now; D.LGv = 3;
-    } catch (e) { warn.push('statistiche LEGAF non lette (' + e.message + ')') } }
+    } catch (e) { warn.push('statistiche non lette né da fantacalcio.it né da LEGAF (' + e.message + ')') } }
 
   /* 3b. xG e xA da xGstats.com (squadre ogni 12 ore; xA dalla pagina di ogni giocatore delle rose, a rate) */
   if (!D.XGS || now - D.XGS.ts > 12 * 3600e3 || D.XGSv != 1) {
@@ -455,12 +483,13 @@ async function aggiornaTutto(say) {
   return { warn } }
 
 /* testo per il pannello Aggiorna e per la testata */
-function updStatLine() { const D = datiGet(); return D && D.LGts ? 'Aggiornate: ' + fmtNow(D.LGts) + '. Fonte: LEGAF (anche gol fatti e subiti delle squadre).' + (D.XGS ? ' xG e xA: xGstats.com.' : ' Gli xG restano quelli del file iniziale.') : 'Quelle del file iniziale. Fonte: LEGAF.' }
+function statTs(D) { return D ? Math.max(D.FCS ? D.FCS.ts : 0, D.LGts || 0) || null : null }
+function updStatLine() { const D = datiGet(), ts = statTs(D); return ts ? 'Aggiornate: ' + fmtNow(ts) + '. Fonte: fantacalcio.it' + (D.FCS ? '' : ' (LEGAF di riserva)') + '.' + (D.XGS ? ' xG, xA e classifica: xGstats.com.' : ' Gli xG restano quelli del file iniziale.') : 'Quelle del file iniziale.' }
 /* in fondo al pannello Aggiorna: fonti dei dati e credito con link a xGstats (richiesto dal sito per usare i dati) */
 function updFonti() { const D = datiGet(), x = D && D.XGS ? fmtNow(D.XGS.ts) : null;
-  return `<div class="ufonti"><b>Da dove arrivano i dati</b><p>Statistiche dei giocatori e classifica: LEGAF. Voti, probabili formazioni, infortuni e rigoristi: fantacalcio.it.</p>
-  <p>xG e xA di giocatori e squadre: i dati arrivano da ${xgsLink('/leagues/serie-a', 'xGstats.com')}${x ? ' (letti il ' + x + ')' : ''}. Grazie a xGstats per il permesso di usarli.</p></div>` }
+  return `<div class="ufonti"><b>Da dove arrivano i dati</b><p>Statistiche e voti dei giocatori, probabili formazioni, infortuni e rigoristi: fantacalcio.it. LEGAF solo di riserva, se fantacalcio.it non risponde.</p>
+  <p>xG e xA di giocatori e squadre e classifica di Serie A: i dati arrivano da ${xgsLink('/leagues/serie-a', 'xGstats.com')}${x ? ' (letti il ' + x + ')' : ''}. Grazie a xGstats per il permesso di usarli.</p></div>` }
 function updAge() { const D = datiGet(); if (!D || !D.ts) return 'dati del ' + String(DUPD).split(',')[0];
   const m = Math.round((Date.now() - D.ts) / 60e3); return m < 2 ? 'dati di adesso' : m < 60 ? `dati di ${m} min fa` : m < 1440 ? `dati di ${Math.round(m / 60)} h fa` : 'dati del ' + fmtNow(D.ts).split(',')[0] }
 
-if (typeof module != 'undefined') module.exports = { parseFcStats, applyFCS, mvAdd, mvStats, staleInfo, pctPv, fixSV, vok, csBonus, updFonti, xgsLink, parseXgsLeague, parseXgsTeam, parseXgsXA, matchXgs, applyXGS, parseClassifica, parseRigoristi, legafCards, parseItDate, romeISO, romeOff, stagione, canonTeam, matchLegaf, nz };
+if (typeof module != 'undefined') module.exports = { parseFcStats, applyFCS, ultRows, applyULT, mvAdd, mvStats, staleInfo, pctPv, fixSV, vok, csBonus, updFonti, xgsLink, parseXgsLeague, parseXgsTeam, parseXgsXA, matchXgs, applyXGS, parseClassifica, parseRigoristi, legafCards, parseItDate, romeISO, romeOff, stagione, canonTeam, matchLegaf, nz };

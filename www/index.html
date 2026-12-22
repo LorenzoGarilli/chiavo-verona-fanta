@@ -400,7 +400,8 @@ const AVL={titolare:1,ballottaggio:.6,dubbio:.35,infortunato:0,squalificato:0,ri
 const kof=d=>new Date(d).toLocaleString('it-IT',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Rome'});
 const stateOf=ko=>{if(!ko)return'';const t=new Date(ko).getTime(),n=Date.now();return n>t+72e5?'done':n>=t?'live':'next'};
 const AVR={};['P','D','C','A'].forEach(r=>{let s=0,n=0;LG.forEach(p=>{if(p[2]==r){s+=p[7]*p[3];n+=p[3]}});AVR[r]=s/n});
-const baseOf=(r,lg)=>{if(!lg||!lg[3])return{b:AVR[r]-.6,fo:null};const sh=(lg[3]*lg[7]+6*AVR[r])/(lg[3]+6),v=lg[8],fo=v.length>=2?v.reduce((s,x)=>s+Math.min(x,12),0)/v.length:null;return{b:fo!=null?.75*sh+.25*fo:sh,fo}};
+/* FOW: peso della forma (ultimi 3 fantavoti). 22/12: sulle giornate 1-16 la forma non prevede il voto successivo (2.000 casi, pendenza -0,01): 0 (prima 0,25) */
+const FOW=0,baseOf=(r,lg)=>{if(!lg||!lg[3])return{b:AVR[r]-.6,fo:null};const sh=(lg[3]*lg[7]+6*AVR[r])/(lg[3]+6),v=lg[8]||[],fo=v.length>=2?v.reduce((s,x)=>s+Math.min(x,12),0)/v.length:null;return{b:fo!=null?(1-FOW)*sh+FOW*fo:sh,fo}};
 /* Modello tecnico. Valore di un gol e di un assist nella fantamedia, stimato per ruolo con una regressione sui dati LEGAF (D 4,8 · C 3,2 · A 2,4 per gol). */
 const GV={P:0,D:4.8,C:3.2,A:2.4},AV={P:0,D:1.7,C:1.8,A:2.0};
 /* GOL E ASSIST ATTESI (20/12): 75% xG e 25% gol veri (gli xG prevedono meglio i gol futuri), al minuto, con 3 partite intere
@@ -413,7 +414,7 @@ function gaRate(p,sc){const lg=p.lg,X=XGD[p.li];if(!X||!(X[0]>0)||!G90[p.r])retu
  return{lg:Math.min(1.2,Math.max(0,(XGW*xg+(1-XGW)*g+GK90*G90[p.r])/k*em/90*sc)),la:Math.min(.8,Math.max(0,(.5*xa+.5*lg[5]+GK90*A90[p.r])/k*em/90*sc))}}
 function tech(r,lg,li,t,fx){const X=lg?XGD[li]:null,B=baseOf(r,lg);
  if(!lg||!lg[3])return{xp:B.b,neu:B.b,base:B.b,fo:null,fa:0,luck:0,att:0,fix:0,dfx:0,hm:0,cs:null,lam:null,X:null,gx:null};
- const pr=lg[3],sh=(pr*lg[7]+6*AVR[r])/(pr+6),fa=B.fo!=null?.25*(B.fo-sh):0;
+ const pr=lg[3],sh=(pr*lg[7]+6*AVR[r])/(pr+6),fa=B.fo!=null?FOW*(B.fo-sh):0;
  const gx=X&&r!='P'?XGW*X[1]+(1-XGW)*lg[4]:lg[4],ax=X&&r!='P'&&X[2]!=null&&X[3]!=null?.6*(X[2]-X[3]):0,luck=r=='P'?0:Math.max(-1,Math.min(1,(GV[r]*(gx-lg[4])+AV[r]*ax)/pr))*pr/(pr+6);
  /* ax: assist attesi in più (xA) rispetto agli assist veri, xGstats */const att=GV[r]*(r=='P'?0:gx/pr)+AV[r]*(lg[5]+ax)/pr,own=t?rate(t):[AVG,AVG],lam0=own[1],cs0=Math.exp(-lam0);
  const neu=sh+fa+luck;let fix=0,dfx=0,hm=0,lam=lam0,cs=cs0;
@@ -436,7 +437,7 @@ if(RUP&&RUP.RO&&RUP.RO[MY]){for(const k in RO)delete RO[k];Object.assign(RO,RUP.
 const LGX=[["Diego Carlos", "Parma", "D", 7, 0, 0, 5.4, 5.21, [5.5, 4.5, 6.5]]];
 if(typeof applyLGX=='function')applyLGX(LGX);
 LGX.forEach(x=>{if(LMAP[x[0]]==null&&!LG.some(y=>y[0]==x[0]&&y[1]==x[1])){LG.push(x);LMAP[x[0]]=LG.length-1}});
-if(typeof applyFCS=='function')applyFCS(LG);
+if(typeof applyFCS=='function')applyFCS(LG);if(typeof applyULT=='function')applyULT(LG);
 if(typeof applyXGS=='function')applyXGS(LG,XGD);
 for(const o in RO)RO[o].forEach(([n,,r])=>{const i=LMAP[n];if(i!=null&&LG[i]&&(LG[i][2]=='P')!=(r=='P'))delete LMAP[n]});
 const USED=new Set(Object.values(LMAP));
