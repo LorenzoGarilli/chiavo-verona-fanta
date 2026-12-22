@@ -770,10 +770,15 @@ const vmod=(o,q)=>{if(o.f)return o.v;const e=q._ev,vb=(e&&e.vb)||6,R=typeof MVR!
    (lam = gol attesi subiti, lam0 = media della squadra): ~0,2 di voto a gol per i difensori, 0,3 per il portiere.
    Prima si usava xp−neu, che per i portieri conteneva la correzione dei gol subiti della fantamedia (+1,6 a Caprile) e per i difensori ignorava l'avversario. */
 const vfx=q=>{const T=q.T;if(!T||T.lam==null||!q.t)return 0;const l0=rate(q.t)[1],d=Math.max(-1.5,Math.min(1.5,l0-T.lam));return(q.r=='P'?.3:.2)*d};
+/* portieri della stessa squadra di Serie A: ne gioca uno solo. Un unico numero casuale decide chi (intervalli lunghi quanto le loro
+   probabilità, somma massima 0,97). Prima erano indipendenti: Martinez Jo. 70% + Provedel 30% lasciavano la porta vuota ~1 volta su 4.
+   Se uno ha già il voto, l'altro non gioca. kn(p) = esito già noto. */
+function gkOne(L,kn){const g={},M=new Map();L.forEach(p=>{if(p.r=='P'&&p.t)(g[p.t]=g[p.t]||[]).push(p)});
+ for(const t in g){const G=g[t];if(G.length<2)continue;const on=G.some(p=>{const k=kn(p);return k&&k.f}),U=G.filter(p=>!kn(p)),tt=U.reduce((a,p)=>a+p.pv,0),c=tt>.97?.97/tt:1;let a=0;U.forEach(p=>{const w=on?0:p.pv*c;M.set(p,[a,a+w]);a+=w})}return M}
 function side(xi,n,r,bench){bench=bench||(xi===ME.xi?ME.bench:xi===OP.xi?OP.bench:benchOf(xi));const tot=new Float64Array(n),mdf=new Float64Array(n),pts=xi.map(()=>new Float64Array(n)),emp=new Uint8Array(n),emR={P:0,D:0,C:0,A:0},nd=xi.filter(p=>p.r=='D').length,mx=MAXS();
  const known=p=>{const V=vt(p);if(V&&V.fv!=null)return{f:1,x:V.fv,v:V.v};if(noVote(p))return{f:0};return null};
- const KX=xi.map(known),KB=bench.map(known);let ZI=0;const ZC={},zt=t=>t?(ZC[t]!==undefined?ZC[t]:(ZC[t]=tzOf(t,ZI))):0,dr=(p,k)=>{if(k)return k.f?k:null;if(r()>=p.pv)return null;return evt(p,r,zt(p.t))};
- for(let i=0;i<n;i++){ZI=i;for(const k in ZC)delete ZC[k];let s=0,gv=null,sub=0;const er={},dv=[],B=bench.map((q,k)=>dr(q,KB[k])),used=new Set();
+ const KX=xi.map(known),KB=bench.map(known);let ZI=0;const ZC={},zt=t=>t?(ZC[t]!==undefined?ZC[t]:(ZC[t]=tzOf(t,ZI))):0,GK1=gkOne([...new Set(xi.concat(bench))],known),GU={},dr=(p,k)=>{if(k)return k.f?k:null;const w=GK1.get(p);if(w){const u=GU[p.t]!==undefined?GU[p.t]:(GU[p.t]=r());if(u<w[0]||u>=w[1])return null}else if(r()>=p.pv)return null;return evt(p,r,zt(p.t))};
+ for(let i=0;i<n;i++){ZI=i;for(const k in ZC)delete ZC[k];for(const k in GU)delete GU[k];let s=0,gv=null,sub=0;const er={},dv=[],B=bench.map((q,k)=>dr(q,KB[k])),used=new Set();
   xi.forEach((p,j)=>{let o=dr(p,KX[j]),who=p;if(!o&&sub<mx){const k=bench.findIndex((q,k)=>q.r==p.r&&!used.has(k)&&B[k]);if(k>=0){used.add(k);o=B[k];who=bench[k];sub++}}
    if(!o){emp[i]++;er[p.r]=1}const x=o?o.x:0;pts[j][i]=x;s+=x;if(o){if(p.r=='D')dv.push(vmod(o,who));else if(p.r=='P')gv=vmod(o,who)}});
   let m=0;if(RULES.mod&&nd>=4&&gv!=null&&dv.length>=3){dv.sort((a,b)=>b-a);const av=(gv+dv[0]+dv[1]+dv[2])/4;MODS.forEach(([q,v])=>{if(av>=q)m=v})}mdf[i]=m;tot[i]=s+m;for(const R in er)emR[R]++}return{tot,mdf,pts,emp,emR}}

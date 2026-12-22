@@ -106,6 +106,8 @@ function offNow(t) { if (!POFF || !t || !POFF.has(t) || typeof FX == 'undefined'
 const SUB_IN = { P: 0, D: .2, C: .35, A: .4 };
 function pctPv(n, pct, vr, r, t, x) { const p = pct / 100, bench = PSTR ? !PSTR.has(n) : pct < 65;
   if (!bench) { if (!r || p >= .95) return p; const k = vr != null && isFinite(vr) ? Math.max(0, Math.min(1, (vr - .3) / .5)) : .5; return Math.min(.95, Math.max(p, p + (1 - p) * (SUB_IN[r] || 0) * k)) }
+  /* un portiere non subentra: la sua % è già la probabilità di giocare titolare (niente taglio da panchina) */
+  if (r == 'P') return PSTR && offNow(t) ? Math.min(p, OFF_CAP.P) : p;
   const base = PSTR ? SUB_VOTE : .75, k = vr != null && isFinite(vr) ? Math.max(0, Math.min(1, (vr - .3) / .5)) : 0;
   const v = p * (base + (1 - base) * k);
   if (!(PSTR && r && offNow(t))) return v;

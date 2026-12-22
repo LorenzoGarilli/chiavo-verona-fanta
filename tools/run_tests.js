@@ -35,6 +35,13 @@ let fail = 0;
   assert.strictEqual(A.matchLegaf([['Zè Pedro', 'Cagliari', 'D', 1, 0, 0, 6, 6, [6]]], 'Cagliari', [{ full: 'Zé Pedro', gk: false, pres: 14, gol: 1, ass: 0, mv: 6.1, fm: 6.3, ult: [6], y: 2, rd: 0 }])[0][9].join(), '2,0');
   /* probabilità di avere un voto: titolare = % piena; riserva taglio 55%, che sparisce per chi prende quasi sempre voto */
   assert.strictEqual(A.pctPv('X', 90), .9); assert.strictEqual(A.pctPv('X', 60), .6 * .75); assert.ok(Math.abs(A.pctPv('X', 90, null, 'A') - .92) < 1e-9); assert.strictEqual(A.pctPv('X', 100, null, 'C'), 1);
+  /* portieri: la % è già quella da titolare, niente taglio da panchina */
+  assert.strictEqual(A.pctPv('X', 30, .1, 'P'), .3);
+  /* due portieri della stessa squadra: intervalli che non si sovrappongono, somma massima 0,97; se uno ha già il voto l'altro non gioca */
+  const gk = new Function(main.match(/function gkOne[\s\S]*?return M\}/)[0] + ';return gkOne')();
+  const g1 = { r: 'P', t: 'Inter', pv: .7 }, g2 = { r: 'P', t: 'Inter', pv: .3 }, g3 = { r: 'P', t: 'Lecce', pv: .9 }, d1 = { r: 'D', t: 'Inter', pv: .9 };
+  const gm = gk([g1, g2, g3, d1], () => null); assert.strictEqual(gm.size, 2); assert.strictEqual(gm.get(g1)[1], gm.get(g2)[0]); assert.ok(Math.abs(gm.get(g2)[1] - .97) < 1e-9);
+  const gv = gk([g1, g2], p => p == g1 ? { f: 1 } : null).get(g2); assert.strictEqual(gv[0], gv[1]);
   /* voti: 55 = senza voto su fantacalcio.it */
   assert.strictEqual(A.vok(55), null); assert.strictEqual(A.vok(5.5), 5.5);
   const sv = A.fixSV({ 'Kevin Carlos': { v: 55, fv: 55, n: '' }, Malen: { v: 7, fv: 10, n: '1 gol' } });
@@ -62,7 +69,10 @@ let fail = 0;
 }
 
 // 2. viste dell'app
+// T_ONLY=<regex>: solo alcuni scenari, per lanciarli in parallelo (senza: tutti)
+const ONLY = process.env.T_ONLY ? new RegExp(process.env.T_ONLY) : null;
 function run(label, { now, mem = {} }) {
+  if (ONLY && !ONLY.test(label)) return;
   const RealNow = Date.now; if (now) Date.now = () => now;
   const store = {}; const el = k => store[k] || (store[k] = { _h: '', set innerHTML(v) { this._h = v }, get innerHTML() { return this._h }, set textContent(v) { this._t = v }, classList: { add() {}, remove() {} }, querySelector: () => ({ focus() {}, onclick: null }), setAttribute() {}, appendChild() {}, remove() {}, addEventListener() {} });
   global.localStorage = { getItem: k => mem[k] ?? null, setItem: (k, v) => mem[k] = v, removeItem: k => delete mem[k], key: i => Object.keys(mem)[i], clear() { for (const k in mem) delete mem[k] }, get length() { return Object.keys(mem).length } };
