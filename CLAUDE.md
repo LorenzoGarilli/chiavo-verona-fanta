@@ -19,6 +19,7 @@ Aggiornato al 9 dicembre 2026, giornata di lega 12 (chiusura formazione ven 11/1
 - **5 cambi** a partita, solo nello stesso ruolo (niente cambio modulo). `RULES.subs=5` (migrazione `RULES.v5`).
 - **Modificatore difesa della lega**: si applica schierando almeno 4 difensori; media del voto puro (senza bonus) di portiere + 3 migliori difensori: da 6 → +1, da 6,25 → +2, da 6,5 → +3, da 6,75 → +4, da 7 → +5 (`MODS`). Nel codice serve il portiere a voto e almeno 3 difensori a voto.
 - Bonus: gol +3, assist +1, amm. −0,5, esp. −1, rigore sbagliato −3, rigore parato +3, gol subito −1 (portiere), **porta inviolata +1** (confermato dall'utente l'11/12). La fantamedia LEGAF dei portieri include già porta inviolata e rigori parati ma non i gol subiti (per questo `FMR`).
+- **A pari punti in classifica passa chi ha più fantapunti totali** (confermato dall'utente il 22/12): già così in `standings()`, `season()` e `stoStand()`.
 - Moduli: `FORM` (3-4-3, 3-5-2, 4-3-3, 4-4-2, 4-5-1, 5-3-2, 5-4-1). Preferenza utente salvata in `modPref`.
 
 ## Vincoli di progetto (dall'utente, valgono sempre)
