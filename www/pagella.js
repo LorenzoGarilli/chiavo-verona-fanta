@@ -9,13 +9,8 @@ const pgFv = n => { const x = VOTES[n]; return x && x.fv != null ? x.fv : null }
 
 /* modificatore reale, con le stesse regole della simulazione (portiere + 3 migliori difensori a voto, almeno 4 difensori schierati) */
 function pgReal(xi, bench) {
-  const S = partial(xi, bench), pl = xi.filter(p => pgFv(p.n) != null);
-  S.subs.forEach(s => { const q = bench.find(b => b.n == s.split(' per ')[0]); if (q) pl.push(q) });
-  const nd = xi.filter(p => p.r == 'D').length, gk = pl.find(p => p.r == 'P'), gv = gk && VOTES[gk.n].v,
-    dv = pl.filter(p => p.r == 'D').map(p => VOTES[p.n].v).filter(v => v != null).sort((a, b) => b - a);
-  let m = 0;
-  if (RULES.mod && nd >= 4 && gv != null && dv.length >= 3) { const av = (gv + dv[0] + dv[1] + dv[2]) / 4; MODS.forEach(([q, v]) => { if (av >= q) m = v }) }
-  return { s: S.s, m, tot: S.s + m, n: S.n, subs: S.subs.slice(), sv: xi.filter(p => typeof noVote == 'function' && noVote(p)).map(p => p.n) } }
+  const S = partial(xi, bench); /* S.b = somma dei fantavoti, S.m = modificatore, S.s = totale */
+  return { s: S.b, m: S.m, tot: S.s, n: S.n, subs: S.subs.slice(), sv: xi.filter(p => typeof noVote == 'function' && noVote(p)).map(p => p.n) } }
 
 function pgSave() {
   try {

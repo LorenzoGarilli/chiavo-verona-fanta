@@ -31,10 +31,15 @@ function dsRet(txt, now) {
   if (best == null) { const x = t.match(/(\d+)\s*(settiman|mes)/); if (x) best = now + (+x[1]) * (x[2] == 'mes' ? 30 : 7) * 864e5 }
   return best }
 /* giornate che salterà ancora */
+const dsInjA = n => { const it = (typeof INJ != 'undefined' ? INJ : []).find(x => x.n == n); return it ? (it.ret || '') + ' ' + (it.p || '') : (typeof INJA != 'undefined' && INJA[n]) || '' };
 function dsMiss(n, st) {
   const long = LONG.includes(n); if (!long && st != 'infortunato') return 0;
-  const it = (typeof INJ != 'undefined' ? INJ : []).find(x => x.n == n), now = Date.now(), r = it ? dsRet((it.ret || '') + ' ' + (it.p || ''), now) : null;
+  const tx = dsInjA(n), now = Date.now(), r = dsRet(tx, now);
+  /* stagione finita: salta tutto quello che resta */
+  if (/(stagione|campionato|annata) (finit|conclus|terminat)/i.test(tx)) return dsLeft();
   if (r != null) return Math.max(0, Math.ceil((r - now) / 6048e5));
+  /* infortunio grave senza una data (rottura, crociato, frattura, operazione): almeno 8 giornate, è una stima */
+  if (/rottura|crociat|frattur|operat|intervento/i.test(tx)) return 8;
   return long ? 6 : 2 }
 /* nessuno gioca tutte le giornate che restano (infortuni, squalifiche, turnover): tetto 0,92 */
 const DS_AMAX = .92;
@@ -343,9 +348,9 @@ function dsCredits() { const sp = {}; TEAMS.forEach(t => sp[t] = (dsRo()[t] || [
 function dsRo() { const u = LS.get('ro_up', null); return u && u.RO ? u.RO : RO }
 function dsSetCr(v) { v = String(v).trim(); LS.set('asta_cr', v === '' ? null : Math.max(0, Math.round(+v) || 0)); draw() }
 /* infortunio per l'asta: solo i problemi lunghi contano a gennaio, con la data di rientro se c'è */
-function dsInjTxt(n, st) { if (st != 'infortunato' && !LONG.includes(n)) return ''; const it = (typeof INJ != 'undefined' ? INJ : []).find(x => x.n == n);
-  const r = it ? dsRet((it.ret || '') + ' ' + (it.p || ''), Date.now()) : null;
-  const tx = it && it.p ? ': ' + it.p : ''; return 'infortunato' + tx + (r && !/rientr/i.test(tx) ? ' · rientro ~' + new Date(r).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) : '') }
+function dsInjTxt(n, st) { if (st != 'infortunato' && !LONG.includes(n)) return ''; const it = (typeof INJ != 'undefined' ? INJ : []).find(x => x.n == n), nt = it ? it.p : (typeof INJA != 'undefined' && INJA[n]) || '';
+  const r = dsRet(dsInjA(n), Date.now());
+  const tx = nt ? ': ' + nt : ''; return 'infortunato' + tx + (r && !/rientr/i.test(tx) ? ' · rientro ~' + new Date(r).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) : '') }
 function dsAstaData() {
   const R = DSR && DSR.k == dsKey() ? DSR : Object.assign(dsBuild(), { k: dsKey() }), mine = R.T[MY], V0 = R.val[MY], r2 = v => v == null || isNaN(v) ? '' : Math.round(v * 100) / 100;
   const RN = { P: 'Portiere', D: 'Difensore', C: 'Centrocampista', A: 'Attaccante' }, CR = dsCredits(), myCr = CR.c[MY];

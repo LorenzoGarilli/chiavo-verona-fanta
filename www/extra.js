@@ -271,7 +271,9 @@ async function appReady() {
     if (await liveUpdate(rel)) { if (!xget('ver_seen_' + rel.tag, false)) { xset('ver_seen_' + rel.tag, true); xtoast(`Versione ${rel.tag} scaricata: sarà attiva alla prossima apertura`, 'Attiva ora', liveNow, 10000) } return }
     if (!xget('ver_seen_' + rel.tag, false)) { xset('ver_seen_' + rel.tag, true); xtoast(`C’è la versione ${rel.tag}: serve installare l’APK`, 'Scarica', () => openUrl(rel.url), 12000) } });
   const D = datiGet();
-  if (isNative() && navigator.onLine !== false && (!D || !D.ts || Date.now() - D.ts > 3 * 3600e3)) {
+  /* statistiche salvate senza il ruolo di Leghe (versioni prima del 23/12): si rileggono subito, senza aspettare le 3 ore */
+  const oldR = D && D.FCS && D.FCS.v && D.FCS.v[0] && D.FCS.v[0].length < 12 && Date.now() - D.ts > 10 * 60e3;
+  if (isNative() && navigator.onLine !== false && (!D || !D.ts || oldR || Date.now() - D.ts > 3 * 3600e3)) {
     xtoast('Aggiorno i dati…', null, null, 60000);
     try { const r = await aggiornaTutto(() => {});
       const quiet = Date.now() - T0 < 20000 && !document.querySelector('#sheet.on');

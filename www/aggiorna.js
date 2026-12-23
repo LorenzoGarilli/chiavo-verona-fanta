@@ -188,21 +188,32 @@ function parseFcStats(doc) {
   const R = [], g = (tr, k) => { const td = tr.querySelector(`td[data-col-key="${k}"]`); return td ? td.textContent.trim() : '' };
   doc.querySelectorAll('tr.player-row').forEach(tr => { const a = tr.querySelector('a.player-name span') || tr.querySelector('.player-name span'); if (!a) return;
     const pv = parseInt(g(tr, 'pg')) || 0; if (!pv) return; const i = s => parseInt(s) || 0;
-    R.push([a.textContent.trim(), g(tr, 'sq').toUpperCase(), pv, num(g(tr, 'mv')), num(g(tr, 'mfv')), i(g(tr, 'gol')), i(g(tr, 'gs')), i(g(tr, 'ass')), i(g(tr, 'amm')), i(g(tr, 'esp')), i(g(tr, 'rp'))]) });
+    R.push([a.textContent.trim(), g(tr, 'sq').toUpperCase(), pv, num(g(tr, 'mv')), num(g(tr, 'mfv')), i(g(tr, 'gol')), i(g(tr, 'gs')), i(g(tr, 'ass')), i(g(tr, 'amm')), i(g(tr, 'esp')), i(g(tr, 'rp')),
+      /* ruolo classico: è quello di Leghe (LEGAF mette in attacco molte ali che qui sono centrocampisti) */
+      ({ p: 'P', d: 'D', c: 'C', a: 'A' })[String(tr.getAttribute('data-filter-role-classic') || '').toLowerCase()] || '']) });
   return R }
 /* applica le statistiche di fantacalcio.it alle righe di LG (stesso formato di LEGAF). Portieri: la fantamedia di fantacalcio.it
    toglie già i gol subiti e non ha la porta inviolata; nel formato di LG la fantamedia del portiere non li toglie e ha la porta
    inviolata (+1 nella lega): fm = FM + gol subiti a partita + quota stimata di porte inviolate (Poisson sui gol subiti a partita).
    Gli ultimi voti (LEGAF) vengono spostati della stessa differenza di fantamedia, così la forma resta confrontabile. */
 function applyFCS(L) { const D = datiGet(); if (!D || !D.FCS || !D.FCS.v || D.FCS.v.length < 300) return 0;
-  const by = {}, sur = {}; D.FCS.v.forEach(r => { const k = r[1] + '|' + nz(r[0]); by[k] = r; const s = r[1] + '|' + nz(r[0]).split(' ')[0]; (sur[s] = sur[s] || []).push(r) });
-  let n = 0;
-  L.forEach((x, i) => { const sq = String(x[1] || '').slice(0, 3).toUpperCase(), k = nz(x[0]);
-    let r = by[sq + '|' + k]; if (!r) { const c = sur[sq + '|' + k.split(' ')[0]] || []; if (c.length == 1) r = c[0] }
-    if (!r || r[3] == null || r[4] == null) return; const gk = x[2] == 'P', pv = r[2];
+  const by = {}, sur = {}, used = new Set(), free = []; D.FCS.v.forEach(r => { const k = r[1] + '|' + nz(r[0]); by[k] = r; const s = r[1] + '|' + nz(r[0]).split(' ')[0]; (sur[s] = sur[s] || []).push(r) });
+  const sq3 = t => String(t || '').slice(0, 3).toUpperCase(), TM = {}; L.forEach(x => { TM[sq3(x[1])] = x[1] });
+  /* riga di LG con i numeri di fantacalcio.it; r[11] = ruolo di Leghe (manca nei dati salvati prima del 23/12) */
+  const row = (x, r, t) => { const R = r[11] || x[2], gk = R == 'P', pv = r[2];
     const fm = gk ? r[4] + r[6] / pv + Math.exp(-r[6] / pv) : r[4], sh = x[7] != null ? fm - x[7] : 0;
-    const y = [x[0], x[1], x[2], pv, gk ? -r[6] : r[5], r[7], +r[3].toFixed(2), +fm.toFixed(2), (x[8] || []).map(v => +(v + sh).toFixed(1)), [r[8], r[9]]];
-    L[i] = y; n++ });
+    return [x[0], t || x[1], R, pv, gk ? -r[6] : r[5], r[7], +r[3].toFixed(2), +fm.toFixed(2), (x[8] || []).map(v => +(v + sh).toFixed(1)), [r[8], r[9]]] };
+  let n = 0;
+  L.forEach((x, i) => { const sq = sq3(x[1]), k = nz(x[0]);
+    let r = by[sq + '|' + k]; if (!r) { const c = sur[sq + '|' + k.split(' ')[0]] || []; if (c.length == 1) r = c[0] }
+    if (!r) { free.push(i); return } used.add(r); if (r[3] == null || r[4] == null) return;
+    L[i] = row(x, r); n++ });
+  /* chi ha voti su fantacalcio.it ma non è in LG: se c'è lo stesso nome senza statistiche ha cambiato squadra (mercato di gennaio),
+     altrimenti è un giocatore nuovo e si aggiunge in fondo (l'ordine di LG non cambia: LMAP e XGD restano validi) */
+  D.FCS.v.forEach(r => { if (used.has(r) || !r[11] || r[3] == null || r[4] == null || !TM[r[1]]) return; const k = nz(r[0]);
+    const f = free.filter(i => nz(L[i][0]) == k && L[i][2] && (L[i][2] == 'P') == (r[11] == 'P'));
+    if (f.length == 1) { free.splice(free.indexOf(f[0]), 1); L[f[0]] = row(L[f[0]], r, TM[r[1]]); n++; return }
+    L.push(row([r[0], TM[r[1]], r[11], 0, 0, 0, null, null, []], r)); n++ });
   return n }
 /* ultimi voti (forma) dalle pagine voti di fantacalcio.it delle giornate finite: D.ULT.r[giornata Serie A] = [[nome, squadra, fantavoto]].
    Portieri nel formato di LG (fantamedia senza gol subiti e con porta inviolata): fantavoto + gol subiti + 1 se porta inviolata.
@@ -299,6 +310,8 @@ function staleInfo(inj) {
   Object.keys(INFO).forEach(n => { const x = INFO[n];
     if (x && /infortunato|dubbio|squalificato/.test(x[1] || '') && !inj[n]) { x[1] = 'sconosciuto'; k++ } });
   return k }
+/* testo degli infortuni di tutta la Serie A (nome → «lesione…, rientro da…») */
+let INJA = {};
 function applyDati() {
   G0 = CURG; const D = datiGet(); if (!D) return;
   try {
@@ -309,6 +322,7 @@ function applyDati() {
     if (D.INJN) { repl(INJN, D.INJN); staleInfo(D.INJN) }
     if (D.NOTE) Object.assign(NOTE, D.NOTE);
     if (D.INJ) { INJ.length = 0; D.INJ.forEach(x => INJ.push(x)) }
+    if (D.INJA) INJA = D.INJA;
     /* infortuni lunghi: tolgo chi è tornato, aggiungo i nuovi */
     if (D.INJN && typeof LONG != 'undefined') {
       for (let i = LONG.length - 1; i >= 0; i--) if (D.INJN[LONG[i]] != 'infortunato') LONG.splice(i, 1);
@@ -387,6 +401,8 @@ async function aggiornaTutto(say) {
         const n = nameOf(x.n, canonTeam(x.t, list)), p = own[n], nt = x.note || (x.st == 'squalificato' ? 'squalificato' : '');
         return { n, o: p.o, t: canonTeam(x.t, list) + ' · ' + RW[p.r], lv: x.st == 'dubbio' ? 'lieve' : /crociat|frattur|operat|gennaio|febbraio|marzo|aprile|lesione/i.test(nt) ? 'lungo' : 'lieve',
           p: nt ? nt.charAt(0).toUpperCase() + nt.slice(1) : '', ret: x.st == 'dubbio' ? 'In dubbio per questa giornata' : ((nt.match(/(rientro|ipotesi rientro|out)[^;]*/i) || [''])[0]), src: 'Fantacalcio.it (' + fmtNow(now) + ')' } });
+      /* infortuni di TUTTI (anche delle altre squadre e degli svincolati): il testo dice quando rientrano e lo usa il DS (dsMiss) */
+      D.INJA = {}; pf.players.forEach(x => { if (x.st == 'infortunato' && x.note) D.INJA[nameOf(x.n, canonTeam(x.t, list))] = String(x.note).slice(0, 200) });
       D.DUPD = fmtNow(now);
     } else if (lg && lg > CURG) warn.push('fantacalcio.it mostra già la prossima giornata: la passo appena finisce questa');
   } catch (e) { warn.push('probabili formazioni non lette (' + e.message + ')') }
@@ -422,7 +438,7 @@ async function aggiornaTutto(say) {
     if (bad) warn.push(`ultimi voti: ${bad} ${bad == 1 ? 'giornata non letta' : 'giornate non lette'} (riprovo al prossimo aggiornamento)`) }
 
   /* 2c. statistiche di fantacalcio.it (MV e FM vere della lega), una pagina, al massimo ogni 6 ore */
-  if (!D.FCS || now - D.FCS.ts > 6 * 3600e3) {
+  if (!D.FCS || now - D.FCS.ts > 6 * 3600e3 || !(D.FCS.v && D.FCS.v[0] && D.FCS.v[0].length > 11)) {
     say('Leggo medie e fantamedie da fantacalcio.it…');
     try { const R = parseFcStats(toDoc(await getText(FC + '/statistiche-serie-a'))); if (R.length < 300) throw new Error('pagina cambiata'); D.FCS = { ts: now, v: R } }
     catch (e) { warn.push('fantamedie di fantacalcio.it non lette (provo LEGAF)') } }
