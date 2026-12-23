@@ -356,11 +356,13 @@ function applyLGX(L) { const D = datiGet(); if (D && D.LGX && D.LGX.length) { L.
 const FC = 'https://www.fantacalcio.it', LF = 'https://legaf.it';
 /* web app (iPhone, window.WEBAPP): il browser non può leggere i siti (CORS). I dati li prepara GitHub ogni poche ore
    eseguendo questo stesso Aggiorna sul server (tools/web_dati.js) e li pubblica in dati.json accanto all'app.
-   I risultati inseriti a mano (CALR) restano quelli del telefono. */
+   Risultati di lega (CALR): in dati.json ci sono quelli di tools/risultati_lega.json, uguali per tutti; se la stessa partita
+   è stata inserita a mano sul telefono vale quella del telefono. */
+function mergeCALR(web, mine) { const k = r => r.g + '|' + r.h + '|' + r.a, M = new Map(); (web || []).concat(mine || []).forEach(r => M.set(k(r), r)); return [...M.values()] }
 async function webDati() { const r = await fetch('dati.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error('dati non disponibili (HTTP ' + r.status + ')');
   const R = await r.json(); if (!R || !R.ts) throw new Error('file dei dati vuoto'); return R }
 async function aggiornaWeb(say, R) { (say || (() => {}))('Scarico i dati aggiornati…'); R = R || await webDati();
-  const L = datiGet() || {}; if (L.CALR) R.CALR = L.CALR; else delete R.CALR; datiSet(R);
+  const L = datiGet() || {}; const C = mergeCALR(R.CALR, L.CALR); if (C.length) R.CALR = C; else delete R.CALR; datiSet(R);
   return { warn: R.WARN && R.WARN.ts == R.ts ? R.WARN.v : [] } }
 async function aggiornaTutto(say) {
   if (window.WEBAPP) return aggiornaWeb(say);
@@ -511,4 +513,4 @@ function updFonti() { const D = datiGet(), x = D && D.XGS ? fmtNow(D.XGS.ts) : n
 function updAge() { const D = datiGet(); if (!D || !D.ts) return 'dati del ' + String(DUPD).split(',')[0];
   const m = Math.round((Date.now() - D.ts) / 60e3); return m < 2 ? 'dati di adesso' : m < 60 ? `dati di ${m} min fa` : m < 1440 ? `dati di ${Math.round(m / 60)} h fa` : 'dati del ' + fmtNow(D.ts).split(',')[0] }
 
-if (typeof module != 'undefined') module.exports = { parseFcStats, applyFCS, ultRows, applyULT, mvAdd, mvStats, staleInfo, pctPv, fixSV, vok, csBonus, updFonti, xgsLink, parseXgsLeague, parseXgsTeam, parseXgsXA, matchXgs, applyXGS, parseClassifica, parseRigoristi, legafCards, parseItDate, romeISO, romeOff, stagione, canonTeam, matchLegaf, nz };
+if (typeof module != 'undefined') module.exports = { mergeCALR, parseFcStats, applyFCS, ultRows, applyULT, mvAdd, mvStats, staleInfo, pctPv, fixSV, vok, csBonus, updFonti, xgsLink, parseXgsLeague, parseXgsTeam, parseXgsXA, matchXgs, applyXGS, parseClassifica, parseRigoristi, legafCards, parseItDate, romeISO, romeOff, stagione, canonTeam, matchLegaf, nz };

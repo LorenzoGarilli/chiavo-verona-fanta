@@ -52,6 +52,10 @@ let fail = 0;
   A.mvAdd(MV, [{ n: 'Gallo', t: 'Lecce', v: 5.5 }], nm, n => RLt[n], []);
   assert.deepStrictEqual(MV.p.Gallo, [2, 12, 72.5]); const ms = A.mvStats(MV.p, n => RLt[n]);
   assert.strictEqual(ms.D.n, 2); assert.strictEqual(ms.D.m, 6); assert.strictEqual(ms.P.n, 1);
+  /* web app: i risultati condivisi si uniscono a quelli inseriti sul telefono, che valgono di più */
+  const RC = JSON.parse(fs.readFileSync(path.join(__dirname, 'risultati_lega.json'), 'utf8')), mio = { ...RC[0], hs: 60, res: 'x' };
+  const mg = A.mergeCALR(RC, [mio, { g: 99, h: 'a', a: 'b' }]); assert.strictEqual(mg.length, RC.length + 1); assert.strictEqual(mg[0].res, 'x');
+  assert.deepStrictEqual(A.mergeCALR(null, null), []);
   console.log('== funzioni di aggiornamento OK');
   const O = require(path.join(www, 'ocr.js')); let ln = 0;
   const W = t => t.split('\n').flatMap((r, y) => { ln++; return r.split(' ').filter(Boolean).map((w, x) => ({ t: w, x: x * 50, y: y * 30, line: ln })) });

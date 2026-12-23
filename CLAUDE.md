@@ -168,7 +168,9 @@ Repository pubblico: https://github.com/LorenzoGarilli/chiavo-verona-fanta — o
 - Il browser non può leggere fantacalcio.it/LEGAF/xGstats (nessun permesso CORS): **`tools/web_dati.js`** apre l'app in Chromium sul server di GitHub, fa passare le richieste dal server (Playwright `route.fetch`) ed esegue lo stesso `aggiornaTutto` → `dati.json` (stessi parser, niente codice doppio). Riparte dal `dati.json` pubblicato prima (cache xA, voti passati), senza `CALR`. Se fallisce tiene i dati precedenti.
 - Nell'app: con `WEBAPP` `aggiornaTutto` → `aggiornaWeb` (scarica `dati.json`, tiene i `CALR` locali); `webPull` all'apertura e al ritorno sull'app (max ogni 15 minuti, ricarica solo se `ts` è più nuovo); niente controllo versione APK, niente promemoria (`checkNow` ricarica la pagina).
 - PWA: `manifest.webmanifest`, icone `icon-180/192/512.png`, meta Apple in index.html. Su iPhone: Safari → Condividi → Aggiungi alla schermata Home.
-- Ogni allenatore ha i suoi dati sul telefono (formazione avversaria, risultati, rose): per condividerli c'è backup/ripristino.
+- **Online dal 23/12**: https://lorenzogarilli.github.io/chiavo-verona-fanta/ (Pages attivate dall'utente). Se la pubblicazione fallisce non usare «rerun-failed-jobs» (lascia due pacchetti `github-pages` e fallisce sempre): avviare un'esecuzione nuova con `gh api -X POST repos/LorenzoGarilli/chiavo-verona-fanta/actions/workflows/web.yml/dispatches -f ref=main`. Dal server cloud il sito non si può aprire (`github.io` bloccato).
+- **Risultati di lega condivisi** (23/12): `tools/risultati_lega.json` (stesso formato di `CALR`) → `web_dati.js` li mette in `dati.json` → `mergeCALR` li unisce a quelli inseriti sul telefono, che valgono di più. Da aggiornare a ogni giornata quando l'utente manda i risultati; oggi giornate 11–13. Senza, chi apre la web app da zero vedeva la classifica ferma alla 11 (e con la 11 sbagliata, che nel file era diversa da quella vera).
+- Formazione avversaria, modulo scelto e rose restano su ogni telefono: per condividerli c'è backup/ripristino.
 
 ## Piano originale dell'APK (storico)
 

@@ -31,6 +31,8 @@ const srv = http.createServer((q, r) => { const f = path.join(WWW, decodeURIComp
   const d = await pg.evaluate(() => localStorage.getItem('dati_app'));
   await b.close(); srv.close();
   if (!res.ok || !d) { console.log('Aggiornamento non riuscito: tengo i dati precedenti'); if (prev) fs.writeFileSync(OUT, prev); process.exit(prev ? 0 : 1) }
-  const D = JSON.parse(d); delete D.CALR; /* i risultati inseriti a mano restano sul telefono */
+  const D = JSON.parse(d); delete D.CALR;
+  /* risultati di lega condivisi: chi apre la web app per la prima volta ha la classifica giusta (vedi mergeCALR) */
+  try { const C = JSON.parse(fs.readFileSync(path.join(__dirname, 'risultati_lega.json'), 'utf8')); if (C.length) { D.CALR = C; console.log('Risultati di lega condivisi:', C.length) } } catch (e) { console.log('Risultati di lega non letti:', e.message) }
   fs.writeFileSync(OUT, JSON.stringify(D)); console.log('Scritto', OUT, fs.statSync(OUT).size, 'byte');
 })();

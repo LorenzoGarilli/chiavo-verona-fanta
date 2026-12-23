@@ -7,7 +7,6 @@ Ultimo aggiornamento: 23 dicembre 2026.
 
 | Cosa | Perché è ferma | Cosa serve per sbloccarla |
 |---|---|---|
-| **Web app per iPhone online** | GitHub Pages non è attivo: tutte le pubblicazioni falliscono | L'utente: repository → Settings → Pages → Source: GitHub Actions. In alternativa Cloudflare Pages (account gratuito + token nei segreti di GitHub, poi si cambia `web.yml`) |
 | **Data dell'asta di riparazione** | Chiesta, mai comunicata | Serve per decidere quando preparare l'«asta dal vivo» |
 
 ## Priorità dell'utente (11/12)
@@ -17,6 +16,7 @@ Ultimo aggiornamento: 23 dicembre 2026.
 
 ## Da controllare sul telefono vero
 
+- **Web app su iPhone** (online dal 23/12): mai provata su un iPhone vero né in Safari.
 - Testo ingrandito nelle impostazioni del telefono (mai provato).
 - Dopo il primo Aggiorna: ruoli e svincolati nella scheda DS, infortuni lunghi delle altre squadre.
 - Correlazione tra compagni di squadra (0,35) e modificatore previsto contro preso: da rivedere con altre giornate nello Storico.
@@ -28,7 +28,7 @@ Ultimo aggiornamento: 23 dicembre 2026.
 2. **«E se…»**: provare una formazione o uno scambio e vedere subito la % che cambia.
 3. **Calendario di Serie A nel DS**: chi ha le prossime partite più facili.
 4. **La giornata rigiocata** (vedi sotto).
-5. **Dati condivisi** con l'altro allenatore (formazione avversaria, risultati, rose).
+5. **Dati condivisi** con l'altro allenatore: i risultati di lega ci sono dal 23/12 (`tools/risultati_lega.json`, da aggiornare ogni giornata); mancano formazione avversaria e rose.
 
 ## Idee nuove (12/12, nell'ordine proposto)
 
