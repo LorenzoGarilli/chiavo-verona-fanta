@@ -75,7 +75,7 @@ function modPlanB() {
   /* 3. hai scelto tu un modulo diverso dal consigliato e perdi qualcosa */
   if (pref && cur.k != top.k && mw(top) - mw(cur) >= .005) {
     const a = plan(top.k), b = plan(cur.k);
-    out.push({ k: mw(top) - mw(cur) >= .02 ? 'warn' : 'info', t: `Hai scelto il <b>${cur.k}</b>: con il <b>${top.k}</b> vinci il ${pc(top)} invece del ${pc(cur)}.${a.length || b.length ? ` ${top.k}: ${a.join(', ') || 'nessun titolare incerto'}. ${cur.k}: ${b.join(', ') || 'nessun titolare incerto'}.` : ''} <a href="#" onclick="setMod('auto');return false">Usa il ${top.k}</a>` });
+    out.push({ k: mw(top) - mw(cur) >= .02 ? 'warn' : 'info', t: `Hai scelto il <b>${cur.k}</b>: con il <b>${top.k}</b> vinci il ${pc(top)} invece del ${pc(cur)}${typeof modNote == 'function' ? modNote(top.k).replace(/^ · (.*)$/, (m, t) => ` (${t.replace(/ · /g, ', ').replace(/ \((.*?) in media\)/, ': $1 in media')})`) : ''}.${a.length || b.length ? ` ${top.k}: ${a.join(', ') || 'nessun titolare incerto'}. ${cur.k}: ${b.join(', ') || 'nessun titolare incerto'}.` : ''} <a href="#" onclick="setMod('auto');return false">Usa il ${top.k}</a>` });
     return out }
   /* 2. i due moduli migliori sono vicini: mostra il piano B di entrambi */
   const alt = R.find(x => x.k != cur.k); if (!alt || Math.abs(mw(alt) - mw(cur)) > .05) return out;
@@ -97,7 +97,9 @@ function prepCard() {
     Object.entries(C).filter(([, L]) => L.length >= 3).forEach(([t, L]) => { const o = FX[t] && FX[t].opp;
       items.push({ k: 'info', t: `Hai ${L.length} titolari della <b>${esc2(t)}</b>${o ? ' (contro ' + esc2(o) + ')' : ''}: ${L.map(p => sn(p.n)).join(', ')}. Se quella squadra ha una giornata storta, vanno male tutti insieme: il rischio è più alto e ne tengo conto nelle percentuali.` }) }) } catch (e) {}
   /* un ballottaggio che vale almeno l'1% di vittoria non può stare sotto «Tutto a posto» */
-  try { const kk = typeof SIMK != 'undefined' ? SIMK : 1, B = balPairs().filter(x => x.de * kk >= .01).slice(0, 1);
+  try { const kk = typeof SIMK != 'undefined' ? SIMK : 1, cons = PB.some(x => /Hai scelto/.test(x.t)),
+    /* se sopra c'è già «usa il modulo consigliato», gli scambi che cambiano modulo sarebbero lo stesso consiglio detto due volte */
+    B = balPairs().filter(x => x.de * kk >= .01 && !(cons && x.mk)).slice(0, 1);
     B.forEach(x => add('warn', `Metti <b>${sn(x.q.n)}</b> al posto di <b>${sn(x.p.n)}</b>: +${f(Math.round(x.de * kk * 1000) / 10, 1)}% di vittoria${x.mk ? ' (passi al ' + x.mk + ')' : ''}. <button class="lk inl" onclick="balApply(${x.p.i},${x.q.i},${x.mk ? `'${x.mk}'` : 'null'})">Scambia</button>`)) } catch (e) {}
   R.forEach(x => add(x.k == 2 ? 'bad' : x.k == 1 ? 'warn' : 'info', esc2(x.t).replace(/^([^:]+?) (gioca al|è )/, '<b>$1</b> $2')));
   const lv = items.some(x => x.k == 'bad') || (E && E.lvl == 'bad') ? 'bad' : items.some(x => x.k == 'warn') || (E && E.lvl == 'warn') ? 'warn' : 'ok';

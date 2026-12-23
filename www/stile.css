@@ -16,11 +16,14 @@
 /* ---------- A · Chiaro gialloblù ---------- */
 html:root[data-stile=a]{color-scheme:light;--bg:#F2F4F8;--surf:#FFFFFF;--ink:#0E1B2E;--mut:#5F6B7E;--line:#E3E7EE;--sep:#E3E7EE;--soft:#EEF1F6;
   --acc:#123E85;--blu:#123E85;--ok:#1C8A4C;--bad:#D93A2F;--warn2:#F08C00;--gold2:#FFD23F;--acc2:#FFD23F;
-  --hb:#123E85;--hbd:#123E85;--hi:#fff;--hd:#ffffff55;--hl:#0A2350;--pit:#2F8F4E;--pitl:#ffffff45;--tok:#FFFFFF;--toki:#123E85;--tokn:#fff}
+  --hb:#123E85;--hbd:#123E85;--hi:#fff;--hd:#ffffff55;--hl:#0A2350;--pit:#2F8F4E;--pitl:#ffffff45;--tok:#FFFFFF;--toki:#123E85;--tokn:#fff;
+  /* tu / lui / pareggio: gli stessi in tutta l'app */
+  --me:#123E85;--meon:#FFFFFF;--he:#0E1B2E;--heon:#FFFFFF;--par:#C9CCD3}
 /* ---------- B · Notte da stadio ---------- */
 html:root[data-stile=b]{color-scheme:dark;--bg:#0A1020;--surf:#151E35;--ink:#F2F5FA;--mut:#8A94A8;--line:#24304F;--sep:#24304F;--soft:#1C2742;
   --acc:#6E9BFF;--blu:#6E9BFF;--ok:#3DD68C;--bad:#FF6B61;--warn2:#FFB020;--gold2:#FFD23F;--acc2:#FFD23F;
-  --hb:#151E35;--hbd:#24304F;--hi:#fff;--hd:#3A4766;--hl:#E5484D;--pit:#0F2A1C;--pitl:#ffffff22;--tok:#1D3A8A;--toki:#fff;--tokn:#E9EEF8}
+  --hb:#151E35;--hbd:#24304F;--hi:#fff;--hd:#3A4766;--hl:#E5484D;--pit:#0F2A1C;--pitl:#ffffff22;--tok:#1D3A8A;--toki:#fff;--tokn:#E9EEF8;
+  --me:#FFD23F;--meon:#0A1020;--he:#C3CBDA;--heon:#0A1020;--par:#46557A}
 html[data-stile=b] body{background:var(--bg)}
 
 /* campo verde con le righe */

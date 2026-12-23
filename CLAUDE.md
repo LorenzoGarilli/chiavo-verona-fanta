@@ -2,7 +2,7 @@
 
 App di supporto al fantacalcio per la squadra **Chiavo Verona**, lega **Fantanta roba 2.0** su Leghe Fantacalcio (10 squadre). Rispondi sempre in **italiano**, in modo semplice: l'utente vuole poche informazioni chiare, grafica da app (stile chiaro e minimal, tipo Apple) e consigli che abbiano senso calcistico.
 
-Aggiornato al 9 dicembre 2026, giornata di lega 12 (chiusura formazione ven 11/12 ore 20:40).
+Aggiornato al 23 dicembre 2026 (in pausa: giornata di lega 14 contro A.F.C. Richmond, chiusura sab 2/1/2027 ore 12:25). Le sezioni sull'artifact e sulla giornata 12 sono storiche: l'app vera è `www/` (APK e web app).
 
 ## Dove vive oggi
 
@@ -46,7 +46,7 @@ Aggiornato al 9 dicembre 2026, giornata di lega 12 (chiusura formazione ven 11/1
 - `LIVE=true`: dopo `DEADLINE` la home diventa il live con voti ufficiali
 
 ### Modello
-- `tech(r,lg,li,t,fx)` → valore atteso del giocatore (`xp`): fantamedia "ristretta" verso la media di ruolo (6 partite fittizie), forma (`fa`, peso 0,25), correzione xG (`luck`, già scalata per non contare due volte la regressione), effetto avversario (`fix`, ammorbidito del 30%), casa/fuori (`hm`). Per i portieri: gol attesi subiti `lam` e porta inviolata.
+- `tech(r,lg,li,t,fx)` → valore atteso del giocatore (`xp`): fantamedia "ristretta" verso la media di ruolo (6 partite fittizie), forma (`fa`, tolta dal calcolo dal 22/12: `FOW=0`), correzione xG (`luck`, già scalata per non contare due volte la regressione), effetto avversario (`fix`, ammorbidito del 30%), casa/fuori (`hm`). Per i portieri: gol attesi subiti `lam` e porta inviolata.
 - Probabilità di giocare `pv`: PCT > OVR (scelta manuale) > INJN > INFO > presenze (riserve: max(0,02, 0,8·pres/14)); dubbio con poche presenze = 0,15.
 - `evPar/evt`: simulazione a eventi per giocatore (gol, assist, cartellini, rigori; portieri con gol subiti Poisson e rigore parato).
 - `vmod()`: voto per il modificatore schiacciato verso il 6 (i voti puri sono molto meno dispersi delle fantamedie).
@@ -158,6 +158,9 @@ Repository pubblico: https://github.com/LorenzoGarilli/chiavo-verona-fanta — o
 - **Aggiornamento automatico** (dalla v1.0.13): plugin `@capgo/capacitor-updater` in modalità manuale (`autoUpdate:false`, `statsUrl:""`: niente servizi esterni). La build pubblica nella Release anche `web-<versione>-n<APK minimo>-<sha256>.zip` (tutta `www/`; l'impronta SHA-256 nel nome è obbligatoria: senza `checksum` il plugin rifiuta il download con «Failed to download from», scoperto con la v1.0.16). All'apertura `checkVersion` (ogni 3 h) → `liveUpdate`: se il build dell'APK installato (`App.getInfo().build`) è ≥ APK minimo, scarica il pacchetto e lo imposta con `next()` (attivo alla riapertura; «Attiva ora» → `liveNow`); altrimenti avviso «Scarica» l'APK. `notifyAppReady()` all'avvio di extra.js (se manca, il plugin torna alla versione precedente). **Quando cambi la parte nativa** (plugin Capacitor nuovi, `capacitor.config.json`, permessi) metti in `native_min` il numero della build che la contiene.
 - Firma: chiave in `_firma/` (fuori dal repository, da conservare) e nei segreti GitHub `KEYSTORE_B64`, `KEYSTORE_PASSWORD`. Se si perde, gli aggiornamenti non si installano sopra.
 - Test: `npm test` (scenari giornata 12 + funzioni di Aggiorna). Caratteri e libreria Excel sono in `www/fonts` e `www/vendor` (`npm run vendor`).
+
+- **Revisione totale** (23/12): (1) **ruoli di Leghe**: `parseFcStats` legge il ruolo (`data-filter-role-classic` → riga `[11]`), `applyFCS` lo mette in LG (LEGAF ne sbagliava 15 su 200 tra gli svincolati: centrocampisti proposti come attaccanti) e aggiunge in coda a LG chi manca (~43 giocatori; i nomi delle rose senza `LMAP` si abbinano per nome + ruolo; chi ha cambiato squadra aggiorna la sua riga). Dati salvati senza ruolo = statistiche rilette subito (`appReady`). (2) **Infortuni di tutte le squadre**: `D.INJA={nome: testo}` → `INJA`; `dsMiss` usa la data di rientro, «stagione finita» = tutte le giornate, rottura/crociato/frattura/operazione senza data = 8. (3) `partial()` restituisce `{s con modificatore, b senza, m, n, subs, wait, outs}`: i punti del live comprendono il modificatore («modif. +1» sotto i punti). (4) **Velocità**: `side()` con tabelle pronte (`tzTab`, `vmF`), `bestMod()` solo quando serve, `modRank`/`modNote` conservano `sim`: apertura 3,3 s → 1,1 s, risultati identici.
+- **Grafica del 23/12**: colori **`--me` / `--he` / `--par`** (tu, lui, pareggio; testo sopra: `--meon`, `--heon`) in stile.css, usati ovunque: non usare più `--acc` o `--ink` per le squadre. Un'etichetta unica per giocatore (`lab`/`pill`) in Rosa e scheda, con la % usata nei calcoli. Campo verde anche nel live (`.livef`) e per l'avversario (`.opp`, cerchi scuri); «s.v.» per chi è finito senza voto (`noVote`). Live: frase «Previsto: vinci/perdi…», a giornata finita «Hai vinto 2–1» con «Inserisci i risultati» invece delle %, «Voti non ancora letti» se mancano. «Chi è più forte»: stessa scala per tutte le barre (piena = 2,5 punti a testa). Consiglio sul modulo una volta sola (in «Prima di chiudere»; `modRow` e lo scambio che cambia modulo non lo ripetono). Lega: prossime partite in due colonne, nomi interi. Statistiche: fantamedia subito dopo il nome, squadra sotto. Legenda del campo accanto al modulo.
 
 ## Web app per iPhone (16/12, per il secondo allenatore della stessa squadra)
 

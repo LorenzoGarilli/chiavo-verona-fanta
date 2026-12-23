@@ -215,6 +215,7 @@ function applyFCS(L) { const D = datiGet(); if (!D || !D.FCS || !D.FCS.v || D.FC
     if (f.length == 1) { free.splice(free.indexOf(f[0]), 1); L[f[0]] = row(L[f[0]], r, TM[r[1]]); n++; return }
     L.push(row([r[0], TM[r[1]], r[11], 0, 0, 0, null, null, []], r)); n++ });
   return n }
+const fcsOkNow = () => { const D = datiGet(); return !!(D && D.FCS && D.FCS.v && D.FCS.v.length >= 300) };
 /* ultimi voti (forma) dalle pagine voti di fantacalcio.it delle giornate finite: D.ULT.r[giornata Serie A] = [[nome, squadra, fantavoto]].
    Portieri nel formato di LG (fantamedia senza gol subiti e con porta inviolata): fantavoto + gol subiti + 1 se porta inviolata.
    Prende gli ultimi 3 voti di ogni giocatore delle giornate lette (al posto di quelli di LEGAF). */

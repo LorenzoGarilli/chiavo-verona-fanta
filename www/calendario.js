@@ -149,9 +149,9 @@ function vCalendar() {
   const L = CALC.L, pc = v => Math.round(v * 100) + '%';
   if (!L.length) return '';
   if (!(CAL_SEL < L.length)) CAL_SEL = 0;
-  const strip = `<div class="calstrip">${L.map((x, i) => `<button class="${i == CAL_SEL ? 'on' : ''}" style="--c:${x.lv.c}" onclick="CAL_SEL=${i};draw()" aria-pressed="${i == CAL_SEL}"><small>G${x.m.g}${x.direct ? ' · <i class="caldir">diretto</i>' : ''}</small><b>${xesc(x.op)}</b><span>${x.lv.k}</span></button>`).join('')}</div>`;
+  const strip = `<div class="calstrip">${L.map((x, i) => `<button class="${i == CAL_SEL ? 'on' : ''}" style="--c:${x.lv.c}" onclick="CAL_SEL=${i};draw()" aria-pressed="${i == CAL_SEL}"><small>G${x.m.g}${x.direct ? ' · <i class="caldir">diretto</i>' : ''}</small><span>${x.lv.k}</span><b>${xesc(x.op)}</b></button>`).join('')}</div>`;
   const cards = L.filter((x, i) => i == CAL_SEL).map((x, i) => `<div class="calc" style="--c:${x.lv.c}"><div class="calh"><div><small>GIORNATA ${x.m.g}${x.m.g == CURG ? ' · QUESTA' : ''} · ${x.m.h == MY ? 'IN CASA' : 'FUORI'}</small><b>${xesc(x.op)}</b><span class="mut">${x.pos}° in classifica · ${x.pt} punti</span></div><span class="calp">${x.lv.k}</span></div>
-    <div class="calbar"><u style="width:${x.w * 100}%;background:var(--acc)"></u><u style="width:${x.d * 100}%;background:#C9CCD3"></u><u style="width:${x.l * 100}%;background:var(--ink)"></u></div>
+    <div class="calbar"><u style="width:${x.w * 100}%;background:var(--me)"></u><u style="width:${x.d * 100}%;background:var(--par)"></u><u style="width:${x.l * 100}%;background:var(--he)"></u></div>
     <div class="calwdl"><span>Vinci <b>${pc(x.w)}</b></span><span>Pari <b>${pc(x.d)}</b></span><span>Perdi <b>${pc(x.l)}</b></span></div>
     <div class="calsum">${x.lv.s}</div>
     ${calStake(x)}
@@ -206,7 +206,7 @@ function vCal() {
   const s = document.createElement('style');
   s.textContent = `
 .lkt{display:table;margin-top:2px;font-size:10.5px;font-weight:600;padding:1px 6px;border-radius:8px;white-space:nowrap;vertical-align:1px}.lkt.up{background:var(--surf2,rgba(0,0,0,.06));color:var(--mut)}.lkt.dn{background:rgba(220,60,60,.12);color:#c43c3c}.sttap{cursor:pointer}.stdh{padding:4px 44px 0 2px}.stdh b{display:block;font-size:22px;letter-spacing:-.3px}.stdh small{color:var(--mut)}.stdw{font-size:14.5px;line-height:1.45;margin:6px 0 14px}.stdc{background:var(--surf);border-radius:20px;padding:4px 16px}.stdr{display:grid;grid-template-columns:1fr auto;padding:11px 0;border-bottom:1px solid var(--line,rgba(0,0,0,.08))}.stdr:last-child{border:0}.stdr b{text-align:right}.stdr small{grid-column:1/3;color:var(--mut);font-size:12px;margin-top:2px}.lkn{font-size:11.5px;margin:8px 4px 2px}
-.calstrip{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 12px}
+.calstrip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 12px}
 .calstrip button{background:var(--surf);border:0;border-radius:16px;padding:10px 8px;border-top:5px solid var(--c);min-width:0;text-align:left;font:inherit;color:inherit;cursor:pointer;box-shadow:inset 0 0 0 2px transparent}.calstrip button.on{box-shadow:inset 0 0 0 2px var(--c)}
 .calstrip small{display:block;color:var(--mut);font-size:11px}.calstrip b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .calstrip span{display:block;font-size:11px;font-weight:600;color:var(--c);margin-top:2px}
