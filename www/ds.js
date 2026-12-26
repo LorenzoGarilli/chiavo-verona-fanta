@@ -303,7 +303,8 @@ function dsRosaH(R) {
   const LV = { corta: ['corta', 'k-bad'], giusta: ['lunghezza ok', 'k-mut'], lunga: ['lunga', 'k-ok'] };
   const times = D.ten * D.left, src = D.out.slice().sort((a, b) => b.v10 - a.v10)[0];
   const AT = { P: 'in porta', D: 'in difesa', C: 'a centrocampo', A: 'in attacco' };
-  const tenH = `<div class="dsten"><div class="dsh"><b>Giocare con un uomo in meno</b><span class="pill ${D.tenRk >= rkN(7) ? 'k-bad' : D.tenRk <= rkN(3) ? 'k-ok' : 'k-mut'}">${D.tenRk}ª su ${TEAMS.length}</span></div>
+  /* col cambio modulo entra anche un altro ruolo: questa stima (solo stesso ruolo) direbbe troppo, quindi non si mostra */
+  const tenH = CMB ? '' : `<div class="dsten"><div class="dsh"><b>Giocare con un uomo in meno</b><span class="pill ${D.tenRk >= rkN(7) ? 'k-bad' : D.tenRk <= rkN(3) ? 'k-ok' : 'k-mut'}">${D.tenRk}ª su ${TEAMS.length}</span></div>
     <div class="dsnum2"><div><b>${pc(D.ten)}</b><small>a giornata</small></div><div><b>${times < .5 ? 'meno di 1' : '~' + Math.round(times)}</b><small>volt${times >= 1.5 ? 'e' : 'a'} su ${D.left} giornate</small></div><div><b>${pc(D.tenAvg)}</b><small>media lega</small></div></div>
     <small>Stima minima (infortuni e riposi spesso arrivano insieme)${src && src.v10 >= .01 ? `; il rischio nasce soprattutto ${AT[src.r]}` : ''}.</small></div>`;
   const rows = D.out.map(d => {
@@ -388,14 +389,14 @@ function dsAstaData() {
       B.length ? hot.concat(B.filter(t => !hot.includes(t))).slice(0, 3).map(t => t + ' (' + CR.c[t] + (rivW[t] == m.x.r ? ', cerca un ' + DS_R1[m.x.r] : '') + ')').join(', ') + (B.length == 4 ? ' e un’altra' : B.length > 4 ? ' e altre ' + (B.length - 3) : '') : 'nessuno',
       m.alt[0] ? m.alt[0].x.n + ' (+' + r2(m.alt[0].g) + ')' : '', m.alt[1] ? m.alt[1].x.n + ' (+' + r2(m.alt[1].g) + ')' : '', dsInjTxt(m.x.n, m.x.st)] });
   const d = R.depth, ro = LS.get('ro_up', null);
-  const piano = [['Chiavo Verona · piano per l’asta di riparazione'],
+  const piano = [[MY + ' · piano per l’asta di riparazione'],
     ['Creato il ' + new Date().toLocaleString('it-IT') + ' · rose ' + (ro ? 'del ' + new Date(ro.ts).toLocaleDateString('it-IT') : 'del file iniziale: se c’è stato mercato ricarica le rose in ↻ Aggiorna')],
     ['Tuoi crediti: ' + myCr + (CR.auto ? ' (calcolati: ' + CR.bud + ' meno quelli spesi; si correggono nella scheda DS)' : ' (inseriti da te)') + '. Se la lega restituisce crediti per chi svincoli, aggiungili.'], [],
     pH, ...pR,
     plan.length ? ['', '', '', '', '', '', 'Totale', r2(Vc - V0), '', 'punti a giornata in più con tutte le mosse (stima, già ricalcolati sulla rosa cambiata)'] : ['Nessuna mossa vale almeno 0,05 punti a giornata.'], [],
-    ['TUOI REPARTI', 'Forza (posto su 10)', 'Lunghezza', 'Riserve che giocano sempre', 'Da rinforzare', 'Note'],
+    ['TUOI REPARTI', 'Forza (posto su ' + TEAMS.length + ')', 'Lunghezza', 'Riserve che giocano sempre', 'Da rinforzare', 'Note'],
     ...['P', 'D', 'C', 'A'].map(r => { const g = R.diag.find(z => z.r == r), o = d.out.find(z => z.r == r); return [DS_RP[r], g.rk, o.lv == 'corta' ? 'corta' : o.lv == 'lunga' ? 'lunga' : 'ok', o.s, weak.has(r) ? 'SÌ' : '', g.notes.join('; ')] }),
-    ['Giocare con un uomo in meno', Math.round(d.ten * 100) + '% delle giornate', 'media lega ' + Math.round(d.tenAvg * 100) + '%'], [],
+    ...(CMB ? [] : [['Giocare con un uomo in meno', Math.round(d.ten * 100) + '% delle giornate', 'media lega ' + Math.round(d.tenAvg * 100) + '%']]), [],
     ['Come leggere: le mosse sono in ordine; ognuna toglie un giocatore diverso e il guadagno tiene conto delle mosse prima. «Offri fino a» divide i tuoi crediti tra le mosse in base a quanto valgono. «Chi può offrire di più» = squadre con più crediti di quella cifra (tra parentesi i loro crediti, stimati dalle rose). Se il primo lo prende un altro, passa alla 2ª o 3ª scelta. Punti e valori sono stime dell’app.']];
   /* svincolati */
   const prio = x => x.g >= .25 && x.q >= .6 ? 'Alta' : x.g >= .08 ? 'Media' : 'Bassa';

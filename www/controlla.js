@@ -28,7 +28,7 @@ function chkEval(src) {
   xi.forEach(p => {
     const why = p.st == 'infortunato' ? 'infortunato' : p.st == 'squalificato' ? 'squalificato' : 'quasi mai in campo';
     if (p.pv <= .05) { const q = mine.filter(q => q.r == p.r && !xi.includes(q)).sort((a, b) => b.xfp - a.xfp)[0]; out.push({ k: 'bad', t: `<b>${nm(p)}</b> non gioca (${why})${q ? `: metti <b>${nm(q)}</b>` : ''}.` }) }
-    else if (p.pv < .6) { const q = enter(p); out.push({ k: q ? 'info' : 'warn', t: `<b>${nm(p)}</b> gioca al ${pc(p.pv)}: ${q ? `se salta entra ${nm(q)} (${pc(q.pv)})` : `in panchina non c'è un ${CHK_RN[p.r]} che gioca sicuro`}.` }) } });
+    else if (p.pv < .6) { const q = enter(p); out.push({ k: q ? 'info' : 'warn', t: `<b>${nm(p)}</b> gioca al ${pc(p.pv)}: ${q ? `se salta entra ${nm(q)} (${pc(q.pv)})` : CMB && p.r != 'P' ? 'può entrare un altro ruolo, cambiando modulo' : `in panchina non c'è un ${CHK_RN[p.r]} che gioca sicuro`}.` }) } });
   /* 2. ordine della panchina: per ogni ruolo il primo che entra dovrebbe essere uno che gioca */
   ['P', 'D', 'C', 'A'].forEach(r => {
     const bq = bench.filter(q => q.r == r); if (!bq.length) return; const f = bq[0], better = bq.slice(1).find(q => q.pv >= .7 && q.xfp > f.xfp + .3);
@@ -71,7 +71,7 @@ function modPlanB() {
   const top = R[0], cur = R.find(x => x.k == mod) || top, pref = LS.get('modPref', null), out = [];
   const plan = k => { const F = FORM[k], B = best(MY, null, { P: 1, D: F[0], C: F[1], A: F[2] });
     return B.xi.filter(p => p.pv < .75).sort((a, b) => a.pv - b.pv).slice(0, 2).map(p => { const q = subOf(p, B.bench);
-      return `se salta ${sn(p.n)} (${Math.round(p.pv * 100)}%) ${q ? `entra ${sn(q.n)} (${Math.round(q.pv * 100)}%${q.pv < .5 ? ', spesso senza voto' : ''})` : 'non entra nessuno di sicuro'}` }) };
+      return `se salta ${sn(p.n)} (${Math.round(p.pv * 100)}%) ${q ? `entra ${sn(q.n)} (${Math.round(q.pv * 100)}%${q.pv < .5 ? ', spesso senza voto' : ''})` : CMB ? 'può entrare un altro ruolo' : 'non entra nessuno di sicuro'}` }) };
   /* 3. hai scelto tu un modulo diverso dal consigliato e perdi qualcosa */
   if (pref && cur.k != top.k && mw(top) - mw(cur) >= .005) {
     const a = plan(top.k), b = plan(cur.k);

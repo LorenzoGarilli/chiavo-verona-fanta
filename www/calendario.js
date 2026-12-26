@@ -89,7 +89,8 @@ function calBuild() {
   return next.map(m => {
     const op = m.h == MY ? m.a : m.h, opXI = calXI(op, R), fxm = calSA(m.g);
     const fm = fxm ? calFx(myXI, fxm) : null, fo = fxm ? calFx(opXI, fxm) : null;
-    const me = par[ix[MY]][0] + (fm ? fm.s : 0), he = par[ix[op]][0] + (fo ? fo.s : 0);
+    const cs = m.h == MY ? HB / 2 : -HB / 2; /* fattore campo, se la lega ce l'ha */
+    const me = par[ix[MY]][0] + (fm ? fm.s : 0) + cs, he = par[ix[op]][0] + (fo ? fo.s : 0) - cs;
     let w = 0, d = 0, l = 0, src = 'stima';
     if (m.g == CURG && !live && typeof runSim == 'function' && !sim) runSim();
     if (m.g == CURG && !live && sim && sim.w != null) { w = sim.w; d = sim.d; l = sim.l; src = 'partita' }
@@ -107,7 +108,7 @@ function calBuild() {
     if (h3.length >= 2) { const a3 = h3.reduce((a, b) => a + b, 0) / h3.length, df = a3 - LM;
       if (df >= 3) why.push({ w: df / 2, t: `In forma: ${f(a3, 1)} punti di media nelle ultime ${h3.length} (media della lega ${f(LM, 1)}).` });
       else if (df <= -3) why.push({ w: -df / 2, t: `In calo: ${f(a3, 1)} punti di media nelle ultime ${h3.length} (media della lega ${f(LM, 1)}).` }) }
-    const rr = ['P', 'D', 'C', 'A'].map(r => ({ r, k: R.rank(op, r) })), top = rr.filter(x => x.k <= 2), low = rr.filter(x => x.k >= 9);
+    const rr = ['P', 'D', 'C', 'A'].map(r => ({ r, k: R.rank(op, r) })), top = rr.filter(x => x.k <= 2), low = rr.filter(x => x.k >= TEAMS.length - 1 && x.k > 2);
     if (top.length) why.push({ w: 2.5, t: `${top.map(x => DS_RP[x.r]).join(' e ')} tra le migliori della lega: è il suo punto di forza.` });
     if (low.length) why.push({ w: 2.2, t: `${low.map(x => DS_RP[x.r]).join(' e ')} tra le più deboli della lega: è il suo punto debole.` });
     const ahead = m.g - CURG + 1;
@@ -128,7 +129,7 @@ function calBuild() {
       return { w1: W.win, w0: Lo.win, p1: W.top3, p0: Lo.top3, e1: W.ex, e0: Lo.ex } })() : null;
     const S0 = S.find(s => s.t == MY) || { pt: 0 }, gap = ptOf(op) - S0.pt, myPos = pos(MY);
     /* scontro diretto: lui è vicino in classifica (entro 4 punti) e almeno uno dei due lotta per il podio */
-    const direct = Math.abs(gap) <= 2 && Math.min(pos(op), myPos) <= 4, atTop = direct && Math.min(pos(op), myPos) == 1;
+    const direct = all.length > 0 && Math.abs(gap) <= 2 && Math.min(pos(op), myPos) <= 4, atTop = direct && Math.min(pos(op), myPos) == 1;
     return { m, op, w, d, l, me, he, lv, why: why.sort((a, b) => b.w - a.w).slice(0, 4).map(x => x.t), pos: pos(op), pt: ptOf(op), src, sa: !!fxm, sw, direct, top: atTop, gap } }) }
 
 /* quanto conta questa partita per la classifica: podio e vittoria della lega se la vinci o se la perdi */
@@ -194,10 +195,13 @@ function stTeam(t) { const o = ST_D[t]; if (!o || !o.n) return; const f1 = v => 
 function vCal() {
   if (!SEAS) SEAS = season(0);
   const me = SEAS.find(o => o.t == MY), S = standings(), LK = stLuck(), cur = S.findIndex(s => s.t == MY) + 1, left = new Set(CAL.filter(m => !m.ok).map(m => m.g)).size, pc = v => Math.round(v * 100) + '%';
+  /* giornate finite senza risultati: la classifica è ferma lì, meglio dirlo */
+  const miss = [...new Set(CAL.filter(m => !m.ok && (m.g < CURG || (m.g == CURG && Date.now() > END.getTime()))).map(m => m.g))];
+  const missH = miss.length ? `<button class="row2" onclick="openRis(${miss[0]})"><span class="dt r"></span><span class="rt"><b>${miss.length == 1 ? `Mancano i risultati della giornata ${miss[0]}` : `Mancano i risultati di ${miss.length} giornate`}</b><small>La classifica qui sotto non li conta: ${LEGA ? 'ricarica il calendario o scrivili a mano' : 'inseriscili'}</small></span>${CHEV}</button>` : '';
   return ttl(`${cur}° POSTO · ${left} GIORNATE DA GIOCARE`, 'Lega') +
     `<div class="hero"><div class="big3">${pc(me.win)}</div><div class="mut2">di vincere la lega</div><div class="tl2"><div><b>${pc(me.top3)}</b><small>podio</small></div><div><b>${pc(me.last)}</b><small>ultimo posto</small></div></div></div>` +
     vCalendar() +
-    `<div class="lbl">CLASSIFICA DI OGGI</div><div class="card2 scroll"><table class="stb"><thead><tr><th></th><th>Squadra</th><th class="n">Pt</th><th class="n">V-N-P</th><th class="n">Media</th></tr></thead><tbody>${S.map((s, i) => { const g = s.v + s.n + s.p, d = LK[s.t];
+    `<div class="lbl">CLASSIFICA DI OGGI</div>${missH}<div class="card2 scroll"><table class="stb"><thead><tr><th></th><th>Squadra</th><th class="n">Pt</th><th class="n">V-N-P</th><th class="n">Media</th></tr></thead><tbody>${S.map((s, i) => { const g = s.v + s.n + s.p, d = LK[s.t];
       return `<tr class="${s.t == MY ? 'me' : ''} sttap" data-t="${xesc(s.t)}" onclick="stTeam(this.dataset.t)"><td class="n">${i + 1}</td><td>${xesc(s.t)}${d != null && Math.abs(d) >= 3 ? `<span class="lkt ${d > 0 ? 'up' : 'dn'}">${d > 0 ? '+' : '−'}${Math.round(Math.abs(d))} ${d > 0 ? 'fortuna' : 'sfortuna'}</span>` : ''}</td><td class="n"><b>${s.pt}</b></td><td class="n">${s.v}-${s.n}-${s.p}</td><td class="n">${g ? (s.fp / g).toFixed(1).replace('.', ',') : '–'}</td></tr>` }).join('')}</tbody></table>
     <p class="mut lkn">Media = fantapunti a giornata. Fortuna = punti in classifica in più (o in meno) di quelli che avrebbe fatto con gli stessi punteggi giocando ogni giornata contro tutte le altre squadre: misura gli avversari pescati. Mostrata da ±3 punti. Tocca una squadra per i dettagli.</p></div>
     <button class="lk ctr" onclick="openRis()">Inserisci i risultati di una giornata</button>` }

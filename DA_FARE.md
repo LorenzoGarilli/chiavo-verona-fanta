@@ -12,7 +12,8 @@ Ultimo aggiornamento: 26 dicembre 2026.
 
 ## Limiti noti della seconda lega (26/12)
 
-- Solo Classic a scontri diretti: niente Mantra, niente fattore campo, bonus diversi da quelli standard non modificabili (tranne porta inviolata).
+- Solo Classic a scontri diretti: niente Mantra, niente altri modificatori (centrocampo, attacco, modulo), bonus diversi da quelli standard non modificabili (tranne porta inviolata). Fattore campo, panchina limitata e cambio modulo ci sono.
+- A pari punti in classifica conta sempre il totale dei fantapunti.
 - Per i giocatori che non sono nelle nostre 10 rose mancano xA e voti puri per il modificatore (si usano gli assist veri e la media del ruolo).
 
 ## Priorità dell'utente (11/12)

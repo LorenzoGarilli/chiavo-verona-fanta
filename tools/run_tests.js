@@ -84,6 +84,15 @@ let fail = 0;
   assert.deepStrictEqual(r1, { R: { Alfa: [['Meret', 12, 'P']], Beta: [['Gila', 3, 'D'], ['Kean', 90, 'A']] }, mantra: false });
   assert.strictEqual(G.parseRoseX([['Alfa'], ['Ruolo', 'Calciatore', 'Squadra', 'Costo'], ['Dd;Dc', 'Di Lorenzo', 'NAP', 9]]).mantra, true);
   const c3 = [{ h: 'ALFA', a: 'beta  fc' }, { h: 'Boh', a: 'Alfa' }]; assert.deepStrictEqual(G.legaNomi(c3, { Alfa: [], 'Beta FC': [] }), ['Boh']); assert.strictEqual(c3[0].h + c3[0].a, 'AlfaBeta FC');
+  /* nomi di squadra che sembrano numeri, riposo, doppioni di nome, partite che mancano */
+  const c4 = G.parseCalX([['1ª Giornata lega', null, '3ª Giornata serie a', null, null, null, '2ª Giornata lega', null, '4ª Giornata serie a'], ['1907', 70, 66, 'Alfa', '1-1', null, 'Beta', 60, 71, '1907', '0-1'], ['Beta', 68, 0, 'Riposo', '-', null, 'Alfa', 66, 0, 'Riposa', '-']]);
+  assert.deepStrictEqual(c4.map(m => [m.g, m.h, m.a, m.hs, m.as, m.res]), [[1, '1907', 'Alfa', 70, 66, '1-1'], [2, 'Beta', '1907', 60, 71, '0-1']]);
+  const c5 = [{ h: 'Real.', a: 'real' }]; assert.deepStrictEqual(G.legaNomi(c5, { 'Real.': [], real: [] }), []); assert.strictEqual(c5[0].h + '|' + c5[0].a, 'Real.|real', 'il nome esatto vince su quello simile');
+  const full = []; for (let g = 1; g <= 3; g++) [['A', 'B'], ['C', 'D']].forEach(([h, a]) => full.push({ g, sa: g, h, a })); assert.deepStrictEqual(G.legaBuchi(full), []); assert.deepStrictEqual(G.legaBuchi(full.filter((m, i) => i != 3)), [2]);
+  const c6 = [{ h: 'A', a: 'B', hs: 71, as: 60, res: '-', ok: true }, { h: 'A', a: 'B', hs: 71, as: 60, res: '3-0', ok: true }]; G.legaGol(c6, 66, 6); assert.deepStrictEqual(c6.map(m => m.res), ['1-0', '3-0']); G.legaGol(c6, 66, 5); assert.deepStrictEqual(c6.map(m => m.res), ['2-0', '3-0'], 'i gol calcolati seguono le soglie, quelli del file restano');
+  assert.throws(() => G.legaPulita({ RO: { A: [] }, CAL: [] }));
+  const lp = G.legaPulita({ RO: { '<b>A</b>': [['Kean', '9', 'a'], ['X', 1, 'Z']], B: [] }, CAL: [{ g: '1', sa: 3, h: '<b>A</b>', a: 'B', hs: 'boh', as: 70, res: '1-x', ok: true }] });
+  assert.ok(!/[<>]/.test(JSON.stringify(lp))); assert.deepStrictEqual(Object.values(lp.RO)[0], [['Kean', 9, 'A']]); assert.deepStrictEqual([lp.CAL[0].g, lp.CAL[0].res, lp.CAL[0].ok, lp.CAL[0].h], [1, '-', false, Object.keys(lp.RO)[0]]);
   console.log('== seconda lega (file di Leghe) OK');
 }
 
@@ -98,13 +107,14 @@ function run(label, { now, mem = {}, extra = '0' }) {
   global.document = { querySelector: el, querySelectorAll: () => [], getElementById: el, addEventListener() {}, body: { appendChild() {} }, createElement: () => el(Math.random()), head: { appendChild() {} }, hidden: false };
   global.window = { addEventListener() {}, open() {} }; global.scrollTo = () => 0; global.navigator = { clipboard: { writeText: () => Promise.resolve() }, onLine: true };
   global.fetch = () => Promise.reject(new Error('offline nei test'));
-  const errs = []; const chk = (n, s) => { if (typeof s != 'string') { errs.push(n + ': not string'); return } const m = s.match(/.{40}(undefined|NaN|\[object Object\]|null<).{20}/); if (m) errs.push(n + ': ' + m[0]) };
+  /* si chiama «testo» e non «chk»: index.html ha già una sua chk(), che qui la nascondeva e il controllo non girava mai */
+  const errs = []; const testo = (n, s) => { if (typeof s != 'string') { errs.push(n + ': not string'); return } const m = s.match(/[\s\S]{0,60}(undefined|NaN|Infinity|\[object Object\]|null<|>null)[\s\S]{0,20}/); if (m) errs.push(n + ': ' + m[0]) };
   try {
     eval(pre + '\n;\n' + main + `;recalc();pgSave();
-    chk('oggi',vOggi());chk('merc',vMerc());chk('ds',vDS());chk('class',vClass());chk('cal',vCal());for(const d of ['p','r','t','l','g']){det=d;chk('det-'+d,vDet())}
-    if(Date.now()<DEADLINE)chk('match',vMatch());
-    P.forEach(p=>{openP(p.i);chk('openP '+p.n,store['#sh']._h)});openUpd();chk('upd',store['#sh']._h);editLU('op');chk('editLU',store['#sh']._h);editLU('me');chk('editLUme',store['#sh']._h);
-    openRis();chk('ris',store['#sh']._h);chk('ready',readyRow());
+    testo('oggi',vOggi());testo('merc',vMerc());testo('ds',vDS());testo('class',vClass());testo('cal',vCal());for(const d of ['p','r','t','l','g']){det=d;testo('det-'+d,vDet())}
+    if(Date.now()<DEADLINE)testo('match',vMatch());
+    P.forEach(p=>{openP(p.i);testo('openP '+p.n,store['#sh']._h)});openUpd();testo('upd',store['#sh']._h);editLU('op');testo('editLU',store['#sh']._h);editLU('me');testo('editLUme',store['#sh']._h);
+    openRis();testo('ris',store['#sh']._h);testo('ready',readyRow());testo('perché',whyXI());if(Date.now()<DEADLINE)testo('prima di chiudere',prepCard());testo('copia',String(typeof exp=='function'&&exp.length==0&&exp()||''));LEGHE.length&&(legheSheet(),testo('leghe',store['#sh']._h));legaForm(LEGA?LEGA.id:null);testo('modulo lega',store['#sh']._h);
     globalThis.__x=(${extra});
     globalThis.__r={me:partial(ME.xi,ME.bench),op:partial(OP.xi,OP.bench),sim:sim&&[sim.w,sim.d,sim.l,sim.pr.w].map(x=>+x.toFixed(3)),seas:season(0).find(o=>o.t==MY),ready:readyCheck().map(x=>x.t),pag:(()=>{const D=pgLoad(),g=D[CURG]||{};return{pred:!!g.pred,real:!!g.real,fin:!!(g.real&&g.real.fin),card:/Giornata 12 ·/.test(vPag()),nv:Object.keys(VOTES).length,mefv:ME.xi.filter(p=>VOTES[p.n]&&VOTES[p.n].fv!=null).length,dl:Date.now()>=DEADLINE,me:g.real&&+g.real.me.tot.toFixed(1),md:g.real&&g.real.me.m}})(),cal:CALC&&CALC.L.map(x=>'G'+x.m.g+' '+x.op+' '+x.lv.k+' '+Math.round(x.w*100)+'/'+Math.round(x.l*100)),ds:(()=>{const R=DSR;return{diag:R.diag.map(d=>d.r+d.rk),fa:R.faTop.map(m=>m.x.n+'>'+m.out.n+' +'+m.g.toFixed(2)),tr:R.trTop.map(x=>x.t+': '+x.give.map(g=>g.n)+' => '+x.get.map(g=>g.n)+' '+x.gm.toFixed(2)+'/'+x.gt.toFixed(2)),sell:R.sell.map(s=>s.x.n),plan:(p=>p&&[p.gm.toFixed(2),p.base.top3.toFixed(2),p.s.top3.toFixed(2)])(dsPlan(R))}})()}`)
   } catch (e) { errs.push('THROW ' + e.stack.split('\n').slice(0, 3).join(' | ')) }
@@ -146,6 +156,11 @@ if (!/"card":true/.test(globalThis.__lastLog || '')) { }
   if (x) { assert.deepStrictEqual([x.MY, x.CURG, x.n, x.z, x.str, x.inj, x.mods, x.csb, x.sub, x.must, x.calr, x.st], ['Alfa', 7, 4, 55, true, 'Ze Pedro.Alfa', 3, 0, 3, 0, 0, null]);
     assert.ok(a['l2:pagella'] && !a.pagella, 'la pagella va nella sua lega'); assert.strictEqual(a.modPref, '"3-4-3"') }
   run('lega: seconda lega, live', { now: D('2026-12-20T18:00:00+01:00'), mem: m2() });
+  /* regole facoltative: fattore campo, panchina corta, cambio modulo (nella nostra lega sono spente) */
+  { const n = m2(); n['l2:rules'] = JSON.stringify({ first: 66, step: 4, subs: 3, cs: 0, mod: true, mods: [[6, 1], [6.5, 3], [7, 6]], v5: 1, home: 2, bench: 7, cm: 1 });
+    const q = run('lega: seconda lega, regole facoltative', { now: D('2026-12-16T12:00:00+01:00'), mem: n, extra: `(()=>{const H=CAL.find(m=>m.g==CURG&&(m.h==MY||m.a==MY)),k=RULES.home,V=(xi,b)=>[...xi,...b].forEach(p=>{p.vt0=VOTES[p.n];VOTES[p.n]={v:6,fv:6}}),no=x=>delete VOTES[x.n],xi=ME.xi,bn=ME.bench;V(xi,bn);const A=partial(xi,bn),d=xi.filter(p=>p.r=='D');
+      return{hb:HB,bmx:BMX,cmb:CMB,n:bn.length,por:bn.filter(p=>p.r=='P').length,ruoli:new Set(bn.map(p=>p.r)).size,h:hbOf(H.h),a:hbOf(H.a),ok:[okF(3,4,3),okF(2,5,3),okF(5,4,1),okF(6,3,1),okF(4,2,4)]}})()` });
+    if (q) assert.deepStrictEqual(q, { hb: 2, bmx: 7, cmb: true, n: 7, por: 1, ruoli: 4, h: 2, a: 0, ok: [true, false, true, false, false] }) }
   const b = m2(); b.leghe = JSON.stringify([{ ...L2, CAL: L2.CAL.filter(m => m.sa != 16) }]); const y = run('lega: salta la giornata', { now: D('2026-12-16T12:00:00+01:00'), mem: b, extra: '[CURG,DLS,FX.Genoa&&FX.Genoa.ko]' }); if (y) assert.deepStrictEqual(y, [8, '2026-12-26T13:55:00.000Z', null]);
   const c = m2(); delete c['l2:ro_up']; const z = run('lega: incompleta, torna alla nostra', { now: D('2026-12-16T12:00:00+01:00'), mem: c, extra: '[MY,CURG,mod]' }); if (z) assert.deepStrictEqual(z, ['Chiavo Verona', 13, '3-4-3']);
   const e = m2(); e.lega_on = '"base"'; const w = run('lega: aperta la nostra', { now: D('2026-12-16T12:00:00+01:00'), mem: e, extra: '[MY,CURG,CSB,MAXS(),TEAMS.length]' }); if (w) assert.deepStrictEqual(w, ['Chiavo Verona', 13, 1, 5, 10]) }

@@ -66,10 +66,10 @@ function readyCheck() {
   const cover = p => typeof subOf == 'function' ? subOf(p, bench) : bench.find(q => q.r == p.r && q.pv >= .6);
   xi.forEach(p => {
     if (p.st == 'infortunato' || p.st == 'squalificato') out.push({ k: 2, t: `${sn(p.n)} è ${p.st}: toglilo` });
-    else if (p.pv < .75) { const c = cover(p); out.push({ k: c ? 0 : p.pv < .5 ? 2 : 1, t: `${sn(p.n)} gioca al ${Math.round(p.pv * 100)}%${MUST.includes(p.n) ? ' (sempre titolare)' : ''}: ${c ? 'se salta entra ' + sn(c.n) : 'nessun cambio sicuro in panchina'}` }) } });
+    else if (p.pv < .75) { const c = cover(p); out.push({ k: c ? 0 : p.pv < .5 ? 2 : 1, t: `${sn(p.n)} gioca al ${Math.round(p.pv * 100)}%${MUST.includes(p.n) ? ' (sempre titolare)' : ''}: ${c ? 'se salta entra ' + sn(c.n) : CMB ? 'può entrare un altro ruolo, cambiando modulo' : 'nessun cambio sicuro in panchina'}` }) } });
   for (const r of ['P', 'D', 'C', 'A']) {
     if (!xi.some(p => p.r == r && p.pv < .9)) continue;
-    if (!bench.some(q => q.r == r && q.pv >= .6)) out.push({ k: 1, t: `Nessun ${{ P: 'portiere', D: 'difensore', C: 'centrocampista', A: 'attaccante' }[r]} sicuro in panchina` }) }
+    if (!(CMB && r != 'P') && !bench.some(q => q.r == r && q.pv >= .6)) out.push({ k: 1, t: `Nessun ${{ P: 'portiere', D: 'difensore', C: 'centrocampista', A: 'attaccante' }[r]} sicuro in panchina` }) }
   const koN = SF.length ? Math.max(...SF.map(m => new Date(m[2]).getTime())) : 0;
   const late = xi.filter(p => p.ko && koN - ko0 > 48 * 3600e3 && new Date(p.ko).getTime() > koN - 24 * 3600e3 && p.pv < .9);
   if (late.length) out.push({ k: 1, t: `Posticipi, notizie tardi: ${late.map(p => sn(p.n)).join(', ')}` });
@@ -87,6 +87,8 @@ async function notifPerm() { const L = plug('LocalNotifications'); if (!L) retur
   try { let p = await L.checkPermissions(); if (p.display != 'granted') p = await L.requestPermissions(); return p.display == 'granted' } catch (e) { return false } }
 async function scheduleReminders() {
   const L = plug('LocalNotifications'); if (!L || !isNative()) return;
+  /* altra lega che salta questa giornata: orario solo stimato, restano i promemoria della nostra */
+  if (LEGA && NOTIF() && !SF.some(m => m[2])) return;
   try { await L.cancel({ notifications: [{ id: 1 }, { id: 2 }] }) } catch (e) {}
   if (!NOTIF() || !(await notifPerm())) return;
   const dl = DEADLINE.getTime(), c = readyCheck(), bad = c.filter(x => x.k == 2).length, hh = kofT(DEADLINE), list = [];
@@ -116,7 +118,12 @@ async function saveTxt(name, txt, title) {
   const F = plug('Filesystem'), S = plug('Share');
   if (isNative() && F && S) {
     try { const r = await F.writeFile({ path: name, data: txt, directory: 'CACHE', encoding: 'utf8' }); await S.share({ title, files: [r.uri] }); return } catch (e) { if (String(e && e.message).match(/cancel/i)) return; xtoast('Salvataggio non riuscito: ' + (e.message || e)); return } }
+  /* iPhone: dalla schermata Home il download non è comodo, meglio il menu di condivisione (salva su File, WhatsApp…) */
+  if (iOS()) try { const fl = new File([txt], name, { type: 'application/json' }); if (navigator.canShare && navigator.canShare({ files: [fl] })) { await navigator.share({ title, files: [fl] }); return } } catch (e) { if (e && e.name == 'AbortError') return }
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' })); a.download = name; document.body.appendChild(a); a.click(); a.remove() }
+/* iPhone/iPad nel browser o come app sulla schermata Home (le due cose hanno memorie separate) */
+const iOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform == 'MacIntel' && navigator.maxTouchPoints > 1);
+const iHome = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 async function importBackup(inp) {
   const fl = inp.files && inp.files[0]; if (!fl) return;
   try { const j = JSON.parse(await fl.text()); if (j.app != 'chiavo-verona-fanta' || !j.data) throw new Error('non è un backup di questa app');
@@ -220,7 +227,7 @@ function updPanel(R, UNMl) {
   ${newVerBanner()}
   <div class="ulbl">Lega${LEGHE.length ? ' · ' + xesc((LEGA || LEGA_B).name) : ''}</div>
   <div class="ugrp">
-    <button class="urow" onclick="openRis()"><span><b>Risultati di giornata</b><small>Leghe non li condivide: inseriscili a fine giornata</small></span>${chev}</button>
+    <button class="urow" onclick="openRis()"><span><b>Risultati di giornata</b><small>${LEGA ? 'Ricarica il calendario o scrivili a mano, a fine giornata' : 'Leghe non li condivide: inseriscili a fine giornata'}</small></span>${chev}</button>
     <label class="urow"><span><b>Rose della lega</b><small>${R ? `“${xesc(R.name)}” del ${new Date(R.ts).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })}` : 'Quelle del file iniziale'} · carica l’Excel dopo un acquisto</small></span>${chev}<input type="file" accept=".xlsx,.xls,.csv" onchange="upRose(this)" style="display:none"></label>
     ${R && !LEGA ? `<button class="urow" onclick="resetRose()"><span><b class="ured">Torna alle rose iniziali</b></span></button>` : ''}
     ${legaRow()}

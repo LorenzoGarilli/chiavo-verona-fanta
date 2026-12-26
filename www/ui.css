@@ -194,6 +194,7 @@ html[data-stile] .hero.pre .p2{padding-bottom:38px}
 .urow .lgk.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
 .urow .lgt{flex:1}
 .lge{color:var(--bad);text-align:left}
+.lgh{text-align:left;margin:8px 4px 0}.lgh0{margin:0 4px 8px}
 .lgc{display:flex;flex-wrap:wrap;gap:8px}
 .lgc button{min-height:40px;padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:var(--surf);color:var(--ink);font:600 14px/1.2 Inter,system-ui,sans-serif;cursor:pointer}
 .lgc button.on{background:var(--me);border-color:var(--me);color:var(--meon)}
