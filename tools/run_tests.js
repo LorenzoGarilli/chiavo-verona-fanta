@@ -5,7 +5,7 @@ const fs = require('fs'), path = require('path'), assert = require('assert');
 const www = path.join(__dirname, '..', 'www');
 const html = fs.readFileSync(path.join(www, 'index.html'), 'utf8');
 const main = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).sort((a, b) => b.length - a.length)[0];
-const pre = ['version.js', 'aggiorna.js', 'extra.js', 'ds.js', 'pagella.js', 'storico.js', 'calendario.js', 'ocr.js', 'controlla.js'].map(f => fs.readFileSync(path.join(www, f), 'utf8')).join('\n;\n');
+const pre = ['version.js', 'leghe.js', 'aggiorna.js', 'extra.js', 'ds.js', 'pagella.js', 'storico.js', 'calendario.js', 'ocr.js', 'controlla.js'].map(f => fs.readFileSync(path.join(www, f), 'utf8')).join('\n;\n');
 const LU = JSON.parse(fs.readFileSync(path.join(__dirname, 'formazioni_g12.json'), 'utf8'));
 let fail = 0;
 
@@ -70,12 +70,27 @@ let fail = 0;
     [{ h: 'Chiavo Verona', a: 'Paris Saint Madottain' }, { h: 'Mistonero', a: 'A.F.C. Richmond' }]);
   assert.deepStrictEqual(rl, [{ hs: 76, as: 58 }, { hs: 71, as: 79 }]);
   console.log('== lettura screenshot (funzioni) OK');
+  /* seconda lega: Excel del calendario di Leghe (blocchi affiancati, con o senza girone, punti numerici o testo) e delle rose */
+  const G = require(path.join(www, 'leghe.js'));
+  const c1 = G.parseCalX([['Calendario'], ['1ª Giornata lega', null, '3ª Giornata serie a', null, null, null, '2ª Giornata lega', null, '4ª Giornata serie a'],
+    ['Alfa', 71.5, 66, 'Beta 2', '2-1', null, 'Beta 2', 0, 0, 'Alfa', '-'], ['Gamma', '60,5', '80', 'Delta', null, null, 'Delta', '0.0', 0, 'Gamma', '-'], [],
+    ['3ª Giornata lega', null, '5ª Giornata serie a'], ['Alfa', 0, 0, 'Gamma', '-']]);
+  assert.strictEqual(c1.length, 5); assert.deepStrictEqual(c1[0], { g: 1, sa: 3, h: 'Alfa', a: 'Beta 2', hs: 71.5, as: 66, res: '2-1', ok: true });
+  assert.deepStrictEqual(c1[1], { g: 1, sa: 3, h: 'Gamma', a: 'Delta', hs: 60.5, as: 80, res: '-', ok: true }); assert.deepStrictEqual(c1[4], { g: 3, sa: 5, h: 'Alfa', a: 'Gamma', hs: null, as: null, res: '-', ok: false });
+  G.legaGol(c1, 66, 4); assert.strictEqual(c1[1].res, '0-4');
+  const c2 = G.parseCalX([['1ª Giornata lega', '3ª Giornata serie a', null, null, null, null, '2ª Giornata lega', '4ª Giornata serie a'], ['A', 'Alfa', 71.5, 66, 'Beta', '2-1', 'B', 'Beta', 0, 0, 'Alfa', '-']]);
+  assert.strictEqual(c2.length, 2); assert.strictEqual(c2[0].h + c2[0].a + c2[0].hs, 'AlfaBeta71.5'); assert.strictEqual(c2[1].g + c2[1].h, '2Beta'); assert.deepStrictEqual(G.parseCalX([['boh'], []]), []);
+  const r1 = G.parseRoseX([['Rose'], ['Alfa', null, null, null, null, 'Beta'], ['Ruolo', 'Calciatore', 'Squadra', 'Costo', null, 'Ruolo', 'Calciatore', 'Squadra', 'Costo'], ['P', 'Meret', 'NAP', 12, null, 'D', 'Gila *', 'MIL', 3], ['Crediti Residui: 7', null, null, null, null, 'A', 'Kean', 'FIO', 90]]);
+  assert.deepStrictEqual(r1, { R: { Alfa: [['Meret', 12, 'P']], Beta: [['Gila', 3, 'D'], ['Kean', 90, 'A']] }, mantra: false });
+  assert.strictEqual(G.parseRoseX([['Alfa'], ['Ruolo', 'Calciatore', 'Squadra', 'Costo'], ['Dd;Dc', 'Di Lorenzo', 'NAP', 9]]).mantra, true);
+  const c3 = [{ h: 'ALFA', a: 'beta  fc' }, { h: 'Boh', a: 'Alfa' }]; assert.deepStrictEqual(G.legaNomi(c3, { Alfa: [], 'Beta FC': [] }), ['Boh']); assert.strictEqual(c3[0].h + c3[0].a, 'AlfaBeta FC');
+  console.log('== seconda lega (file di Leghe) OK');
 }
 
 // 2. viste dell'app
 // T_ONLY=<regex>: solo alcuni scenari, per lanciarli in parallelo (senza: tutti)
 const ONLY = process.env.T_ONLY ? new RegExp(process.env.T_ONLY) : null;
-function run(label, { now, mem = {} }) {
+function run(label, { now, mem = {}, extra = '0' }) {
   if (ONLY && !ONLY.test(label)) return;
   const RealNow = Date.now; if (now) Date.now = () => now;
   const store = {}; const el = k => store[k] || (store[k] = { _h: '', set innerHTML(v) { this._h = v }, get innerHTML() { return this._h }, set textContent(v) { this._t = v }, classList: { add() {}, remove() {} }, querySelector: () => ({ focus() {}, onclick: null }), setAttribute() {}, appendChild() {}, remove() {}, addEventListener() {} });
@@ -90,11 +105,13 @@ function run(label, { now, mem = {} }) {
     if(Date.now()<DEADLINE)chk('match',vMatch());
     P.forEach(p=>{openP(p.i);chk('openP '+p.n,store['#sh']._h)});openUpd();chk('upd',store['#sh']._h);editLU('op');chk('editLU',store['#sh']._h);editLU('me');chk('editLUme',store['#sh']._h);
     openRis();chk('ris',store['#sh']._h);chk('ready',readyRow());
+    globalThis.__x=(${extra});
     globalThis.__r={me:partial(ME.xi,ME.bench),op:partial(OP.xi,OP.bench),sim:sim&&[sim.w,sim.d,sim.l,sim.pr.w].map(x=>+x.toFixed(3)),seas:season(0).find(o=>o.t==MY),ready:readyCheck().map(x=>x.t),pag:(()=>{const D=pgLoad(),g=D[CURG]||{};return{pred:!!g.pred,real:!!g.real,fin:!!(g.real&&g.real.fin),card:/Giornata 12 ·/.test(vPag()),nv:Object.keys(VOTES).length,mefv:ME.xi.filter(p=>VOTES[p.n]&&VOTES[p.n].fv!=null).length,dl:Date.now()>=DEADLINE,me:g.real&&+g.real.me.tot.toFixed(1),md:g.real&&g.real.me.m}})(),cal:CALC&&CALC.L.map(x=>'G'+x.m.g+' '+x.op+' '+x.lv.k+' '+Math.round(x.w*100)+'/'+Math.round(x.l*100)),ds:(()=>{const R=DSR;return{diag:R.diag.map(d=>d.r+d.rk),fa:R.faTop.map(m=>m.x.n+'>'+m.out.n+' +'+m.g.toFixed(2)),tr:R.trTop.map(x=>x.t+': '+x.give.map(g=>g.n)+' => '+x.get.map(g=>g.n)+' '+x.gm.toFixed(2)+'/'+x.gt.toFixed(2)),sell:R.sell.map(s=>s.x.n),plan:(p=>p&&[p.gm.toFixed(2),p.base.top3.toFixed(2),p.s.top3.toFixed(2)])(dsPlan(R))}})()}`)
   } catch (e) { errs.push('THROW ' + e.stack.split('\n').slice(0, 3).join(' | ')) }
   Date.now = RealNow; if (errs.length) fail++;
   const r = globalThis.__r || {}; globalThis.__r = null;
   console.log('==', label, errs.length ? errs.slice(0, 8) : 'OK', JSON.stringify({ sim: r.sim, win: r.seas && +r.seas.win.toFixed(3), top3: r.seas && +r.seas.top3.toFixed(3), last: r.seas && +r.seas.last.toFixed(3), ready: r.ready, pag: r.pag, cal: r.cal, ds: r.ds }).slice(0, 1500));
+  const x = globalThis.__x; globalThis.__x = null; return x;
 }
 const D = s => new Date(s).getTime(), lux = { lux_g12: JSON.stringify(LU) };
 run('prima della chiusura', { now: D('2026-12-10T12:00:00+01:00') });
@@ -114,5 +131,23 @@ const VV = {}; [...LU.me.xi, ...LU.op.xi, ...LU.me.bench.slice(0, 4)].forEach((n
 PM.dati_app = JSON.stringify({ ts: D('2026-12-15T09:00:00+01:00'), VOTES: { g: 12, v: VV } });
 run('pagella: finita', { now: D('2026-12-15T10:00:00+01:00'), mem: PM });
 if (!/"card":true/.test(globalThis.__lastLog || '')) { }
+/* seconda lega sullo stesso telefono: 4 squadre con i giocatori delle nostre rose rimescolati, giornata 1 = 10ª di Serie A, regole sue.
+   I dati scaricati hanno le giornate della nostra lega (13 = 16ª di Serie A) e devono diventare la sua 7ª. */
+{ const L2 = { id: 'l2', name: 'Amici', my: 'Alfa', CAL: [] }, T4 = ['Alfa', 'Beta', 'Gamma', 'Delta'], RO1 = JSON.parse(main.match(/const RO=(\{.*?\}),LMAP/s) ? main.match(/const RO=(\{.*?\}),LMAP/s)[1] : main.match(/const RO=(\{.*?\]\]\})/s)[1]), R4 = {}; T4.forEach(t => R4[t] = []);
+  ['P', 'D', 'C', 'A'].forEach(r => Object.values(RO1).flat().filter(x => x[2] == r).slice(0, { P: 12, D: 32, C: 32, A: 24 }[r]).forEach((x, i) => R4[T4[i % 4]].push(x)));
+  const zp = Object.values(RO1).flat().find(x => x[0] == 'Zè Pedro'); R4.Alfa = R4.Alfa.filter(x => x[0] != 'Zè Pedro').concat([['Ze Pedro.', 5, 'D']]); for (const t of T4.slice(1)) R4[t] = R4[t].filter(x => x[0] != zp[0]);
+  const RR = [[[0, 1], [2, 3]], [[2, 0], [1, 3]], [[0, 3], [1, 2]]]; for (let g = 1; g <= 12; g++) RR[g % 3].forEach(([h, a], i) => { const ok = g < 7, hs = 66 + (g * 7 + i * 5) % 20, as = 60 + (g * 11 + i * 3) % 22; L2.CAL.push({ g, sa: g + 9, h: T4[h], a: T4[a], hs: ok ? hs : null, as: ok ? as : null, res: ok ? Math.max(0, Math.floor((hs - 66) / 4) + 1) + '-' + Math.max(0, Math.floor((as - 66) / 4) + 1) : '-', ok }) });
+  const SF13 = [['Genoa', 'Udinese', '2026-12-19T15:00:00+01:00'], ['Cagliari', 'Roma', '2026-12-20T20:45:00+01:00']];
+  const m2 = () => ({ leghe: JSON.stringify([L2]), lega_on: '"l2"', 'l2:ro_up': JSON.stringify({ ts: 1, name: 'x.xlsx', RO: R4 }), 'l2:rules': JSON.stringify({ first: 66, step: 4, subs: 3, cs: 0, mod: true, mods: [[6, 1], [6.5, 3], [7, 6]], v5: 1 }), modPref: '"3-4-3"', must: '["Malen"]',
+    dati_app: JSON.stringify({ ts: D('2026-12-16T11:00:00+01:00'), g: { CURG: 13, DLS: '2026-12-19T14:55:00+01:00', ENDS: '2026-12-21T22:45:00+01:00', NEXTDLS: '2026-12-26T14:55:00+01:00', SF: SF13 },
+      PCT: { g: 13, v: { 'Zè Pedro': 55, Malen: 85 }, s: ['Zè Pedro'] }, INJN: { 'Zè Pedro': 'dubbio' }, CALR: [{ g: 12, h: 'Chiavo Verona', a: 'Paris Saint Madottain', hs: 74, as: 69.5, res: '2-1' }] }) });
+  const X = `{MY,CURG,op:opn,n:TEAMS.length,z:P.find(p=>p.n=='Ze Pedro.').pct,str:PSTR.has('Ze Pedro.'),inj:INJ.map(x=>x.n+x.o).join(),mods:MODS.length,csb:CSB,sub:MAXS(),mod,must:MUST.length,calr:(datiGet().CALR||[]).length,liberi:LG.some((x,i)=>x[0]=='Zè Pedro'),st:LS.get('modPref',null)}`;
+  const a = m2(), x = run('lega: seconda lega, prima', { now: D('2026-12-16T12:00:00+01:00'), mem: a, extra: X });
+  if (x) { assert.deepStrictEqual([x.MY, x.CURG, x.n, x.z, x.str, x.inj, x.mods, x.csb, x.sub, x.must, x.calr, x.st], ['Alfa', 7, 4, 55, true, 'Ze Pedro.Alfa', 3, 0, 3, 0, 0, null]);
+    assert.ok(a['l2:pagella'] && !a.pagella, 'la pagella va nella sua lega'); assert.strictEqual(a.modPref, '"3-4-3"') }
+  run('lega: seconda lega, live', { now: D('2026-12-20T18:00:00+01:00'), mem: m2() });
+  const b = m2(); b.leghe = JSON.stringify([{ ...L2, CAL: L2.CAL.filter(m => m.sa != 16) }]); const y = run('lega: salta la giornata', { now: D('2026-12-16T12:00:00+01:00'), mem: b, extra: '[CURG,DLS,FX.Genoa&&FX.Genoa.ko]' }); if (y) assert.deepStrictEqual(y, [8, '2026-12-26T13:55:00.000Z', null]);
+  const c = m2(); delete c['l2:ro_up']; const z = run('lega: incompleta, torna alla nostra', { now: D('2026-12-16T12:00:00+01:00'), mem: c, extra: '[MY,CURG,mod]' }); if (z) assert.deepStrictEqual(z, ['Chiavo Verona', 13, '3-4-3']);
+  const e = m2(); e.lega_on = '"base"'; const w = run('lega: aperta la nostra', { now: D('2026-12-16T12:00:00+01:00'), mem: e, extra: '[MY,CURG,CSB,MAXS(),TEAMS.length]' }); if (w) assert.deepStrictEqual(w, ['Chiavo Verona', 13, 1, 5, 10]) }
 if (fail) { console.error(fail + ' scenari con errori'); process.exit(1) }
 

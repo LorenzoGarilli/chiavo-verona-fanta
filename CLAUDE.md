@@ -172,6 +172,15 @@ Repository pubblico: https://github.com/LorenzoGarilli/chiavo-verona-fanta — o
 - **Risultati di lega condivisi** (23/12): `tools/risultati_lega.json` (stesso formato di `CALR`) → `web_dati.js` li mette in `dati.json` → `mergeCALR` li unisce a quelli inseriti sul telefono, che valgono di più. Da aggiornare a ogni giornata quando l'utente manda i risultati; oggi giornate 11–13. Senza, chi apre la web app da zero vedeva la classifica ferma alla 11 (e con la 11 sbagliata, che nel file era diversa da quella vera).
 - Formazione avversaria, modulo scelto e rose restano su ogni telefono: per condividerli c'è backup/ripristino.
 
+## Più leghe nella stessa app (26/12, `www/leghe.js`)
+
+Per il secondo allenatore, che ha anche un altro fantacalcio. ↻ Aggiorna → «Aggiungi un'altra lega»; con almeno due leghe compare la scelta in alto (`#lsel`, `legaBar`), altrimenti non si vede niente.
+- **La nostra lega è «base»** e non cambia: costanti nel file, chiavi di localStorage senza prefisso. `LEGA` = lega aperta (null = la nostra). Le altre stanno solo sul telefono (`leghe`, `lega_on`, `<id>:…`): **mai nel repository, che è pubblico**. Ogni nuova chiave di localStorage passa da `LS`/`xget`/`xset` o da `LK(k)`; quelle uguali per tutte le leghe vanno nell'elenco dentro `LK`.
+- `applyLega()` (index.html, prima di `applyDati`) sostituisce `MY`, `TEAMS` (ora `let`), `RO`, `CAL`, `LMAP`, regole. `RULES.mods` = modificatore della lega, `RULES.cs` = porta inviolata (`CSB`, 0 se non c'è), `RULES.bud` = crediti dell'asta. Soglie del DS in proporzione al numero di squadre (`rkN`).
+- **Dati di Serie A comuni**: `dati_app` è uno solo, con le giornate della nostra lega; `datiGet()` in un'altra lega restituisce la traduzione (`legaDati`: giornata → giornata di Serie A → giornata sua, nomi come nelle sue rose, infortunati suoi e dell'avversario). `datiRaw()` = originale. `datiSet` in un'altra lega salva solo i suoi risultati (`dati_lega`). Se lei salta la giornata di Serie A si va alla prossima (orari non noti). «Aggiorna» lì scarica `dati.json` del sito, anche sull'APK: nessuna pagina in più letta dalle fonti. xA e voti puri per il modificatore ci sono solo per i giocatori delle nostre 10 rose; per gli altri assist veri e media del ruolo.
+- **Creazione** (`legaForm`): Excel delle rose (due formati di Leghe, `parseRoseX`; ruoli corretti con quelli di fantacalcio.it), Excel del calendario (`parseCalX`: «Nª Giornata lega» / «Mª Giornata serie a»), squadra, regole; oppure un «file lega» JSON (`{app, tipo:'lega', lega:{name,my,RO,CAL,rules}}`, `legaOut` lo esporta): si può preparare a mano dagli screenshot e mandarglielo. Risultati: a mano, da screenshot o ricaricando il calendario (`legaCalUp`). Solo Classic a scontri diretti; niente fattore campo. **I due Excel sono stati provati su file ricostruiti, non su quelli veri di quella lega.**
+- Un backup senza altre leghe, ripristinato, non cancella quelle del telefono.
+
 ## Piano originale dell'APK (storico)
 
 Richiesta dell'utente: un'app installabile sul telefono che con "Aggiorna" si prende da sola i dati, senza claude.ai.

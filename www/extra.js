@@ -9,8 +9,8 @@
 const isNative = () => !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
 const plug = n => window.Capacitor && Capacitor.Plugins ? Capacitor.Plugins[n] : null;
 const xesc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-const xget = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch (e) { return d } };
-const xset = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+const xget = (k, d) => { try { const v = localStorage.getItem(LK(k)); return v == null ? d : JSON.parse(v) } catch (e) { return d } };
+const xset = (k, v) => localStorage.setItem(LK(k), JSON.stringify(v)); /* LK: chiavi separate per ogni lega (leghe.js) */
 const T0 = Date.now();
 
 /* ---------- stile grafico: a = Chiaro gialloblù, b = Notte da stadio, o = originale ---------- */
@@ -110,17 +110,20 @@ async function setNotif(on) { xset('notif_on', !!on); if (on && !(await notifPer
 
 /* ---------- 4. backup ---------- */
 function backupData() { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); o[k] = localStorage.getItem(k) } return { app: 'chiavo-verona-fanta', v: window.APP_VERSION, ts: Date.now(), data: o } }
-async function exportBackup() {
-  const txt = JSON.stringify(backupData()), name = 'chiavo-fanta-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+const exportBackup = () => saveTxt('chiavo-fanta-backup-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify(backupData()), 'Backup Chiavo Fanta');
+/* salva un file di testo: condivisione sul telefono (APK), download nel browser */
+async function saveTxt(name, txt, title) {
   const F = plug('Filesystem'), S = plug('Share');
   if (isNative() && F && S) {
-    try { const r = await F.writeFile({ path: name, data: txt, directory: 'CACHE', encoding: 'utf8' }); await S.share({ title: 'Backup Chiavo Fanta', files: [r.uri] }); return } catch (e) { if (String(e && e.message).match(/cancel/i)) return; xtoast('Backup non riuscito: ' + (e.message || e)); return } }
+    try { const r = await F.writeFile({ path: name, data: txt, directory: 'CACHE', encoding: 'utf8' }); await S.share({ title, files: [r.uri] }); return } catch (e) { if (String(e && e.message).match(/cancel/i)) return; xtoast('Salvataggio non riuscito: ' + (e.message || e)); return } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' })); a.download = name; document.body.appendChild(a); a.click(); a.remove() }
 async function importBackup(inp) {
   const fl = inp.files && inp.files[0]; if (!fl) return;
   try { const j = JSON.parse(await fl.text()); if (j.app != 'chiavo-verona-fanta' || !j.data) throw new Error('non è un backup di questa app');
     if (!confirm(`Ripristino il backup del ${new Date(j.ts).toLocaleString('it-IT')}? I dati attuali su questo telefono verranno sostituiti.`)) return;
-    localStorage.clear(); for (const k in j.data) localStorage.setItem(k, j.data[k]); location.reload() }
+    /* un backup senza altre leghe non cancella quelle create su questo telefono */
+    const keep = {}; if (!j.data.leghe) Object.keys(localStorage).filter(k => k == 'leghe' || LEGHE.some(l => k.startsWith(l.id + ':'))).forEach(k => keep[k] = localStorage.getItem(k));
+    localStorage.clear(); for (const k in j.data) localStorage.setItem(k, j.data[k]); for (const k in keep) localStorage.setItem(k, keep[k]); location.reload() }
   catch (e) { xtoast('Ripristino non riuscito: ' + (e.message || e)) } }
 
 /* ---------- 5. nuova versione ---------- */
@@ -184,6 +187,7 @@ function openRis(g) {
   $('#sh').innerHTML = `<button class="x" onclick="closeSheet()" aria-label="Chiudi">×</button><h2>Risultati giornata ${g}</h2>
   <p class="mut" style="margin-top:0">Scrivi i fantapunti di ogni squadra come li vedi su Leghe Fantacalcio. I gol li calcolo io (${RULES.first} il primo, poi ogni ${RULES.step}).</p>
   ${gs.length > 1 ? `<div class="seg">${gs.map(x => `<button class="${x == g ? 'on' : ''}" onclick="openRis(${x})">G${x}</button>`).join('')}</div>` : ''}
+  ${legaCalBtn()}
   ${typeof ocrBtn == 'function' ? ocrBtn(`shotRis(this,${g})`, '📷 Leggi da screenshot di Leghe') : ''}
   ${M.map((m, i) => `<div class="ris"><span>${xesc(m.h)}</span><input id="rh${i}" type="number" inputmode="decimal" step="0.5" value="${m.ok ? m.hs : ''}" aria-label="Punti ${xesc(m.h)}"><b>–</b><input id="ra${i}" type="number" inputmode="decimal" step="0.5" value="${m.ok ? m.as : ''}" aria-label="Punti ${xesc(m.a)}"><span>${xesc(m.a)}</span></div>`).join('')}
   <button class="btn wide" style="margin-top:12px" onclick="saveRis(${g})">Salva i risultati</button><p id="rismsg" class="mut" role="status"></p>`;
@@ -212,13 +216,14 @@ function updPanel(R, UNMl) {
     <div class="ugrid">${row('Voti', D.VOTES && D.VOTES.g == CURG ? VUPD : Date.now() < DEADLINE ? 'dal ' + new Date(DLS).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric' }) : 'in arrivo')}${row('Formazioni', DUPD)}${row('Statistiche', typeof statTs == 'function' && statTs(D) ? fmtNow(statTs(D)) : D.LGts ? fmtNow(D.LGts) : 'file iniziale')}</div>
     <button class="ubig" onclick="reqUpd(this)"><span class="usp" aria-hidden="true"></span><span class="ubt">Aggiorna adesso</span></button>
     ${updWarn(D)}
-    <p id="updmsg" class="umsg" role="status">${window.WEBAPP ? 'I dati li prepara il server ogni 2 ore nel fine settimana, ogni 6 negli altri giorni: arrivano da soli quando apri l’app.' : 'Si aggiorna anche da solo quando apri l’app, se i dati hanno più di 3 ore.'}</p></div>
+    <p id="updmsg" class="umsg" role="status">${window.WEBAPP || LEGA ? 'I dati li prepara il server ogni 2 ore nel fine settimana, ogni 6 negli altri giorni: arrivano da soli quando apri l’app.' : 'Si aggiorna anche da solo quando apri l’app, se i dati hanno più di 3 ore.'}</p></div>
   ${newVerBanner()}
-  <div class="ulbl">Lega</div>
+  <div class="ulbl">Lega${LEGHE.length ? ' · ' + xesc((LEGA || LEGA_B).name) : ''}</div>
   <div class="ugrp">
     <button class="urow" onclick="openRis()"><span><b>Risultati di giornata</b><small>Leghe non li condivide: inseriscili a fine giornata</small></span>${chev}</button>
     <label class="urow"><span><b>Rose della lega</b><small>${R ? `“${xesc(R.name)}” del ${new Date(R.ts).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })}` : 'Quelle del file iniziale'} · carica l’Excel dopo un acquisto</small></span>${chev}<input type="file" accept=".xlsx,.xls,.csv" onchange="upRose(this)" style="display:none"></label>
-    ${R ? `<button class="urow" onclick="resetRose()"><span><b class="ured">Torna alle rose iniziali</b></span></button>` : ''}
+    ${R && !LEGA ? `<button class="urow" onclick="resetRose()"><span><b class="ured">Torna alle rose iniziali</b></span></button>` : ''}
+    ${legaRow()}
   </div>
   <p id="upmsg" class="umsg" role="status"></p>
   ${UNMl && UNMl.length ? `<p class="umsg">Senza statistiche (nomi non riconosciuti): ${UNMl.map(xesc).join(', ')}.</p>` : ''}
@@ -270,6 +275,7 @@ async function appReady() {
   checkVersion(false).then(async rel => { if (!rel || !vnewer(rel.tag, window.APP_VERSION)) return;
     if (await liveUpdate(rel)) { if (!xget('ver_seen_' + rel.tag, false)) { xset('ver_seen_' + rel.tag, true); xtoast(`Versione ${rel.tag} scaricata: sarà attiva alla prossima apertura`, 'Attiva ora', liveNow, 10000) } return }
     if (!xget('ver_seen_' + rel.tag, false)) { xset('ver_seen_' + rel.tag, true); xtoast(`C’è la versione ${rel.tag}: serve installare l’APK`, 'Scarica', () => openUrl(rel.url), 12000) } });
+  if (LEGA) { webPull(); return }
   const D = datiGet();
   /* statistiche salvate senza il ruolo di Leghe (versioni prima del 23/12): si rileggono subito, senza aspettare le 3 ore */
   const oldR = D && D.FCS && D.FCS.v && D.FCS.v[0] && D.FCS.v[0].length < 12 && Date.now() - D.ts > 10 * 60e3;
@@ -285,8 +291,8 @@ async function webPull() { if (navigator.onLine === false || Date.now() - xget('
   try { const R = await webDati(), D = datiGet(); if (D && D.ts >= R.ts) return; await aggiornaWeb(null, R);
     const quiet = Date.now() - T0 < 20000 && !document.querySelector('#sheet.on');
     if (quiet) { LS.set('upd_req', { k: 'dati', ts: Date.now(), v: VUPD, d: DUPD, warn: [] }); location.reload() } else xtoast('Dati aggiornati', 'Mostra', () => location.reload(), 15000) } catch (e) {} }
-document.addEventListener('visibilitychange', () => { if (window.WEBAPP && !document.hidden) webPull() });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && typeof DEADLINE != 'undefined') { const D = datiGet(); if (isNative() && D && Date.now() - D.ts > 3 * 3600e3) appReady() } });
+document.addEventListener('visibilitychange', () => { if ((window.WEBAPP || LEGA) && !document.hidden) webPull() });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && typeof DEADLINE != 'undefined') { const D = datiGet(); if (isNative() && !LEGA && D && Date.now() - D.ts > 3 * 3600e3) appReady() } });
 
 /* ---------- movimento: al cambio di scheda il contenuto entra con una dissolvenza e i numeri grandi salgono ----------
    Solo quando cambia la scheda (non a ogni ridisegno) e mai se il telefono chiede meno animazioni. */

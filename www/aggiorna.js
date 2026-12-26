@@ -8,8 +8,12 @@
 
 const UPD_KEY = 'dati_app';
 var G0 = null; /* giornata scritta nel file, prima degli aggiornamenti */
-function datiGet() { try { return JSON.parse(localStorage.getItem(UPD_KEY)) || null } catch (e) { return null } }
-function datiSet(d) { localStorage.setItem(UPD_KEY, JSON.stringify(d)) }
+/* dati_app è uno solo, con le giornate della nostra lega; in una lega aggiunta si leggono tradotti (legaDati) e si salvano solo i suoi risultati */
+const lgAltra = () => typeof LEGA != 'undefined' && !!LEGA;
+function datiRaw() { try { return JSON.parse(localStorage.getItem(UPD_KEY)) || null } catch (e) { return null } }
+function datiRawSet(d) { localStorage.setItem(UPD_KEY, JSON.stringify(d)) }
+function datiGet() { const D = datiRaw(); return lgAltra() ? legaDati(D, D && D.ts) : D }
+function datiSet(d) { if (lgAltra()) legaSet(d); else datiRawSet(d) }
 
 /* ---------- utilità ---------- */
 const nz = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -194,14 +198,16 @@ function parseFcStats(doc) {
   return R }
 /* applica le statistiche di fantacalcio.it alle righe di LG (stesso formato di LEGAF). Portieri: la fantamedia di fantacalcio.it
    toglie già i gol subiti e non ha la porta inviolata; nel formato di LG la fantamedia del portiere non li toglie e ha la porta
-   inviolata (+1 nella lega): fm = FM + gol subiti a partita + quota stimata di porte inviolate (Poisson sui gol subiti a partita).
+   inviolata (+1 nella lega, CSB): fm = FM + gol subiti a partita + quota stimata di porte inviolate (Poisson sui gol subiti a partita).
    Gli ultimi voti (LEGAF) vengono spostati della stessa differenza di fantamedia, così la forma resta confrontabile. */
+/* porta inviolata: 1 punto nella nostra lega, 0 in quelle che non ce l'hanno (RULES.cs) */
+const csb = () => typeof CSB == 'number' ? CSB : 1;
 function applyFCS(L) { const D = datiGet(); if (!D || !D.FCS || !D.FCS.v || D.FCS.v.length < 300) return 0;
   const by = {}, sur = {}, used = new Set(), free = []; D.FCS.v.forEach(r => { const k = r[1] + '|' + nz(r[0]); by[k] = r; const s = r[1] + '|' + nz(r[0]).split(' ')[0]; (sur[s] = sur[s] || []).push(r) });
   const sq3 = t => String(t || '').slice(0, 3).toUpperCase(), TM = {}; L.forEach(x => { TM[sq3(x[1])] = x[1] });
   /* riga di LG con i numeri di fantacalcio.it; r[11] = ruolo di Leghe (manca nei dati salvati prima del 23/12) */
   const row = (x, r, t) => { const R = r[11] || x[2], gk = R == 'P', pv = r[2];
-    const fm = gk ? r[4] + r[6] / pv + Math.exp(-r[6] / pv) : r[4], sh = x[7] != null ? fm - x[7] : 0;
+    const fm = gk ? r[4] + r[6] / pv + csb() * Math.exp(-r[6] / pv) : r[4], sh = x[7] != null ? fm - x[7] : 0;
     return [x[0], t || x[1], R, pv, gk ? -r[6] : r[5], r[7], +r[3].toFixed(2), +fm.toFixed(2), (x[8] || []).map(v => +(v + sh).toFixed(1)), [r[8], r[9]]] };
   let n = 0;
   L.forEach((x, i) => { const sq = sq3(x[1]), k = nz(x[0]);
@@ -228,7 +234,7 @@ function applyULT(L) { const D = datiGet(); if (!D || !D.ULT || !D.ULT.r) return
   let c = 0;
   L.forEach(x => { const k0 = nz(x[0]), t = x[1]; let k = t + '|' + k0; if (!by[k]) { const o = Object.keys(sur[t + '|' + k0.split(' ')[0]] || {}); if (o.length == 1) k = o[0] }
     const m = by[k]; if (!m) return; const gk = x[2] == 'P';
-    const u = rs.filter(s => m[s]).slice(-3).map(s => { const [fv, gs] = m[s]; return +(gk ? fv + gs + (gs ? 0 : 1) : fv).toFixed(1) });
+    const u = rs.filter(s => m[s]).slice(-3).map(s => { const [fv, gs] = m[s]; return +(gk ? fv + gs + (gs ? 0 : csb()) : fv).toFixed(1) });
     if (u.length) { x[8] = u; c++ } });
   return c }
 /* rigoristi (fantacalcio.it): non dipende dalla struttura della pagina. Nel testo cerca i nomi delle squadre;
@@ -311,6 +317,11 @@ function staleInfo(inj) {
   Object.keys(INFO).forEach(n => { const x = INFO[n];
     if (x && /infortunato|dubbio|squalificato/.test(x[1] || '') && !inj[n]) { x[1] = 'sconosciuto'; k++ } });
   return k }
+/* scheda di un infortunato (usata anche da leghe.js) */
+const INJ_RW = { P: 'portiere', D: 'difensore', C: 'centrocampista', A: 'attaccante' };
+function injRow(n, o, t, r, st, note, when) { const nt = note || (st == 'squalificato' ? 'squalificato' : '');
+  return { n, o, t: t + ' · ' + INJ_RW[r], lv: st == 'dubbio' ? 'lieve' : /crociat|frattur|operat|gennaio|febbraio|marzo|aprile|lesione/i.test(nt) ? 'lungo' : 'lieve',
+    p: nt ? nt.charAt(0).toUpperCase() + nt.slice(1) : '', ret: st == 'dubbio' ? 'In dubbio per questa giornata' : ((nt.match(/(rientro|ipotesi rientro|out)[^;]*/i) || [''])[0]), src: 'Fantacalcio.it (' + when + ')' } }
 /* testo degli infortuni di tutta la Serie A (nome → «lesione…, rientro da…») */
 let INJA = {};
 function applyDati() {
@@ -347,7 +358,7 @@ function applyDati() {
    Vale per i portieri con voto e senza «gol subiti» nella nota (la nota li riporta quando ce ne sono). */
 function gkNames() { const S = new Set(); try { for (const t in RO) RO[t].forEach(x => { if (x[2] == 'P') S.add(x[0]) }) } catch (e) { }
   try { const R = LS.get('ro_up', null); if (R && R.RO) for (const t in R.RO) R.RO[t].forEach(x => { if (x[2] == 'P') S.add(x[0]) }) } catch (e) { } return S }
-function csBonus(V, gk) { gk = gk || gkNames();
+function csBonus(V, gk) { if (!csb()) return V; gk = gk || gkNames();
   for (const n in V) { const x = V[n]; if (!x || x.cs || x.v == null || x.fv == null || !gk.has(n)) continue;
     if (/gol subit/i.test(x.n || '')) continue; x.fv = Math.round((x.fv + 1) * 10) / 10; x.cs = 1; x.n = (x.n ? x.n + ', ' : '') + 'porta inviolata +1' } return V }
 function applyLGX(L) { const D = datiGet(); if (D && D.LGX && D.LGX.length) { L.length = 0; D.LGX.forEach(x => L.push(x)) } }
@@ -359,13 +370,15 @@ const FC = 'https://www.fantacalcio.it', LF = 'https://legaf.it';
    Risultati di lega (CALR): in dati.json ci sono quelli di tools/risultati_lega.json, uguali per tutti; se la stessa partita
    è stata inserita a mano sul telefono vale quella del telefono. */
 function mergeCALR(web, mine) { const k = r => r.g + '|' + r.h + '|' + r.a, M = new Map(); (web || []).concat(mine || []).forEach(r => M.set(k(r), r)); return [...M.values()] }
-async function webDati() { const r = await fetch('dati.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error('dati non disponibili (HTTP ' + r.status + ')');
+/* l'app Android nelle leghe aggiunte usa lo stesso file della web app: i siti li legge solo la nostra lega */
+const DATI_URL = 'https://lorenzogarilli.github.io/chiavo-verona-fanta/dati.json';
+async function webDati() { const r = await fetch((window.WEBAPP ? 'dati.json' : DATI_URL) + '?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error('dati non disponibili (HTTP ' + r.status + ')');
   const R = await r.json(); if (!R || !R.ts) throw new Error('file dei dati vuoto'); return R }
 async function aggiornaWeb(say, R) { (say || (() => {}))('Scarico i dati aggiornati…'); R = R || await webDati();
-  const L = datiGet() || {}; const C = mergeCALR(R.CALR, L.CALR); if (C.length) R.CALR = C; else delete R.CALR; datiSet(R);
+  const L = datiRaw() || {}; if (lgAltra() && L.ts > R.ts) return { warn: [] }; const C = mergeCALR(R.CALR, L.CALR); if (C.length) R.CALR = C; else delete R.CALR; datiRawSet(R);
   return { warn: R.WARN && R.WARN.ts == R.ts ? R.WARN.v : [] } }
 async function aggiornaTutto(say) {
-  if (window.WEBAPP) return aggiornaWeb(say);
+  if (window.WEBAPP || lgAltra()) return aggiornaWeb(say);
   say = say || (() => {}); const now = Date.now(), D = datiGet() || {}, warn = [], list = teamList(), nameOf = mkNameMap(P);
   let g = CURG;
   /* 1. probabili formazioni, infortuni, orari */
@@ -399,11 +412,8 @@ async function aggiornaTutto(say) {
       D.NOTE = notes;
       const nxt = CAL.find(m => m.g == g && (m.h == MY || m.a == MY)), op = nxt ? (nxt.h == MY ? nxt.a : nxt.h) : null, own = {};
       P.forEach(p => { if (p.o == MY || p.o == op) own[p.n] = p });
-      const RW = { P: 'portiere', D: 'difensore', C: 'centrocampista', A: 'attaccante' };
       D.INJ = pf.players.filter(x => (x.st == 'infortunato' || x.st == 'squalificato' || x.st == 'dubbio') && own[nameOf(x.n, canonTeam(x.t, list))]).map(x => {
-        const n = nameOf(x.n, canonTeam(x.t, list)), p = own[n], nt = x.note || (x.st == 'squalificato' ? 'squalificato' : '');
-        return { n, o: p.o, t: canonTeam(x.t, list) + ' · ' + RW[p.r], lv: x.st == 'dubbio' ? 'lieve' : /crociat|frattur|operat|gennaio|febbraio|marzo|aprile|lesione/i.test(nt) ? 'lungo' : 'lieve',
-          p: nt ? nt.charAt(0).toUpperCase() + nt.slice(1) : '', ret: x.st == 'dubbio' ? 'In dubbio per questa giornata' : ((nt.match(/(rientro|ipotesi rientro|out)[^;]*/i) || [''])[0]), src: 'Fantacalcio.it (' + fmtNow(now) + ')' } });
+        const n = nameOf(x.n, canonTeam(x.t, list)), p = own[n]; return injRow(n, p.o, canonTeam(x.t, list), p.r, x.st, x.note, fmtNow(now)) });
       /* infortuni di TUTTI (anche delle altre squadre e degli svincolati): il testo dice quando rientrano e lo usa il DS (dsMiss) */
       D.INJA = {}; pf.players.forEach(x => { if (x.st == 'infortunato' && x.note) D.INJA[nameOf(x.n, canonTeam(x.t, list))] = String(x.note).slice(0, 200) });
       D.DUPD = fmtNow(now);

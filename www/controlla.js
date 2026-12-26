@@ -3,8 +3,8 @@
    che gioca, modulo, scambi che valgono punti. Sono stime (stesso modello del resto dell'app).
    Usa: side, best, modRank, REC, OP, P, LUX, MY, CURG, SIMK, RULES (script principale) e ocrWords/ocrLineup (ocr.js). */
 
-function chkGet() { try { return JSON.parse(localStorage.getItem('chk_g' + CURG)) } catch (e) { return null } }
-function chkSet(v) { try { v ? localStorage.setItem('chk_g' + CURG, JSON.stringify(v)) : localStorage.removeItem('chk_g' + CURG) } catch (e) {} }
+function chkGet() { try { return JSON.parse(localStorage.getItem(LK('chk_g' + CURG))) } catch (e) { return null } }
+function chkSet(v) { try { v ? localStorage.setItem(LK('chk_g' + CURG), JSON.stringify(v)) : localStorage.removeItem(LK('chk_g' + CURG)) } catch (e) {} }
 
 /* formazione da controllare: quella letta dallo screenshot, altrimenti quella inserita a mano (LUX.me) */
 function chkSrc() { const c = chkGet(); if (c && c.xi && c.xi.length) return Object.assign({ from: 'shot' }, c); return typeof LUX == 'object' && LUX && LUX.me && LUX.me.xi ? { xi: LUX.me.xi, bench: LUX.me.bench || [], from: 'man' } : null }

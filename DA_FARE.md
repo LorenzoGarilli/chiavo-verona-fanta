@@ -1,13 +1,19 @@
 # Da fare — Chiavo Verona · Fanta
 
 Lista delle cose rimaste in sospeso, con il motivo. Si aggiorna ogni volta che si chiude o si rimanda qualcosa.
-Ultimo aggiornamento: 23 dicembre 2026.
+Ultimo aggiornamento: 26 dicembre 2026.
 
 ## Bloccate (serve qualcosa prima)
 
 | Cosa | Perché è ferma | Cosa serve per sbloccarla |
 |---|---|---|
+| **Seconda lega: prova con i file veri** | La lettura dei due Excel (rose e calendario) è provata su file ricostruiti, non su quelli della lega del secondo allenatore | Che lui carichi i suoi; se non li legge, i file o gli screenshot per preparargli un «file lega» |
 | **Data dell'asta di riparazione** | Chiesta, mai comunicata | Serve per decidere quando preparare l'«asta dal vivo» |
+
+## Limiti noti della seconda lega (26/12)
+
+- Solo Classic a scontri diretti: niente Mantra, niente fattore campo, bonus diversi da quelli standard non modificabili (tranne porta inviolata).
+- Per i giocatori che non sono nelle nostre 10 rose mancano xA e voti puri per il modificatore (si usano gli assist veri e la media del ruolo).
 
 ## Priorità dell'utente (11/12)
 

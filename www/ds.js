@@ -30,6 +30,8 @@ function dsRet(txt, now) {
   if (best == null) for (const x of t.matchAll(/(inizio|metà|meta|fine)?\s*(gennaio|febbraio|marzo|aprile|maggio|giugno|settembre|ottobre|novembre|dicembre)/g)) put(x[1] == 'inizio' ? 5 : x[1] == 'fine' ? 28 : 15, DS_MESI.indexOf(x[2]));
   if (best == null) { const x = t.match(/(\d+)\s*(settiman|mes)/); if (x) best = now + (+x[1]) * (x[2] == 'mes' ? 30 : 7) * 864e5 }
   return best }
+/* soglie di classifica pensate per 10 squadre (3ª, 6ª, 7ª), in proporzione se la lega ne ha un altro numero */
+const rkN = k => Math.round(k * TEAMS.length / 10);
 /* giornate che salterà ancora */
 const dsInjA = n => { const it = (typeof INJ != 'undefined' ? INJ : []).find(x => x.n == n); return it ? (it.ret || '') + ' ' + (it.p || '') : (typeof INJA != 'undefined' && INJA[n]) || '' };
 function dsMiss(n, st) {
@@ -145,7 +147,7 @@ function dsDepth(T, val) {
     const sAvg = TEAMS.reduce((s, t) => s + sure[t][r], 0) / TEAMS.length, shaky = st.filter(x => dsRelQ(x).c < 2);
     /* «corta» solo se ti manca davvero un titolare fisso in almeno l'8% delle giornate: con 6% contro 3% della lega la classifica
        diceva 9ª e «corta», ma sono differenze minime */
-    const lv = (rk >= 7 && g >= .08) || (!sure[MY][r] && g > avg * 1.25 && g >= .08) ? 'corta' : rk <= 3 && sure[MY][r] >= 1 ? 'lunga' : 'giusta';
+    const lv = (rk >= rkN(7) && g >= .08) || (!sure[MY][r] && g > avg * 1.25 && g >= .08) ? 'corta' : rk <= rkN(3) && sure[MY][r] >= 1 ? 'lunga' : 'giusta';
     return { r, need: NEED[r], st, rs, shaky, g, avg, rk, s: sure[MY][r], sAvg, lv, v10: vg[MY][r] } });
   return { fk, NEED, out, gap, ten: ten[MY], tenAvg, tenRk, left: dsLeft() } }
 
@@ -168,7 +170,7 @@ function dsBuild() {
     if (good.length < need) notes.push(good.length ? `solo ${good.length} sopra la media della lega` : 'nessuno sopra la media della lega');
     else if (good.length >= need + 2) notes.push(`${good.length - need} buoni in più: merce di scambio`);
     const inj = L.filter(x => LONG.includes(x.n)); if (inj.length) notes.push('infortunati: ' + inj.map(x => { const m = dsMiss(x.n, x.p.st); return sn(x.n) + (m ? ` (ancora ~${m} giornat${m == 1 ? 'a' : 'e'})` : ' (rientro vicino)') }).join(', '));
-    return { r, rk, lv: rk <= 3 ? 'forte' : rk <= 7 ? 'nella media' : 'debole', notes, avg: avgStart } });
+    return { r, rk, lv: rk <= rkN(3) ? 'forte' : rk <= rkN(7) ? 'nella media' : 'debole', notes, avg: avgStart } });
   const weakR = diag.slice().sort((a, b) => b.rk - a.rk)[0];
   const depth = dsDepth(T, val);
 
@@ -301,7 +303,7 @@ function dsRosaH(R) {
   const LV = { corta: ['corta', 'k-bad'], giusta: ['lunghezza ok', 'k-mut'], lunga: ['lunga', 'k-ok'] };
   const times = D.ten * D.left, src = D.out.slice().sort((a, b) => b.v10 - a.v10)[0];
   const AT = { P: 'in porta', D: 'in difesa', C: 'a centrocampo', A: 'in attacco' };
-  const tenH = `<div class="dsten"><div class="dsh"><b>Giocare con un uomo in meno</b><span class="pill ${D.tenRk >= 7 ? 'k-bad' : D.tenRk <= 3 ? 'k-ok' : 'k-mut'}">${D.tenRk}ª su ${TEAMS.length}</span></div>
+  const tenH = `<div class="dsten"><div class="dsh"><b>Giocare con un uomo in meno</b><span class="pill ${D.tenRk >= rkN(7) ? 'k-bad' : D.tenRk <= rkN(3) ? 'k-ok' : 'k-mut'}">${D.tenRk}ª su ${TEAMS.length}</span></div>
     <div class="dsnum2"><div><b>${pc(D.ten)}</b><small>a giornata</small></div><div><b>${times < .5 ? 'meno di 1' : '~' + Math.round(times)}</b><small>volt${times >= 1.5 ? 'e' : 'a'} su ${D.left} giornate</small></div><div><b>${pc(D.tenAvg)}</b><small>media lega</small></div></div>
     <small>Stima minima (infortuni e riposi spesso arrivano insieme)${src && src.v10 >= .01 ? `; il rischio nasce soprattutto ${AT[src.r]}` : ''}.</small></div>`;
   const rows = D.out.map(d => {
@@ -343,7 +345,7 @@ const dsKey = () => [CURG, VUPD, DUPD, MUST.join(), (LS.get('ro_up', null) || {}
    Tutti i valori sono stime dell'app; i crediti dell'asta non sono considerati. */
 /* crediti: budget della lega = il più alto speso (almeno 500); i tuoi si possono correggere nella scheda DS (asta_cr) */
 function dsCredits() { const sp = {}; TEAMS.forEach(t => sp[t] = (dsRo()[t] || []).reduce((s, x) => s + (+x[1] || 0), 0));
-  const bud = Math.max(500, ...Object.values(sp)), c = {}; TEAMS.forEach(t => c[t] = Math.max(0, bud - sp[t]));
+  const bud = Math.max(RULES.bud || 500, ...Object.values(sp)), c = {}; TEAMS.forEach(t => c[t] = Math.max(0, bud - sp[t]));
   const my = LS.get('asta_cr', null); if (my != null && isFinite(my)) c[MY] = +my; return { bud, c, auto: my == null } }
 function dsRo() { const u = LS.get('ro_up', null); return u && u.RO ? u.RO : RO }
 function dsSetCr(v) { v = String(v).trim(); LS.set('asta_cr', v === '' ? null : Math.max(0, Math.round(+v) || 0)); draw() }
@@ -354,7 +356,7 @@ function dsInjTxt(n, st) { if (st != 'infortunato' && !LONG.includes(n)) return 
 function dsAstaData() {
   const R = DSR && DSR.k == dsKey() ? DSR : Object.assign(dsBuild(), { k: dsKey() }), mine = R.T[MY], V0 = R.val[MY], r2 = v => v == null || isNaN(v) ? '' : Math.round(v * 100) / 100;
   const RN = { P: 'Portiere', D: 'Difensore', C: 'Centrocampista', A: 'Attaccante' }, CR = dsCredits(), myCr = CR.c[MY];
-  const weak = new Set(R.diag.filter(d => d.rk >= 6).map(d => d.r).concat(R.depth.out.filter(o => o.lv == 'corta').map(o => o.r)));
+  const weak = new Set(R.diag.filter(d => d.rk >= rkN(6)).map(d => d.r).concat(R.depth.out.filter(o => o.lv == 'corta').map(o => o.r)));
   const vq = (pres, t) => { const G = dsTG(t); return G ? Math.min(1, (pres || 0) / G) : 0 };
   /* svincolati: tutti quelli con almeno 3 presenze, anche infortunati (a gennaio possono essere rientrati) */
   const S = dsPrep(mine), cand = [];
@@ -424,7 +426,7 @@ async function dsExcel() {
     add(D.sv, 'Svincolati', [9, 15, 22, 13, 16, 8, 10, 6, 7, 6, 11, 12, 18, 36], true);
     add(D.my, 'La mia rosa', [24, 15, 20, 13, 9, 12, 10, 11, 14, 10, 26, 36], true);
     add(D.riv, 'Rivali', [24, 9, 7, 10, 12, 10, 10, 12, 10, 16, 36], true);
-    const name = 'asta-chiavo-verona-' + new Date().toISOString().slice(0, 10) + '.xlsx', F = plug('Filesystem'), S = plug('Share');
+    const name = 'asta-' + nz(MY).replace(/ /g, '-') + '-' + new Date().toISOString().slice(0, 10) + '.xlsx', F = plug('Filesystem'), S = plug('Share');
     if (isNative() && F && S) {
       const data = XLSX.write(wb, { type: 'base64', bookType: 'xlsx' }), r = await F.writeFile({ path: name, data, directory: 'CACHE' });
       try { await S.share({ title: 'Asta di riparazione', files: [r.uri] }) } catch (e) { if (!String(e && e.message).match(/cancel/i)) throw e } return }
