@@ -66,6 +66,7 @@ function readyCheck() {
   const cover = p => typeof subOf == 'function' ? subOf(p, bench) : bench.find(q => q.r == p.r && q.pv >= .6);
   xi.forEach(p => {
     if (p.st == 'infortunato' || p.st == 'squalificato') out.push({ k: 2, t: `${sn(p.n)} è ${p.st}: toglilo` });
+    else if (p.st == 'assente') out.push({ k: 2, t: `${sn(p.n)} è fuori dalle probabili formazioni: controlla se è stato ceduto` });
     else if (p.pv < .75) { const c = cover(p); out.push({ k: c ? 0 : p.pv < .5 ? 2 : 1, t: `${sn(p.n)} gioca al ${Math.round(p.pv * 100)}%${MUST.includes(p.n) ? ' (sempre titolare)' : ''}: ${c ? 'se salta entra ' + sn(c.n) : CMB ? 'può entrare un altro ruolo, cambiando modulo' : 'nessun cambio sicuro in panchina'}` }) } });
   for (const r of ['P', 'D', 'C', 'A']) {
     if (!xi.some(p => p.r == r && p.pv < .9)) continue;
@@ -104,7 +105,7 @@ async function lineupAlert() {
   const key = CURG + ':' + bad.map(p => p.n).sort().join(','), seen = xget('alert_last', '');
   if (!bad.length || key == seen) { xset('alert_last', key); return }
   xset('alert_last', key);
-  const t = bad.map(p => { const alt = ME.bench.find(q => q.r == p.r && q.pv >= .6); return `${sn(p.n)} ${p.st == 'infortunato' || p.st == 'squalificato' ? p.st : 'in dubbio (' + Math.round(p.pv * 100) + '%)'}${alt ? ', entra ' + sn(alt.n) : ''}` }).join('; ');
+  const t = bad.map(p => { const alt = ME.bench.find(q => q.r == p.r && q.pv >= .6); return `${sn(p.n)} ${p.st == 'infortunato' || p.st == 'squalificato' ? p.st : p.st == 'assente' ? 'fuori dalle probabili formazioni' : 'in dubbio (' + Math.round(p.pv * 100) + '%)'}${alt ? ', entra ' + sn(alt.n) : ''}` }).join('; ');
   xtoast(t, 'Vedi', () => { tab = 'g'; draw() }, 12000);
   const L = plug('LocalNotifications');
   if (L && isNative() && NOTIF() && document.hidden) try { await L.schedule({ notifications: [{ id: 3, title: 'Cambia la formazione', body: t, schedule: { at: new Date(Date.now() + 2000) } }] }) } catch (e) {} }

@@ -1,7 +1,7 @@
 # Da fare — Chiavo Verona · Fanta
 
 Lista delle cose rimaste in sospeso, con il motivo. Si aggiorna ogni volta che si chiude o si rimanda qualcosa.
-Ultimo aggiornamento: 26 dicembre 2026.
+Ultimo aggiornamento: 27 dicembre 2026.
 
 ## Bloccate (serve qualcosa prima)
 
@@ -9,6 +9,13 @@ Ultimo aggiornamento: 26 dicembre 2026.
 |---|---|---|
 | **Seconda lega: prova con i file veri** | La lettura dei due Excel (rose e calendario) è provata su file ricostruiti, non su quelli della lega del secondo allenatore | Che lui carichi i suoi; se non li legge, i file o gli screenshot per preparargli un «file lega» |
 | **Data dell'asta di riparazione** | Chiesta, mai comunicata | Serve per decidere quando preparare l'«asta dal vivo» |
+| **Regole dell'asta di riparazione** | Non note | Quanti cambi si possono fare, se i crediti di chi va all'estero vengono restituiti e quanti crediti ci sono davvero (l'app calcola 12) |
+
+## Mercato di gennaio (27/12)
+
+- **Notizie da aggiornare a mano** in `www/mercato.js` (`MERC`), almeno una volta a settimana fino al 1° febbraio e il giorno dopo la chiusura: come si fa è in `CLAUDE.md`.
+- Gli arrivi dall'estero non hanno un voto atteso: finché non giocano in Serie A non ci sono dati per stimarlo.
+- Dopo la chiusura: controllare che fantacalcio.it dia la squadra nuova a chi si è mosso.
 
 ## Limiti noti della seconda lega (26/12)
 
@@ -49,6 +56,8 @@ Regola: niente doppioni dell'app Leghe (live, parziali, notifiche).
 
 ## Fatte di recente
 
+- 27/12: mercato di gennaio nel DS (rischi, cosa comprare nei tre casi, arrivi, foglio Excel) e stato «assente» per chi non è più nelle probabili della sua squadra.
+- 27/12: scartato il confronto fisso «consiglio contro scelta» (con pochi ballottaggi a giornata non dice niente di affidabile).
 - 23/12: revisione totale (ruoli di Leghe, giocatori mancanti, modificatore nei punti del live, infortuni lunghi, apertura 3 volte più veloce) e grafica uniforme.
 - 22/12: LEGAF solo di riserva, portieri della stessa squadra corretti nella simulazione.
 - 21/12: verifica del modello sulle giornate 1–13, calendario completo di Serie A.

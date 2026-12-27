@@ -8,6 +8,7 @@
 <script src="leghe.js"></script>
 <script src="aggiorna.js"></script>
 <script src="extra.js"></script>
+<script src="mercato.js"></script>
 <script src="ds.js"></script>
 <script src="pagella.js"></script>
 <script src="storico.js"></script>
@@ -403,7 +404,7 @@ const DEADLINE=new Date(DLS),END=new Date(ENDS),NEXTDL=new Date(NEXTDLS);
 const FX={};SF.forEach(([h,a,ko])=>{FX[h]={opp:a,home:true,ko};FX[a]={opp:h,home:false,ko}});
 const TR={};for(const t in XS){const[m,g,gc,xg,xga]=XS[t];TR[t]=[(g+xg)/2/m,(gc+xga)/2/m]}
 const AVG=Object.values(TR).reduce((s,v)=>s+v[0],0)/Object.keys(TR).length,rate=t=>TR[t]||[AVG,AVG];
-const AVL={titolare:1,ballottaggio:.6,dubbio:.35,infortunato:0,squalificato:0,riserva:.3};
+const AVL={titolare:1,ballottaggio:.6,dubbio:.35,infortunato:0,squalificato:0,assente:0,riserva:.3};
 /* chiusura della formazione. Se gli orari non ci sono ancora (altra lega che salta una giornata) la data è solo una stima e lo dico */
 const dlTx=()=>SF.some(m=>m[2])?'chiude '+kof(DEADLINE):'chiude verso '+new Date(DEADLINE).toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short',timeZone:'Europe/Rome'})+' (stima)';
 const kof=d=>new Date(d).toLocaleString('it-IT',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Rome'});
@@ -437,7 +438,10 @@ const AGC=(()=>{let s=0,n=0;LG.forEach(p=>{if(p[2]=='P'){s+=p[4];n+=p[3]}});retu
 const FMR=p=>!p?null:p[2]=='P'&&p[3]?p[7]+p[4]/p[3]:p[7];
 const tech0=tech;tech=function(r,lg,li,t,fx){const T=tech0(r,lg,li,t,fx);if(r=='P'){const d=lg&&lg[3]?(lg[4]+6*AGC)/(lg[3]+6):AGC;T.neu+=d;T.base+=d}return T};
 const OVR=Object.assign({},LS.get('ovr',{}));Object.keys(OVR).forEach(k=>{if(!OVR[k])delete OVR[k]});
-const stOf=(n,lg)=>{if(OVR[n])return OVR[n];if(INJN[n])return INJN[n];const inf=INFO[n];if(inf&&inf[1]&&inf[1]!='sconosciuto')return inf[1];if(!lg||!lg[3])return'riserva';const q=lg[3]/14;return q>=.7?'titolare':q>=.35?'ballottaggio':'riserva'};
+/* assente = la pagina delle probabili elenca quasi tutta la rosa della sua squadra (almeno 16 nomi) ma lui non c'è: fuori rosa,
+   in partenza o già ceduto. Prima contava come titolare sicuro (Rrahmani e Lucca a fine dicembre, tutti e due in uscita dal Napoli). */
+let PCN=null;const noPr=(n,lg)=>{if(!lg||PCT[n]!=null||PCT[lg[0]]!=null||INJN[n]||INJN[lg[0]])return false;if(!PCN){PCN={};LG.forEach(p=>{if(PCT[p[0]]!=null)PCN[p[1]]=(PCN[p[1]]||0)+1})}return(PCN[lg[1]]||0)>=16};
+const stOf=(n,lg)=>{if(typeof mkGone=='function'&&mkGone(n))return'assente';if(OVR[n])return OVR[n];if(INJN[n])return INJN[n];if(noPr(n,lg))return'assente';const inf=INFO[n];if(inf&&inf[1]&&inf[1]!='sconosciuto')return inf[1];if(!lg||!lg[3])return'riserva';const q=lg[3]/14;return q>=.7?'titolare':q>=.35?'ballottaggio':'riserva'};
 const NZ=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z ]/g,' ').replace(/\s+/g,' ').trim();
 const RUP=LS.get('ro_up',null),UNM=[];
 if(RUP&&RUP.RO&&RUP.RO[MY]){for(const k in RO)delete RO[k];Object.assign(RO,RUP.RO);const ix={},sur={};LG.forEach((p,i)=>{const k=NZ(p[0]);ix[k]=i;const s=k.split(' ')[0];(sur[s]=sur[s]||[]).push(i)});
@@ -453,7 +457,7 @@ if(typeof applyXGS=='function')applyXGS(LG,XGD);
 for(const o in RO)RO[o].forEach(([n,,r])=>{const i=LMAP[n];if(i!=null&&LG[i]&&(LG[i][2]=='P')!=(r=='P'))delete LMAP[n]});
 const USED=new Set(Object.values(LMAP));
 const P=[];for(const o in RO)RO[o].forEach(([n,c,r])=>{const li=LMAP[n],lg=li!=null?LG[li]:null,t=lg?lg[1]:(INFO[n]?INFO[n][0]:null),st=stOf(n,lg),fx=t&&FX[t],T=tech(r,lg,li,t,fx);
- const pct=PCT[n]!=null&&!OVR[n]&&st!='infortunato'&&st!='squalificato'?PCT[n]:null,pv=pct!=null?(typeof pctPv=='function'?pctPv(n,pct,lg&&XS[t]?lg[3]/XS[t][0]:null,r,t,lg&&XS[t]&&XGD[li]?{a:lg[3],g:XS[t][0],m:XGD[li][0]}:null):pct/100):(AVL[st]??1);P.push({i:P.length,li,n,r,o,cost:c,lg,pct,T,base:T.neu,fo:T.fo,pres:lg?lg[3]:0,m:T.fix+T.dfx,h:T.hm,t,st,opp:fx?fx.opp:null,home:fx?fx.home:null,ko:fx?fx.ko:null,xp:T.xp,pv,xfp:T.xp*pv})});
+ const pct=PCT[n]!=null&&!OVR[n]&&st!='infortunato'&&st!='squalificato'&&st!='assente'?PCT[n]:null,pv=pct!=null?(typeof pctPv=='function'?pctPv(n,pct,lg&&XS[t]?lg[3]/XS[t][0]:null,r,t,lg&&XS[t]&&XGD[li]?{a:lg[3],g:XS[t][0],m:XGD[li][0]}:null):pct/100):(AVL[st]??1);P.push({i:P.length,li,n,r,o,cost:c,lg,pct,T,base:T.neu,fo:T.fo,pres:lg?lg[3]:0,m:T.fix+T.dfx,h:T.hm,t,st,opp:fx?fx.opp:null,home:fx?fx.home:null,ko:fx?fx.ko:null,xp:T.xp,pv,xfp:T.xp*pv})});
 /* una sola etichetta per lo stesso giocatore ovunque (Rosa, scheda, statistiche). «In dubbio» solo per un problema fisico;
    chi non è tra i titolari delle probabili è Panchina; la % è quella usata nei calcoli (probabilità di prendere un voto) */
 const lab=p=>p.st=='infortunato'||p.st=='squalificato'||p.pv<=0?['Fuori','k-bad']:p.st=='dubbio'?['In dubbio','k-warn']:p.pv>=.75?['Titolare','k-ok']:typeof PSTR!='undefined'&&PSTR&&!PSTR.has(p.n)?['Panchina','k-mut']:p.pv>=.4?['Ballottaggio','k-mut']:['Riserva','k-mut'];
@@ -640,7 +644,7 @@ function brk(p){const T=p.T;if(!T||!p.pres)return'<p class="mut">Nessuna presenz
 function openP(i){const p=P[i],lg=p.lg,x=vt(p),inXI=ME.xi.includes(p),mine=p.o==MY,cand=mine?(inXI?ME.d.filter(q=>q.r==p.r&&!ME.xi.includes(q)):ME.xi.filter(q=>q.r==p.r)):[],last=lg?lg[8]:[];
  const bars=last.length?`<svg viewBox="0 0 ${last.length*34} 70" width="${last.length*34}" height="70" role="img" aria-label="Ultimi fantavoti">${last.map((v,j)=>{const h=Math.max(4,Math.min(12,v)-3)*6;return`<rect x="${j*34+5}" y="${56-h}" width="24" height="${h}" rx="4" fill="${v>=7?'var(--ok)':v>=6?'var(--blu)':'var(--bad)'}"/><text x="${j*34+17}" y="68" font-size="11" text-anchor="middle" fill="var(--mut)">${f(v)}</text>`}).join('')}</svg>`:'<p class="mut">Nessun voto recente.</p>';
  const opr=p.opp?rate(p.opp):null;
- $('#sh').innerHTML=`<button class="x" onclick="closeSheet()" aria-label="Chiudi">×</button><h2 style="margin-bottom:2px">${p.n}</h2><div class="mut">${RN[p.r]} · ${p.t||'squadra non trovata'} · ${esc2(p.o)}</div><div style="margin:8px 0">${pill(p)}${p.pct!=null?` <span class="mut">di prendere un voto${Math.abs(Math.round(p.pv*100)-p.pct)>=2?` (stima). Fantacalcio.it lo dà titolare al ${p.pct}%`:' (fantacalcio.it)'}</span>`:''}</div>${p.o==MY?ovrRow(p):''}
+ $('#sh').innerHTML=`<button class="x" onclick="closeSheet()" aria-label="Chiudi">×</button><h2 style="margin-bottom:2px">${p.n}</h2><div class="mut">${RN[p.r]} · ${p.t||'squadra non trovata'} · ${esc2(p.o)}</div><div style="margin:8px 0">${pill(p)}${p.pct!=null?` <span class="mut">di prendere un voto${Math.abs(Math.round(p.pv*100)-p.pct)>=2?` (stima). Fantacalcio.it lo dà titolare al ${p.pct}%`:' (fantacalcio.it)'}</span>`:''}</div>${p.st=='assente'?`<p class="mut" style="margin:4px 0 8px">${typeof mkGone=='function'&&mkGone(p.n)?'Ha lasciato la Serie A':`Non è nelle probabili formazioni${p.t?' ('+esc2(p.t)+')':''}: fuori rosa, in partenza o già ceduto. Se sai che gioca, tocca «Gioca»`}.</p>`:''}${typeof mkLine=='function'?mkLine(p):''}${p.o==MY?ovrRow(p):''}
  ${x?`<div class="card" style="background:var(--bg);margin:8px 0"><b>Giornata: ${x.v==null?'senza voto':'voto '+f(x.v)+(x.fv!=null?', fantavoto '+f(x.fv):'')}</b><div class="mut">${x.n||''} ${x.s?'('+x.s+')':''}</div></div>`:''}
  <p>${p.opp?`Contro <b>${p.opp}</b> ${p.home?'in casa':'in trasferta'}${p.ko?', '+kof(p.ko):''}. Punteggio atteso <b>${f(p.xp)}</b> se gioca.`:`Punteggio atteso ${f(p.xp)}.`}</p>
  ${brk(p)}
@@ -858,7 +862,7 @@ async function pushSync(path,body){if(!DB)return;try{body?await DB.doc(path).set
  const R=r&&r.exists?r.data():null,loc=LS.get('ro_up',null),rt=R?R.ts||0:0,lc=loc?loc.ts||0:0;
  if(R&&R.RO&&rt>lc&&LS.get('ro_sync',0)!==rt){LS.set('ro_up',{ts:rt,name:R.name,RO:R.RO});LS.set('ro_sync',rt);location.reload()}
  else if(loc&&lc>rt)pushSync('sync/rose',{ts:lc,name:loc.name,RO:loc.RO})}catch(e){}})();
-function rosterStr(t){const v=q=>q.base*Math.min(1,q.pres/11)*(LONG.includes(q.n)?0:1),need={P:1,D:3,C:4,A:3};let s=0;for(const r in need)s+=P.filter(q=>q.o==t&&q.r==r).map(v).sort((a,b)=>b-a).slice(0,need[r]).reduce((a,b)=>a+b,0);return s}
+function rosterStr(t){const v=q=>q.base*Math.min(1,q.pres/11)*(LONG.includes(q.n)||typeof mkGone=='function'&&mkGone(q.n)?0:1),need={P:1,D:3,C:4,A:3};let s=0;for(const r in need)s+=P.filter(q=>q.o==t&&q.r==r).map(v).sort((a,b)=>b-a).slice(0,need[r]).reduce((a,b)=>a+b,0);return s}
 /* simulazione evento per evento: voto, gol, assist, cartellini; per i portieri gol subiti, porta inviolata, rigore parato */
 const PO=(l,r)=>{let k=0,t=Math.exp(-l),s=t;const u=r();while(u>s&&k<10){k++;t*=l/k;s+=t}return k};
 function evPar(p){if(p._ev!==undefined)return p._ev;const T=p.T,lg=p.lg;let e=null;
@@ -917,14 +921,16 @@ P.forEach(cardPen);
 const adjXP=p=>{if(p.xp0==null)p.xp0=p.xp;const c=p.pv>0&&p.pv<.75&&p.xp0>6?(p.xp0-6)*(1-p.pv)*.5:0;p.xp=p.xp0-c;p.xfp=p.xp*p.pv;p._ev=undefined};P.forEach(adjXP);
 /* intoccabili: giocano sempre, tranne se infortunati o squalificati */
 let MUST=LS.get('must',null);if(!Array.isArray(MUST))MUST=LEGA?[]:['Varela G.'];
-const isMust=p=>MUST.includes(p.n)&&p.st!='infortunato'&&p.st!='squalificato';
+const isMust=p=>MUST.includes(p.n)&&p.st!='infortunato'&&p.st!='squalificato'&&p.st!='assente';
 function togMust(i){const p=P[i];MUST=MUST.includes(p.n)?MUST.filter(n=>n!=p.n):[...MUST,p.n];LS.set('must',MUST);MODK='';BALK='';WINK='';recalc();draw();openP(i)}
-function setOvr(i,v){const p=P[i],o=LS.get('ovr',{});o[p.n]=v||'';LS.set('ovr',o);if(v){p.st=v;p.pct=null;p.pv=AVL[v]}else{p.st=stOf0(p.n,p.lg);p.pct=PCT[p.n]!=null&&p.st!='infortunato'&&p.st!='squalificato'?PCT[p.n]:null;p.pv=p.pct!=null?(typeof pctPv=='function'?pctPv(p.n,p.pct,p.lg&&XS[p.t]?p.lg[3]/XS[p.t][0]:null,p.r,p.t,p.lg&&XS[p.t]&&XGD[p.li]?{a:p.lg[3],g:XS[p.t][0],m:XGD[p.li][0]}:null):p.pct/100):(AVL[p.st]??1);if(p.pct==null&&p.st=='riserva')p.pv=Math.max(.02,Math.min(.5,.8*(p.pres||0)/14))}
+/* stato e probabilità di giocare calcolati dai dati (senza la scelta manuale) */
+function autoSt(p){p.st=stOf0(p.n,p.lg);p.pct=PCT[p.n]!=null&&p.st!='infortunato'&&p.st!='squalificato'&&p.st!='assente'?PCT[p.n]:null;p.pv=p.pct!=null?(typeof pctPv=='function'?pctPv(p.n,p.pct,p.lg&&XS[p.t]?p.lg[3]/XS[p.t][0]:null,p.r,p.t,p.lg&&XS[p.t]&&XGD[p.li]?{a:p.lg[3],g:XS[p.t][0],m:XGD[p.li][0]}:null):p.pct/100):(AVL[p.st]??1);if(p.pct==null&&p.st=='riserva')p.pv=Math.max(.02,Math.min(.5,.8*(p.pres||0)/14))}
+function setOvr(i,v){const p=P[i],o=LS.get('ovr',{});o[p.n]=v||'';LS.set('ovr',o);if(v){p.st=v;p.pct=null;p.pv=AVL[v]}else autoSt(p)
  if(!p.pct&&p.st=='dubbio'&&(p.pres||0)<8)p.pv=.15;adjXP(p);
  OVR[p.n]=v||undefined;p.xfp=p.xp*p.pv;WINK='';MODK='';BALK='';sim=null;recalc();draw();openP(i)}
 const stOf0=(n,lg)=>{const s=OVR[n];OVR[n]=undefined;const r=stOf(n,lg);OVR[n]=s;return r};
 function ovrRow(p){const cur=OVR[p.n]||'',B=[['titolare','Gioca'],['ballottaggio','Ballottaggio'],['dubbio','In dubbio'],['infortunato','Fuori']];
- return`<button class="mustb ${MUST.includes(p.n)?'on':''}" onclick="togMust(${p.i})" aria-pressed="${MUST.includes(p.n)}"><b>${MUST.includes(p.n)?'★ Sempre titolare':'☆ Sempre titolare'}</b><small>${MUST.includes(p.n)?'Gioca sempre, tranne se infortunato o squalificato':'Tocca per non toglierlo mai dalla formazione'}</small></button><div class="ovr"><span class="mut">Disponibilità${cur?' (impostata da te)':''}</span><div class="seg">${B.map(([k,l])=>`<button class="${cur==k?'on':''}" onclick="setOvr(${p.i},'${k}')">${l}</button>`).join('')}${cur?`<button onclick="setOvr(${p.i},'')">Automatica</button>`:''}</div></div>`}
+ return`<button class="mustb ${MUST.includes(p.n)?'on':''}" onclick="togMust(${p.i})" aria-pressed="${MUST.includes(p.n)}"><b>${MUST.includes(p.n)?'★ Sempre titolare':'☆ Sempre titolare'}</b><small>${MUST.includes(p.n)?'Gioca sempre, tranne se infortunato, squalificato o fuori dalle probabili':'Tocca per non toglierlo mai dalla formazione'}</small></button><div class="ovr"><span class="mut">Disponibilità${cur?' (impostata da te)':''}</span><div class="seg">${B.map(([k,l])=>`<button class="${cur==k?'on':''}" onclick="setOvr(${p.i},'${k}')">${l}</button>`).join('')}${cur?`<button onclick="setOvr(${p.i},'')">Automatica</button>`:''}</div></div>`}
 /* forza di ogni squadra per le partite che restano: [punti attesi, deviazione] (metà storico in lega ristretto, metà rosa) */
 /* forza di ogni squadra in lega: [punti attesi a giornata, quanto ballano].
    Lo scarto di una squadra su 11 giornate è molto rumoroso (una giornata da 89 lo gonfia): lo avvicino a quello medio della lega

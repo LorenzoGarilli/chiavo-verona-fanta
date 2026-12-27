@@ -26,7 +26,7 @@ function chkEval(src) {
   /* 1. titolari che non giocano o sono a rischio, e chi entra al loro posto (primo dello stesso ruolo in panchina che gioca) */
   const enter = p => { for (const q of bench) if (q.r == p.r && q.pv >= .5) return q; return null };
   xi.forEach(p => {
-    const why = p.st == 'infortunato' ? 'infortunato' : p.st == 'squalificato' ? 'squalificato' : 'quasi mai in campo';
+    const why = p.st == 'infortunato' ? 'infortunato' : p.st == 'squalificato' ? 'squalificato' : p.st == 'assente' ? 'non è nelle probabili formazioni' : 'quasi mai in campo';
     if (p.pv <= .05) { const q = mine.filter(q => q.r == p.r && !xi.includes(q)).sort((a, b) => b.xfp - a.xfp)[0]; out.push({ k: 'bad', t: `<b>${nm(p)}</b> non gioca (${why})${q ? `: metti <b>${nm(q)}</b>` : ''}.` }) }
     else if (p.pv < .6) { const q = enter(p); out.push({ k: q ? 'info' : 'warn', t: `<b>${nm(p)}</b> gioca al ${pc(p.pv)}: ${q ? `se salta entra ${nm(q)} (${pc(q.pv)})` : CMB && p.r != 'P' ? 'può entrare un altro ruolo, cambiando modulo' : `in panchina non c'è un ${CHK_RN[p.r]} che gioca sicuro`}.` }) } });
   /* 2. ordine della panchina: per ogni ruolo il primo che entra dovrebbe essere uno che gioca */
@@ -96,6 +96,8 @@ function prepCard() {
   try { const C = {}; ME.xi.forEach(p => { if (p.t) (C[p.t] = C[p.t] || []).push(p) });
     Object.entries(C).filter(([, L]) => L.length >= 3).forEach(([t, L]) => { const o = FX[t] && FX[t].opp;
       items.push({ k: 'info', t: `Hai ${L.length} titolari della <b>${esc2(t)}</b>${o ? ' (contro ' + esc2(o) + ')' : ''}: ${L.map(p => sn(p.n)).join(', ')}. Se quella squadra ha una giornata storta, vanno male tutti insieme: il rischio è più alto e ne tengo conto nelle percentuali.` }) }) } catch (e) {}
+  /* un tuo giocatore che gioca di solito e sparisce dalle probabili: spesso è mercato, va detto subito */
+  P.filter(p => p.o == MY && p.st == 'assente' && (p.pres || 0) >= 5).forEach(p => add('warn', typeof mkGone == 'function' && mkGone(p.n) ? `<b>${esc2(sn(p.n))}</b> ha lasciato la Serie A: non lo conto più.` : `<b>${esc2(sn(p.n))}</b> non è nelle probabili${p.t ? ' (' + esc2(p.t) + ')' : ''}: non lo conto. Controlla se è stato ceduto.`));
   /* un ballottaggio che vale almeno l'1% di vittoria non può stare sotto «Tutto a posto» */
   try { const kk = typeof SIMK != 'undefined' ? SIMK : 1, cons = PB.some(x => /Hai scelto/.test(x.t)),
     /* se sopra c'è già «usa il modulo consigliato», gli scambi che cambiano modulo sarebbero lo stesso consiglio detto due volte */

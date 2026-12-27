@@ -2,7 +2,7 @@
 
 App di supporto al fantacalcio per la squadra **Chiavo Verona**, lega **Fantanta roba 2.0** su Leghe Fantacalcio (10 squadre). Rispondi sempre in **italiano**, in modo semplice: l'utente vuole poche informazioni chiare, grafica da app (stile chiaro e minimal, tipo Apple) e consigli che abbiano senso calcistico.
 
-Aggiornato al 23 dicembre 2026 (in pausa: giornata di lega 14 contro A.F.C. Richmond, chiusura sab 2/1/2027 ore 12:25). Le sezioni sull'artifact e sulla giornata 12 sono storiche: l'app vera è `www/` (APK e web app).
+Aggiornato al 27 dicembre 2026 (in pausa: giornata di lega 14 contro A.F.C. Richmond, chiusura sab 2/1/2027 ore 12:25). Le sezioni sull'artifact e sulla giornata 12 sono storiche: l'app vera è `www/` (APK e web app).
 
 ## Dove vive oggi
 
@@ -185,6 +185,16 @@ Per il secondo allenatore, che ha anche un altro fantacalcio. ↻ Aggiorna → �
   - **File**: `parseCalX` in due passate (squadre che si chiamano con un numero, righe «Riposo»); `legaTx` toglie `<` e `>`; `legaNomi` dà la precedenza al nome esatto; `rc:1` = gol calcolati da noi, rifatti se cambiano le soglie; `legaBuchi` = giornate con partite mancanti (avviso, non blocca); `legaPulita` controlla un file lega ricevuto. «Oppure un file lega» c'è anche in Modifica: aggiorna la stessa lega tenendo formazioni e pagella.
   - **iPhone**: Safari e l'app sulla schermata Home hanno memorie diverse → avviso nel modulo se non è installata (`iOS()`, `iHome()`); `saveTxt` usa la condivisione di iOS; `navigator.storage.persist()` al salvataggio.
   - **Errori trovati anche nella nostra app**: «al NaN%» in «Perché questa formazione» (le % dei giocatori passavano dalla funzione delle % dei moduli). I test non lo vedevano perché il loro controllo `chk` era nascosto dalla `chk` di index.html e **non girava mai**: ora si chiama `testo` (non dare ai nomi dei test quelli di funzioni dell'app).
+
+## Mercato di gennaio nel DS (27/12, `www/mercato.js`)
+
+Finestra: 28/12/2026 – 1/2/2027 ore 20. Sezione nella scheda DS (`mkCard`, dopo il piano), nella scheda giocatore (`mkLine` → `mkOpen`) e nell'Excel; sparisce da sola il 1/3 (`MERC.end`).
+- **Notizie a mano**: `MERC` in cima al file, scritto da Claude cercando sul web (l'app non legge siti di mercato). Per ogni giocatore probabilità **stimate** di passare a un'altra italiana (`ita`, `to`, `tit` = quota di partite da titolare lì) o all'estero (`est`), una frase, le fonti; `ok:'ita'|'est'|'resta'` quando è ufficiale; `MERC.in` = arrivi. **Quando si aggiorna**: rileggere le notizie dei 25 della rosa, degli svincolati del piano e dei nomi già in elenco, cambiare `MERC.ts`, togliere chi non c'entra più. Coprire anche le altre rose: se si pesano solo i rischi nostri il confronto con la lega è falsato. Le chiavi sono i nomi di LG (il test le controlla). Dopo 7 giorni l'app scrive che le notizie possono essere vecchie.
+- **Calcolo**: `mkState(n,t)` → {pr, pi, pe}. Ordine: scelta dell'utente (`localStorage.mkt`, uguale per tutte le leghe, «Cosa sai tu») > ufficiale > squadra cambiata nelle statistiche di fantacalcio.it > stima. A mercato chiuso chi non risulta mosso è «resta», con «com'è finita?» se le notizie sono vecchie. `mkIta`: in un'altra italiana disponibilità = `tit` + ingressi dalla panchina (`MK_SUB`), e la parte del voto atteso sopra il 6 scende con i minuti a presenza (Varela al Napoli da titolare 45%: −1,2 punti a giornata; all'estero −2,2). `mkAdj` mette in ogni giocatore del DS la media pesata dei tre casi (`a`, `b`; i valori «se resta» in `a0`, `b0`): vale per rose, svincolati, scambi, Excel. Le partite della settimana non cambiano.
+- **«Cosa comprare: dipende da …»** (`mkPlanH`, `mkPlanCalc`): piano di 3 mosse nei tre casi per chi pesa di più (`mkKey`: perdita ≥ 0,3 e probabilità ≥ 15%). Quando c'è, i cambi con gli svincolati stanno lì dentro da aprire invece che in una sezione a parte. `dsCand`, `dsOuts`, `dsMoves` in ds.js sono la parte comune con l'Excel; un «sempre titolare» si può svincolare solo se ha lasciato la Serie A.
+- **Stato `assente`** (vale sempre, non solo a gennaio; `noPr` in index.html): la squadra ha almeno 16 nomi nelle probabili di fantacalcio.it e lui non c'è, né tra gli infortunati → probabilità di giocare 0. Prima valevano le presenze: Rrahmani e Lucca, in partenza dal Napoli, risultavano ancora titolari; con Varela venduto l'app avrebbe continuato a schierarlo. Avvisi in `prepCard`, `readyCheck`, `lineupAlert`, `chkEval`. Chi è segnato «Estero» diventa subito `assente` e pesa anche nella probabilità di vincere la lega (`rosterStr`).
+- **Seconda lega**: stesse notizie, ma i suoi giocatori non sono stati cercati uno per uno e il testo lo dice.
+- Test: scenari `mercato: …` in `run_tests.js`.
 
 ## Piano originale dell'APK (storico)
 

@@ -5,7 +5,7 @@ const fs = require('fs'), path = require('path'), assert = require('assert');
 const www = path.join(__dirname, '..', 'www');
 const html = fs.readFileSync(path.join(www, 'index.html'), 'utf8');
 const main = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).sort((a, b) => b.length - a.length)[0];
-const pre = ['version.js', 'leghe.js', 'aggiorna.js', 'extra.js', 'ds.js', 'pagella.js', 'storico.js', 'calendario.js', 'ocr.js', 'controlla.js'].map(f => fs.readFileSync(path.join(www, f), 'utf8')).join('\n;\n');
+const pre = ['version.js', 'leghe.js', 'aggiorna.js', 'extra.js', 'mercato.js', 'ds.js', 'pagella.js', 'storico.js', 'calendario.js', 'ocr.js', 'controlla.js'].map(f => fs.readFileSync(path.join(www, f), 'utf8')).join('\n;\n');
 const LU = JSON.parse(fs.readFileSync(path.join(__dirname, 'formazioni_g12.json'), 'utf8'));
 let fail = 0;
 
@@ -164,5 +164,19 @@ if (!/"card":true/.test(globalThis.__lastLog || '')) { }
   const b = m2(); b.leghe = JSON.stringify([{ ...L2, CAL: L2.CAL.filter(m => m.sa != 16) }]); const y = run('lega: salta la giornata', { now: D('2026-12-16T12:00:00+01:00'), mem: b, extra: '[CURG,DLS,FX.Genoa&&FX.Genoa.ko]' }); if (y) assert.deepStrictEqual(y, [8, '2026-12-26T13:55:00.000Z', null]);
   const c = m2(); delete c['l2:ro_up']; const z = run('lega: incompleta, torna alla nostra', { now: D('2026-12-16T12:00:00+01:00'), mem: c, extra: '[MY,CURG,mod]' }); if (z) assert.deepStrictEqual(z, ['Chiavo Verona', 13, '3-4-3']);
   const e = m2(); e.lega_on = '"base"'; const w = run('lega: aperta la nostra', { now: D('2026-12-16T12:00:00+01:00'), mem: e, extra: '[MY,CURG,CSB,MAXS(),TEAMS.length]' }); if (w) assert.deepStrictEqual(w, ['Chiavo Verona', 13, 1, 5, 10]) }
+/* mercato di gennaio: resta / altra italiana / estero, chi non è più nelle probabili, mercato chiuso, a marzo sparisce */
+{ const V = `(()=>{const o=mkMine(dsBuild()).find(o=>o.x.n=='Varela G.'),v=P.find(p=>p.n=='Varela G.'&&p.o==MY),D=dsAstaData();testo('foglio mercato',JSON.stringify(D.mkt||''));testo('piano',JSON.stringify(D.piano));mkOpen(v.i);testo('scheda mercato',store['#sh']._h);
+    return{on:mkOn(),chiuso:mkClosed(),s:o.s&&[o.s.pr,o.s.pi,o.s.pe].map(x=>+x.toFixed(2)),due:!!(o.s&&o.s.due),di:o.s&&o.di,de:o.s&&o.de,a:o.x.a,a0:o.x.a0,st:v.st,pv:v.pv,xi:ME.xi.includes(v),fuori:D.plan.map(m=>m.y.n),b:D.piano.filter(r=>/^SE VARELA/.test(r[0])).length,sez:vDS().includes('MERCATO DI GENNAIO'),lega:season(0).find(o=>o.t==MY).win}})()`;
+  const t0 = D('2026-12-29T12:00:00+01:00'), M = (label, now, mem) => run('mercato: ' + label, { now, mem: mem || {}, extra: V });
+  for (const n of Object.keys(eval('(()=>{const module={};' + fs.readFileSync(path.join(www, 'mercato.js'), 'utf8').split('/* ---------- stato')[0] + ';return MERC})()').g)) assert.ok(main.includes('"' + n + '"'), 'mercato.js: ' + n + ' non è tra i giocatori');
+  const a = M('stime', t0); if (a) { assert.ok(a.on && a.sez && !a.chiuso && a.b == 3); assert.ok(a.s[0] < 1 && Math.abs(a.s[0] + a.s[1] + a.s[2] - 1) < .011); assert.ok(a.di < -.3 && a.de < a.di, 'perderlo del tutto costa più che vederlo giocare meno'); assert.ok(a.a < a.a0) }
+  const b = M('via dalla Serie A', t0, { mkt: '{"Varela G.":{"s":"est"}}' }); if (b) { assert.deepStrictEqual([b.s, b.st, b.pv, b.xi, b.a, b.b], [[0, 0, 1], 'assente', 0, false, 0, 0]); assert.ok(b.fuori.includes('Varela G.') && b.de < -.3); if (a) assert.ok(b.lega < a.lega - .02, 'senza Varela la lega è più difficile') }
+  const c = M('altra italiana da titolare', t0, { mkt: '{"Varela G.":{"s":"ita","tit":0.85}}' }); if (c) { assert.deepStrictEqual([c.s, c.xi], [[0, 1, 0], true]); assert.ok(Math.abs(c.di) < .6) }
+  const d = M('chiuso, notizie vecchie', D('2027-02-02T12:00:00+01:00')); if (d) assert.deepStrictEqual([d.on, d.chiuso, d.due, d.s, d.a == d.a0], [true, true, true, [1, 0, 0], true]);
+  const e = M('finito a marzo', D('2027-03-05T12:00:00+01:00')); if (e) assert.deepStrictEqual([e.on, e.sez, e.s], [false, false, null]);
+  /* fuori dalle probabili della sua squadra (che ha già 16 nomi) e non infortunato = assente: niente «gioca sempre» dalle presenze */
+  const lgm = [...main.matchAll(/\["([^"]+)", ?"Monza", ?"[PDCA]"/g)].map(m => m[1]).filter(n => n != 'Varela G.').slice(0, 18), pct = {}; lgm.forEach(n => pct[n] = 70);
+  const f = M('fuori dalle probabili', t0, { dati_app: JSON.stringify({ ts: t0, PCT: { g: 12, v: pct, s: lgm.slice(0, 11) }, INJN: { Ostigard: 'infortunato' } }) }); if (f && lgm.length >= 16) assert.deepStrictEqual([f.st, f.pv, f.xi], ['assente', 0, false]);
+  console.log('nomi del Monza nel file:', lgm.length) }
 if (fail) { console.error(fail + ' scenari con errori'); process.exit(1) }
 

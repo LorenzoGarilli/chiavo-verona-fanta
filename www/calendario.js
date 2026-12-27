@@ -114,9 +114,9 @@ function calBuild() {
     const ahead = m.g - CURG + 1;
     /* assenti: chi sarebbe nel suo 11 tipo a rosa sana (per valore quando gioca) e salta questa giornata */
     const hXI = calXI(op, { T: { [op]: R.T[op].map(x => Object.assign({}, x, { v: x.b * Math.min(1, x.a + .3) })) } }),
-      gone = x => { const st = x.p && x.p.st; return m.g == CURG ? st == 'infortunato' || st == 'squalificato' : (LONG.includes(x.n) || st == 'infortunato') && dsMiss(x.n, st) >= ahead },
+      gone = x => { const st = x.p && x.p.st; return m.g == CURG ? st == 'infortunato' || st == 'squalificato' || st == 'assente' : (LONG.includes(x.n) || st == 'infortunato') && dsMiss(x.n, st) >= ahead },
       out = hXI.filter(gone).map(x => sn(x.n));
-    if (out.length) why.push({ w: 2 + 1.2 * out.length, t: `${m.g == CURG ? 'Questa giornata gli mancano' : 'Gli mancano ancora'} ${out.slice(0, 4).join(', ')}${out.length > 4 ? ` e altri ${out.length - 4}` : ''} (infortunat${out.length > 1 ? 'i' : 'o'} o squalificat${out.length > 1 ? 'i' : 'o'}).` });
+    if (out.length) why.push({ w: 2 + 1.2 * out.length, t: `${m.g == CURG ? 'Questa giornata gli mancano' : 'Gli mancano ancora'} ${out.slice(0, 4).join(', ')}${out.length > 4 ? ` e altri ${out.length - 4}` : ''} (infortun${out.length > 1 ? 'i' : 'io'}, squalific${out.length > 1 ? 'he' : 'a'} o mercato).` });
     if (fm && Math.abs(fm.s) >= .6) why.push({ w: 2 + 2 * Math.abs(fm.s), t: `Serie A: incroci ${fm.s > 0 ? 'favorevoli' : 'difficili'} per i tuoi titolari (${sg(fm.s)} punti${(fm.s > 0 ? fm.good : fm.bad).length ? ': ' + (fm.s > 0 ? fm.good : fm.bad).slice(0, 3).join(', ') : ''}).` });
     if (fo && Math.abs(fo.s) >= .6) why.push({ w: 2 + 2 * Math.abs(fo.s), t: `Serie A: incroci ${fo.s > 0 ? 'favorevoli' : 'difficili'} per i suoi titolari (${sg(fo.s)} punti${(fo.s > 0 ? fo.good : fo.bad).length ? ': ' + (fo.s > 0 ? fo.good : fo.bad).slice(0, 3).join(', ') : ''}).` });
     const prev = CAL.find(x => x.ok && x.g < m.g && ((x.h == MY && x.a == op) || (x.a == MY && x.h == op)));
