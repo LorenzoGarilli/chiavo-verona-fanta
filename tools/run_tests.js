@@ -20,20 +20,14 @@ global.document = { addEventListener() {}, createElement: () => ({}), head: { ap
   assert.strictEqual(A.stagione(now), '2026-27');
   assert.strictEqual(A.canonTeam('Hellas Verona', ['Verona', 'Inter']), 'Verona');
   assert.strictEqual(A.canonTeam('Inter Milan', ['Verona', 'Inter']), 'Inter');
-  const up = A.matchLegaf([['Martinez Jo.', 'Inter', 'P', 1, -1, 0, 6, 6, [6]], ['Zè Pedro', 'Cagliari', 'D', 1, 0, 0, 6, 6, [6]]], 'Cagliari',
-    [{ full: 'Zé Pedro', gk: false, pres: 14, gol: 1, ass: 0, mv: 6.1, fm: 6.3, ult: [6, 7, 6.5] }]);
-  assert.deepStrictEqual(Object.keys(up), ['1']); assert.strictEqual(up[1][3], 14);
   const LGr = [['Paz N.', 'Como', 'C', 13, 4, 4, 6, 7.7, [7]], ['Douvikas', 'Como', 'A', 13, 6, 1, 6, 7.5, [7]], ['Butez', 'Como', 'P', 13, -10, 0, 6, 6, [6]], ['Thuram', 'Inter', 'A', 13, 6, 2, 6, 7.4, [7]], ['Martinez L.', 'Inter', 'A', 12, 5, 1, 6, 7.2, [7]]];
   const rg = A.parseRigoristi('Menu Como Inter Notizie. Rigoristi: Como 1° Nico Paz 2° Anastasios Douvikas — Inter 1° Lautaro Martinez 2° Marcus Thuram. Altre notizie', LGr, ['Como', 'Inter']);
   assert.deepStrictEqual(rg, { Como: ['Paz N.', 'Douvikas'], Inter: ['Martinez L.', 'Thuram'] });
-  const sp = (cls, n) => ({ classList: { contains: c => c == cls }, nextSibling: { textContent: n + ' ' } });
   /* xGstats: abbinamento nomi (lettere speciali, nomi doppi, cognomi uguali, portieri finti) */
   const xr = [{ full: 'Giovanni Di Lorenzo', url: '/p/1', gk: false, min: 900, xg: 0.5, ass: 1 }, { full: 'Lorenzo Lucca', url: '/p/2', gk: false, min: 300, xg: 2, ass: 0 },
     { full: 'Frank Anguissa', url: '/p/3', gk: false, min: 800, xg: 1, ass: 2 }, { full: 'Rasmus Højlund', url: '/p/4', gk: false, min: 700, xg: 4, ass: 1 }, { full: 'Alex Meret', url: '/p/5', gk: true, min: 900, xg: null, ass: 0 }];
   const xm = A.matchXgs([['Di Lorenzo', 'Napoli', 'D'], ['Zambo Anguissa', 'Napoli', 'C'], ['Hojlund', 'Napoli', 'A'], ['Meret', 'Napoli', 'P'], ['Lucca', 'Napoli', 'A']], 'Napoli', xr);
   assert.deepStrictEqual(Object.keys(xm).length, 5); assert.strictEqual(xm['di lorenzo|napoli'][3], '/p/1'); assert.strictEqual(xm['zambo anguissa|napoli'][3], '/p/3'); assert.strictEqual(xm['hojlund|napoli'][1], 4);
-  assert.deepStrictEqual(A.legafCards({ querySelectorAll: () => [sp('g', 3), sp('r', 1)], getAttribute: () => '6' }), { y: 3, rd: 1 });
-  assert.strictEqual(A.matchLegaf([['Zè Pedro', 'Cagliari', 'D', 1, 0, 0, 6, 6, [6]]], 'Cagliari', [{ full: 'Zé Pedro', gk: false, pres: 14, gol: 1, ass: 0, mv: 6.1, fm: 6.3, ult: [6], y: 2, rd: 0 }])[0][9].join(), '2,0');
   /* probabilità di avere un voto: titolare = % piena; riserva taglio 55%, che sparisce per chi prende quasi sempre voto */
   assert.strictEqual(A.pctPv('X', 90), .9); assert.strictEqual(A.pctPv('X', 60), .6 * .75); assert.ok(Math.abs(A.pctPv('X', 90, null, 'A') - .92) < 1e-9); assert.strictEqual(A.pctPv('X', 100, null, 'C'), 1);
   /* portieri: la % è già quella da titolare, niente taglio da panchina */

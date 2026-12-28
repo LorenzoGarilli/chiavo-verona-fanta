@@ -1,6 +1,6 @@
 /* web_dati.js — per la web app (iPhone): esegue "Aggiorna" dell'app in un browser sul server di GitHub
    e salva il risultato (localStorage.dati_app) in un file dati.json che la web app scarica.
-   Nel browser del telefono i siti (fantacalcio.it, LEGAF, xGstats) non si possono leggere (CORS):
+   Nel browser del telefono i siti (fantacalcio.it, xGstats) non si possono leggere (CORS):
    qui le richieste le fa il server, con gli stessi parser dell'app (nessun codice duplicato).
    Uso: node tools/web_dati.js <cartella www> <file di uscita> [url del dati.json precedente] */
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');

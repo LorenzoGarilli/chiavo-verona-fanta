@@ -2,6 +2,8 @@
 
 Tutte su claude.ai, fuso Europe/Rome, approvazione automatica, notifiche push.
 
+**Le attività 1–3 sono spente**: riguardavano la vecchia pagina su claude.ai, con le fonti di allora (LEGAF, statz.ai, StatMuse) che l'app non usa più. Il testo resta solo come storico. È accesa la n. 4 (mercato di gennaio).
+
 ## 1. Prepara la giornata Fanta Dashboard
 - id: `trig_01MNpEnye5VEwwk2NYutu3wu`
 - orario: `CRON_TZ=Europe/Rome 40 9 * * *`

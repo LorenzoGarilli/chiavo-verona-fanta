@@ -1,7 +1,7 @@
 name: Web app (iPhone)
 
 # Pubblica l'app su GitHub Pages e prepara dati.json eseguendo "Aggiorna" sul server
-# (il browser dell'iPhone non può leggere fantacalcio.it, LEGAF e xGstats: CORS).
+# (il browser dell'iPhone non può leggere fantacalcio.it e xGstats: CORS).
 # Ogni 2 ore da venerdì a lunedì (partite e voti), ogni 6 ore negli altri giorni.
 on:
   push:

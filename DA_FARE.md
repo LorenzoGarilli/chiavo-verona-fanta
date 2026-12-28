@@ -11,10 +11,6 @@ Ultimo aggiornamento: 28 dicembre 2026.
 | **Data dell'asta di riparazione** | Chiesta, mai comunicata | Serve per decidere quando preparare l'«asta dal vivo» |
 | **Regole dell'asta di riparazione** | Non note | Quanti cambi si possono fare, se i crediti di chi va all'estero vengono restituiti e quanti crediti ci sono davvero (l'app calcola 12) |
 
-## Da provare nel modello (28/12)
-
-- **Voto di chi segna**: nei voti veri delle giornate 1–16 chi segna prende in media 7,11 di voto puro, gli altri 5,87 (+1,2); in `evt` il gol alza il voto solo di 0,5 (la media del giocatore resta giusta, ma le giornate da gol sono un po' troppo basse e quelle senza un po' troppo alte). Da correggere e ricontrollare sulle giornate passate prima di pubblicare.
-
 ## Mercato di gennaio (27/12)
 
 - **Notizie**: le aggiorna un'attività programmata ogni mattina (`attivita_automatiche.md`, n. 4). Pubblicate con la v1.0.66; prima esecuzione il 28/12 riuscita (25 ricerche, circa 5 minuti). Legge solo i riassunti delle ricerche, perché i siti dei giornali sono bloccati dalla rete dell'ambiente. Da controllare: la prima esecuzione all'orario (29/12, 7:43), nei primi giorni che le percentuali abbiano senso, il 4 febbraio che si sia spenta da sola.
@@ -63,7 +59,8 @@ Regola: niente doppioni dell'app Leghe (live, parziali, notifiche).
 - 27/12: mercato di gennaio nel DS (rischi, cosa comprare nei tre casi, arrivi, foglio Excel) e stato «assente» per chi non è più nelle probabili della sua squadra.
 - 27/12: scartato il confronto fisso «consiglio contro scelta» (con pochi ballottaggi a giornata non dice niente di affidabile).
 - 23/12: revisione totale (ruoli di Leghe, giocatori mancanti, modificatore nei punti del live, infortuni lunghi, apertura 3 volte più veloce) e grafica uniforme.
-- 22/12: LEGAF solo di riserva, portieri della stessa squadra corretti nella simulazione.
+- 28/12: voto di chi segna, medie di ruolo e incertezza della simulazione corretti sui voti veri; tolta LEGAF (una sola fonte per le statistiche: fantacalcio.it).
+- 22/12: portieri della stessa squadra corretti nella simulazione.
 - 21/12: verifica del modello sulle giornate 1–13, calendario completo di Serie A.
 - 17/12: medie da fantacalcio.it, classifica con media e fortuna, Excel d'asta con crediti.
 - 13/12 (v1.0.28-1.0.30): Santos non più fuori per un dato vecchio; modulo a parità per vittorie; Cambi dalla panchina nel live; gol successivi; Chi è più forte a testa; avvisi di Aggiorna; rose datate nel DS; compagni di squadra collegati; taratura del modificatore sui voti puri veri.
@@ -74,11 +71,11 @@ Regola: niente doppioni dell'app Leghe (live, parziali, notifiche).
 
 - Aggiornamento automatico della parte web: **verificato sul telefono con la v1.0.18** (12/12). Le versioni 1.0.14-1.0.17 sono state installate a mano (mancava l'impronta SHA-256 richiesta dal plugin).
 
-- Forza delle squadre di Serie A aggiornata dalla classifica LEGAF (gol fatti/subiti) e scheda Partita rifatta (11/12).
+- Forza delle squadre di Serie A aggiornata dalla classifica (gol fatti/subiti) e scheda Partita rifatta (11/12).
 
 - «Controlla la mia formazione» (11/12): screenshot della formazione di Leghe → verdetto con errori, panchina, scambi e modulo. Provato sulla copia dello screenshot vero.
 
-- Cartellini per giocatore (LEGAF) e rigoristi (fantacalcio.it, dal telefono) nel modello (11/12).
+- Cartellini per giocatore e rigoristi (fantacalcio.it, dal telefono) nel modello (11/12).
 
 - Grafica più snella (11/12): Partita senza testi lunghi e senza Mister; Formazione senza "Da evitare", ballottaggi solo se davvero in bilico (max 2), "Perché questa formazione" in 3-4 righe, avvisi solo se servono; Altro → Rosa nuova e compatta (`vRosa`: rosa per reparto, infermeria, gol vs xG); DS con 3 svincolati e 2 scambi, nota finale corta.
 - "Aggiorna" funziona sul telefono (confermato dall'utente l'11/12).

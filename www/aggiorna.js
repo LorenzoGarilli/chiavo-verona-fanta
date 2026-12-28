@@ -1,6 +1,6 @@
 /* aggiorna.js — "Aggiorna": scarica i dati veri e li applica all'app.
-   Fonti: fantacalcio.it (probabili formazioni, % titolarità, infortuni, squalifiche, orari, voti)
-          legaf.it (presenze, gol, assist, media voto, fantamedia, ultimi voti).
+   Fonti: fantacalcio.it (probabili formazioni, % titolarità, infortuni, squalifiche, orari, voti, presenze, gol, assist, cartellini,
+          media voto e fantamedia, ultimi voti, rigoristi) e xGstats.com (xG, xA, classifica di Serie A).
    Nell'APK le richieste passano dal telefono (CapacitorHttp), quindi niente limiti CORS.
    I dati scaricati stanno in localStorage['dati_app'] e vengono applicati all'avvio da applyDati(),
    chiamata da index.html subito dopo le costanti dei dati.
@@ -146,60 +146,22 @@ function parseVoti(doc) {
       V.push({ n: a.textContent.trim(), t: team, v, fv: v == null ? null : fv, note: v == null ? 'senza voto' : nt.join(', ') }) }) });
   return V }
 
-/* ---------- LEGAF: statistiche per squadra ---------- */
-function parseLegafTeam(doc) {
-  let team = null; doc.querySelectorAll('script[type="application/ld+json"]').forEach(s => { try { const j = JSON.parse(s.textContent); if (j['@type'] == 'SportsTeam') team = j.name } catch (e) {} });
-  const R = [];
-  doc.querySelectorAll('tbody tr[data-o]').forEach(tr => {
-    if (tr.classList.contains('sqt-rep')) return; const b = tr.querySelector('a b'); if (!b) return;
-    const c = l => tr.querySelector(`td[data-l="${l}"]`), dv = el => el ? num(el.getAttribute('data-v')) : null;
-    const gk = !!c('Gol sub.'), pres = dv(c('Pres.')) || 0;
-    const ult = [...tr.querySelectorAll('.sqt-voti i')].map(i => num(i.textContent)).filter(v => v != null);
-    const { y, rd } = legafCards(c('Cart.'));
-    R.push({ full: b.textContent.trim(), gk, pres, y, rd, gol: gk ? -(dv(c('Gol sub.')) || 0) : (dv(c('Gol')) || 0), ass: dv(c('Ass.')) || 0,
-      mv: dv(c('MV')), fm: dv(c('FM')), ult: ult.slice(-3) }) });
-  return { team, rows: R } }
-/* classifica di Serie A (pagina /serie-a di LEGAF): la tabella con le colonne PG, GF, GS → partite, gol fatti, gol subiti */
-function parseClassifica(doc) {
-  const out = {};
-  doc.querySelectorAll('table').forEach(tb => {
-    const th = [...tb.querySelectorAll('th')].map(x => x.textContent.trim()), iP = th.indexOf('PG'), iF = th.indexOf('GF'), iS = th.indexOf('GS');
-    if (iP < 0 || iF < 0 || iS < 0) return;
-    tb.querySelectorAll('tbody tr').forEach(tr => { const td = [...tr.querySelectorAll('td')], a = tr.querySelector('.c-sq a') || tr.querySelector('a'); if (!a || td.length <= iS) return;
-      const v = [iP, iF, iS].map(i => parseInt(td[i].textContent)); if (v.every(x => x >= 0)) out[a.textContent.trim()] = v }) });
-  return out }
-/* cartellini: <span class="sqt-cart g"></span>3 <span class="sqt-cart r"></span>1 (data-v = gialli + 3 × rossi) */
-function legafCards(td) {
-  if (!td) return { y: null, rd: null }; let y = 0, rd = 0, any = false;
-  td.querySelectorAll('.sqt-cart').forEach(sp => { any = true; const n = parseInt(String(sp.nextSibling && sp.nextSibling.textContent || '').trim()) || 0; if (sp.classList.contains('r')) rd += n; else y += n });
-  if (!any) y = num(td.getAttribute('data-v')) || 0;
-  return { y, rd } }
-/* aggancia le righe LEGAF alle righe di LG (stesso ordine: gli indici di LMAP e XGD restano validi) */
-function matchLegaf(lgRows, teamName, rows) {
-  const upd = {}, tok = s => nz(s).split(' ').filter(w => w.length >= 3);
-  lgRows.forEach((r, i) => {
-    if (nz(r[1]) != nz(teamName)) return; const t = tok(r[0]); if (!t.length) return;
-    const c = rows.filter(x => { const f = tok(x.full); return t.every(w => f.includes(w)) && x.gk == (r[2] == 'P') });
-    if (c.length != 1 || !c[0].pres) return; const x = c[0];
-    upd[i] = [r[0], r[1], r[2], x.pres, x.gol, x.ass, x.mv != null ? +x.mv.toFixed(2) : r[6], x.fm != null ? +x.fm.toFixed(2) : r[7], x.ult.length ? x.ult : r[8]].concat(x.y != null ? [[x.y, x.rd]] : []) });
-  return upd }
-
+/* ---------- statistiche dei giocatori ---------- */
 /* statistiche di fantacalcio.it (/statistiche-serie-a): una pagina con tutti i giocatori. Sono i voti che usa Leghe,
-   quindi media voto e fantamedia vere della lega. LEGAF ha voti suoi, più «schiacciati» (Malen 8,05 contro 9,64):
-   da qui prendiamo partite a voto, gol, gol subiti, assist, cartellini, MV e FM; LEGAF resta come riserva.
+   quindi media voto e fantamedia vere della lega: partite a voto, gol, gol subiti, assist, cartellini, MV e FM.
    Righe: [nome, squadra (3 lettere), pv, mv, fm, gol, gs, ass, amm, esp, rp] */
 function parseFcStats(doc) {
   const R = [], g = (tr, k) => { const td = tr.querySelector(`td[data-col-key="${k}"]`); return td ? td.textContent.trim() : '' };
   doc.querySelectorAll('tr.player-row').forEach(tr => { const a = tr.querySelector('a.player-name span') || tr.querySelector('.player-name span'); if (!a) return;
     const pv = parseInt(g(tr, 'pg')) || 0; if (!pv) return; const i = s => parseInt(s) || 0;
     R.push([a.textContent.trim(), g(tr, 'sq').toUpperCase(), pv, num(g(tr, 'mv')), num(g(tr, 'mfv')), i(g(tr, 'gol')), i(g(tr, 'gs')), i(g(tr, 'ass')), i(g(tr, 'amm')), i(g(tr, 'esp')), i(g(tr, 'rp')),
-      /* ruolo classico: è quello di Leghe (LEGAF mette in attacco molte ali che qui sono centrocampisti) */
+      /* ruolo classico: è quello di Leghe */
       ({ p: 'P', d: 'D', c: 'C', a: 'A' })[String(tr.getAttribute('data-filter-role-classic') || '').toLowerCase()] || '']) });
   return R }
-/* applica le statistiche di fantacalcio.it alle righe di LG (stesso formato di LEGAF). Portieri: la fantamedia di fantacalcio.it
+/* applica le statistiche di fantacalcio.it alle righe di LG. Portieri: la fantamedia di fantacalcio.it
    toglie già i gol subiti e non ha la porta inviolata; nel formato di LG la fantamedia del portiere non li toglie e ha la porta
    inviolata (+1 nella lega, CSB): fm = FM + gol subiti a partita + quota stimata di porte inviolate (Poisson sui gol subiti a partita).
-   Gli ultimi voti (LEGAF) vengono spostati della stessa differenza di fantamedia, così la forma resta confrontabile. */
+   Gli ultimi voti vengono spostati della stessa differenza di fantamedia, finché applyULT non mette quelli veri. */
 /* porta inviolata: 1 punto nella nostra lega, 0 in quelle che non ce l'hanno (RULES.cs) */
 const csb = () => typeof CSB == 'number' ? CSB : 1;
 function applyFCS(L) { const D = datiGet(); if (!D || !D.FCS || !D.FCS.v || D.FCS.v.length < 300) return 0;
@@ -224,7 +186,7 @@ function applyFCS(L) { const D = datiGet(); if (!D || !D.FCS || !D.FCS.v || D.FC
 const fcsOkNow = () => { const D = datiGet(); return !!(D && D.FCS && D.FCS.v && D.FCS.v.length >= 300) };
 /* ultimi voti (forma) dalle pagine voti di fantacalcio.it delle giornate finite: D.ULT.r[giornata Serie A] = [[nome, squadra, fantavoto]].
    Portieri nel formato di LG (fantamedia senza gol subiti e con porta inviolata): fantavoto + gol subiti + 1 se porta inviolata.
-   Prende gli ultimi 3 voti di ogni giocatore delle giornate lette (al posto di quelli di LEGAF). */
+   Prende gli ultimi 3 voti di ogni giocatore delle giornate lette. */
 function ultRows(V, list) { return V.filter(x => x.v != null && x.fv != null).map(x => { const gs = +((x.note || '').match(/(\d+) gol subiti/) || [0, 0])[1];
   return [x.n, canonTeam(x.t, list), x.fv, gs] }) }
 function applyULT(L) { const D = datiGet(); if (!D || !D.ULT || !D.ULT.r) return 0;
@@ -288,7 +250,7 @@ function parseXgsXA(doc, season) {
   const dts = [...doc.querySelectorAll('dt')].filter(inS); if (!dts.length) return null;
   const dt = dts.find(d => d.textContent.trim() == 'Expected assists'); if (!dt) return 0;
   const dd = dt.nextElementSibling, v = dd && (dd.firstElementChild || dd).textContent; const x = xnum(v); return x == null ? null : x }
-/* abbina i giocatori di una squadra alle righe di LG (stesso metodo di LEGAF: tutte le parole del cognome nel nome completo) */
+/* abbina i giocatori di una squadra alle righe di LG (tutte le parole del cognome nel nome completo) */
 const xz = s => nz(String(s || '').replace(/[ıİ]/g, 'i').replace(/[øØ]/g, 'o').replace(/[ðđĐ]/g, 'd').replace(/[łŁ]/g, 'l').replace(/[æÆ]/g, 'ae').replace(/ß/g, 'ss'));
 function matchXgs(lgRows, teamName, rows) {
   const out = {}, tok = s => xz(s).split(' ').filter(w => w.length >= 3);
@@ -342,10 +304,9 @@ function applyDati() {
     if (D.MV && D.MV.p && typeof RO != 'undefined') { const RL = {}; for (const t in RO) RO[t].forEach(x => RL[x[0]] = x[2]); MVP = D.MV.p; MVR = mvStats(MVP, n => RL[n]); MVR.g = (D.MV.done || []).length }
     if (D.DUPD) DUPD = D.DUPD;
     if (D.VOTES && D.VOTES.g == CURG) { repl(VOTES, D.VOTES.v); fixSV(VOTES); csBonus(VOTES); VUPD = D.VUPD || VUPD }
-    if (D.LG) for (const i in D.LG) if (LG[i] && LG[i][0] == D.LG[i][0]) LG[i] = D.LG[i];
     /* forza delle squadre: partite e gol fatti/subiti aggiornati dalla classifica; gli xG di squadra restano quelli del file
        ma riscalati sulle partite giocate (stessa media a partita), così la forza = metà gol veri, metà xG */
-    const TB = D.XGS && D.XGS.T && (!D.TAB || D.XGS.ts > D.TAB.ts) ? (() => { const v = {}; for (const t in D.XGS.T) v[t] = D.XGS.T[t].slice(0, 3); return { v } })() : D.TAB;
+    const TB = D.XGS && D.XGS.T ? (() => { const v = {}; for (const t in D.XGS.T) v[t] = D.XGS.T[t].slice(0, 3); return { v } })() : null;
     if (TB && TB.v && typeof XS == 'object') for (const t in TB.v) { const x = XS[t], [pg, gf, gs] = TB.v[t]; if (!x || !(pg > 0) || pg < x[0]) continue; const k = pg / x[0];
       XS[t] = [pg, gf, gs, +(x[3] * k).toFixed(2), +(x[4] * k).toFixed(2)].concat(x.slice(5).map(v => Math.round(v * k))) }
     /* xG di squadra di xGstats (stessa media a partita, sulle partite che ha XS) */
@@ -361,10 +322,9 @@ function gkNames() { const S = new Set(); try { for (const t in RO) RO[t].forEac
 function csBonus(V, gk) { if (!csb()) return V; gk = gk || gkNames();
   for (const n in V) { const x = V[n]; if (!x || x.cs || x.v == null || x.fv == null || !gk.has(n)) continue;
     if (/gol subit/i.test(x.n || '')) continue; x.fv = Math.round((x.fv + 1) * 10) / 10; x.cs = 1; x.n = (x.n ? x.n + ', ' : '') + 'porta inviolata +1' } return V }
-function applyLGX(L) { const D = datiGet(); if (D && D.LGX && D.LGX.length) { L.length = 0; D.LGX.forEach(x => L.push(x)) } }
 
 /* ---------- Aggiorna ---------- */
-const FC = 'https://www.fantacalcio.it', LF = 'https://legaf.it';
+const FC = 'https://www.fantacalcio.it';
 /* web app (iPhone, window.WEBAPP): il browser non può leggere i siti (CORS). I dati li prepara GitHub ogni poche ore
    eseguendo questo stesso Aggiorna sul server (tools/web_dati.js) e li pubblica in dati.json accanto all'app.
    Risultati di lega (CALR): in dati.json ci sono quelli di tools/risultati_lega.json, uguali per tutti; se la stessa partita
@@ -454,26 +414,10 @@ async function aggiornaTutto(say) {
   if (!D.FCS || now - D.FCS.ts > 6 * 3600e3 || !(D.FCS.v && D.FCS.v[0] && D.FCS.v[0].length > 11)) {
     say('Leggo medie e fantamedie da fantacalcio.it…');
     try { const R = parseFcStats(toDoc(await getText(FC + '/statistiche-serie-a'))); if (R.length < 300) throw new Error('pagina cambiata'); D.FCS = { ts: now, v: R } }
-    catch (e) { warn.push('fantamedie di fantacalcio.it non lette (provo LEGAF)') } }
+    catch (e) { warn.push('statistiche di fantacalcio.it non lette (' + e.message + ')' + (D.FCS ? ': restano quelle del ' + fmtNow(D.FCS.ts) : '')) } }
 
-  /* 3. statistiche LEGAF (al massimo una volta ogni 12 ore: sono 20 pagine) */
-  /* dal 22/12 solo di riserva: statistiche da fantacalcio.it, ultimi voti dalle pagine voti, classifica da xGstats.
-     Si legge solo se mancano le statistiche di fantacalcio.it, e un errore qui non è più un avviso se quelle ci sono. */
-  const fcsOk = D.FCS && D.FCS.v && D.FCS.v.length >= 300 && now - D.FCS.ts < 3 * 86400e3;
-  if (!fcsOk && (!D.LGts || now - D.LGts > 12 * 3600e3 || D.LGv != 3)) {
-    say('Leggo le statistiche da LEGAF…');
-    try {
-      const idx = await getText(LF + '/serie-a'), slugs = [...new Set((idx.match(/href="\/serie-a\/[a-z0-9_]+"/g) || []).map(s => s.slice(6, -1)))];
-      if (slugs.length < 15) throw new Error('pagina cambiata');
-      try { const C = parseClassifica(toDoc(idx)), v = {}; for (const t in C) v[canonTeam(t, list)] = C[t]; if (Object.keys(v).length >= 18) D.TAB = { ts: now, v } } catch (e) {}
-      const upd = {}, lgx = LGX.map(r => r.slice()); let done = 0;
-      const one = async s => { try { const T = parseLegafTeam(toDoc(await getText(LF + s))); if (!T.team || !T.rows.length) return;
-        const tn = canonTeam(T.team, list); Object.assign(upd, matchLegaf(LG, tn, T.rows));
-        const ux = matchLegaf(lgx, tn, T.rows); for (const i in ux) lgx[i] = ux[i] } catch (e) {} finally { done++; say(`Leggo le statistiche da LEGAF… ${done}/${slugs.length}`) } };
-      for (let i = 0; i < slugs.length; i += 5) await Promise.all(slugs.slice(i, i + 5).map(one));
-      if (Object.keys(upd).length < 100) throw new Error('trovati pochi giocatori');
-      D.LG = Object.assign(D.LG || {}, upd); D.LGX = lgx; D.LGts = now; D.LGv = 3;
-    } catch (e) { warn.push('statistiche non lette né da fantacalcio.it né da LEGAF (' + e.message + ')') } }
+  /* dati di una vecchia fonte di riserva, tolta il 28/12: si cancellano dal telefono */
+  for (const k of ['LG', 'LGX', 'TAB', 'LGts', 'LGv']) delete D[k];
 
   /* 3b. xG e xA da xGstats.com (squadre ogni 12 ore; xA dalla pagina di ogni giocatore delle rose, a rate) */
   if (!D.XGS || now - D.XGS.ts > 12 * 3600e3 || D.XGSv != 1) {
@@ -510,17 +454,17 @@ async function aggiornaTutto(say) {
     if (!ok) warn.push('rigoristi non letti') }
 
   D.ts = now; D.WARN = { ts: now, v: warn.slice() }; datiSet(D);
-  if (warn.length >= 2 && !D.PCT && !D.VOTES && !D.LG && !D.XGS) throw new Error(warn.join('; '));
+  if (warn.length >= 2 && !D.PCT && !D.VOTES && !D.FCS && !D.XGS) throw new Error(warn.join('; '));
   return { warn } }
 
 /* testo per il pannello Aggiorna e per la testata */
-function statTs(D) { return D ? Math.max(D.FCS ? D.FCS.ts : 0, D.LGts || 0) || null : null }
-function updStatLine() { const D = datiGet(), ts = statTs(D); return ts ? 'Aggiornate: ' + fmtNow(ts) + '. Fonte: fantacalcio.it' + (D.FCS ? '' : ' (LEGAF di riserva)') + '.' + (D.XGS ? ' xG, xA e classifica: xGstats.com.' : ' Gli xG restano quelli del file iniziale.') : 'Quelle del file iniziale.' }
+function statTs(D) { return D && D.FCS ? D.FCS.ts : null }
+function updStatLine() { const D = datiGet(), ts = statTs(D); return ts ? 'Aggiornate: ' + fmtNow(ts) + '. Fonte: fantacalcio.it.' + (D.XGS ? ' xG, xA e classifica: xGstats.com.' : ' Gli xG restano quelli del file iniziale.') : 'Quelle del file iniziale.' }
 /* in fondo al pannello Aggiorna: fonti dei dati e credito con link a xGstats (richiesto dal sito per usare i dati) */
 function updFonti() { const D = datiGet(), x = D && D.XGS ? fmtNow(D.XGS.ts) : null;
-  return `<div class="ufonti"><b>Da dove arrivano i dati</b><p>Statistiche e voti dei giocatori, probabili formazioni, infortuni e rigoristi: fantacalcio.it. LEGAF solo di riserva, se fantacalcio.it non risponde.</p>
+  return `<div class="ufonti"><b>Da dove arrivano i dati</b><p>Statistiche e voti dei giocatori, probabili formazioni, infortuni e rigoristi: fantacalcio.it.</p>
   <p>xG e xA di giocatori e squadre e classifica di Serie A: i dati arrivano da ${xgsLink('/leagues/serie-a', 'xGstats.com')}${x ? ' (letti il ' + x + ')' : ''}. Grazie a xGstats per il permesso di usarli.</p></div>` }
 function updAge() { const D = datiGet(); if (!D || !D.ts) return 'dati del ' + String(DUPD).split(',')[0];
   const m = Math.round((Date.now() - D.ts) / 60e3); return m < 2 ? 'dati di adesso' : m < 60 ? `dati di ${m} min fa` : m < 1440 ? `dati di ${Math.round(m / 60)} h fa` : 'dati del ' + fmtNow(D.ts).split(',')[0] }
 
-if (typeof module != 'undefined') module.exports = { mergeCALR, parseFcStats, applyFCS, ultRows, applyULT, mvAdd, mvStats, staleInfo, pctPv, fixSV, vok, csBonus, updFonti, xgsLink, parseXgsLeague, parseXgsTeam, parseXgsXA, matchXgs, applyXGS, parseClassifica, parseRigoristi, legafCards, parseItDate, romeISO, romeOff, stagione, canonTeam, matchLegaf, nz };
+if (typeof module != 'undefined') module.exports = { mergeCALR, parseFcStats, applyFCS, ultRows, applyULT, mvAdd, mvStats, staleInfo, pctPv, fixSV, vok, csBonus, updFonti, xgsLink, parseXgsLeague, parseXgsTeam, parseXgsXA, matchXgs, applyXGS, parseRigoristi, parseItDate, romeISO, romeOff, stagione, canonTeam, nz };
