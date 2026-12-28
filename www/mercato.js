@@ -203,9 +203,9 @@ function mkCard(R, fa) {
   const L = mkMine(R), risk = mkRisk(R, L);
   /* in evidenza chi può muoversi davvero (almeno 1 volta su 5) o pesa molto; chi quasi sicuramente resta in una riga di etichette */
   const top = risk.filter(o => o.s.sure || o.q >= .2 || o.ev <= -.15 || (o.s.due && o.ev <= -.05)), low = risk.filter(o => !top.includes(o)), none = L.filter(o => !risk.includes(o));
-  const c = mkT('close'), now = Date.now(), days = Math.max(1, Math.ceil((c - now) / 864e5)), old = now - mkT('ts') > 4 * 864e5 && !mkClosed(), nw = mkNew();
+  const c = mkT('close'), now = Date.now(), days = Math.round((new Date(c).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / 864e5), old = now - mkT('ts') > 4 * 864e5 && !mkClosed(), nw = mkNew();
   const head = mkClosed() ? (mkT('ts') < c ? 'Mercato chiuso. Tocca chi era a rischio e segna com’è finita: il piano d’asta si aggiorna.' : 'Mercato chiuso: qui trovi com’è finita.')
-    : now < mkT('open') ? `Apre ${mkDay(mkT('open'))}, chiude lunedì 1 febbraio alle 20. Se potete, fate l’asta dopo.` : `Chiude lunedì 1 febbraio alle 20: ${days == 1 ? 'manca un giorno' : 'mancano ' + days + ' giorni'}. Se potete, fate l’asta dopo.`;
+    : now < mkT('open') ? `Apre ${mkDay(mkT('open'))}, chiude lunedì 1 febbraio alle 20. Se potete, fate l’asta dopo.` : `Chiude lunedì 1 febbraio alle 20: ${days < 1 ? 'è l’ultimo giorno' : days == 1 ? 'manca un giorno' : 'mancano ' + days + ' giorni'}. Se potete, fate l’asta dopo.`;
   const chips = xs => xs.map(o => `<button class="mkc" onclick="mkOpen(${o.x.p.i})">${xesc(sn(o.x.n))}${o.s && !o.s.sure && !o.s.due && o.s.pr < .995 ? ` <span class="mut">${mkPc(o.s.pr)}</span>` : ''}</button>`).join('');
   /* stelle prima: ordine per quanto perderesti se andassero via */
   low.sort((a, b) => a.de - b.de); none.sort((a, b) => 'PDCA'.indexOf(a.x.r) - 'PDCA'.indexOf(b.x.r) || b.x.v - a.x.v);
