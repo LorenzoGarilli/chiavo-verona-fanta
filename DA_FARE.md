@@ -1,7 +1,7 @@
 # Da fare — Chiavo Verona · Fanta
 
 Lista delle cose rimaste in sospeso, con il motivo. Si aggiorna ogni volta che si chiude o si rimanda qualcosa.
-Ultimo aggiornamento: 27 dicembre 2026.
+Ultimo aggiornamento: 28 dicembre 2026.
 
 ## Bloccate (serve qualcosa prima)
 
@@ -13,7 +13,7 @@ Ultimo aggiornamento: 27 dicembre 2026.
 
 ## Mercato di gennaio (27/12)
 
-- **Notizie**: le aggiorna un'attività programmata ogni mattina (`attivita_automatiche.md`, n. 4). Da controllare nei primi giorni che le percentuali abbiano senso; il 3 febbraio che si sia spenta da sola.
+- **Notizie**: le aggiorna un'attività programmata ogni mattina (`attivita_automatiche.md`, n. 4). Pubblicate con la v1.0.66; prima esecuzione il 28/12 riuscita (25 ricerche, circa 5 minuti). Legge solo i riassunti delle ricerche, perché i siti dei giornali sono bloccati dalla rete dell'ambiente. Da controllare: la prima esecuzione all'orario (29/12, 7:43), nei primi giorni che le percentuali abbiano senso, il 4 febbraio che si sia spenta da sola.
 - Gli arrivi dall'estero non hanno un voto atteso: finché non giocano in Serie A non ci sono dati per stimarlo.
 - Dopo la chiusura: controllare che fantacalcio.it dia la squadra nuova a chi si è mosso.
 
