@@ -11,6 +11,10 @@ Ultimo aggiornamento: 28 dicembre 2026.
 | **Data dell'asta di riparazione** | Chiesta, mai comunicata | Serve per decidere quando preparare l'«asta dal vivo» |
 | **Regole dell'asta di riparazione** | Non note | Quanti cambi si possono fare, se i crediti di chi va all'estero vengono restituiti e quanti crediti ci sono davvero (l'app calcola 12) |
 
+## Da provare nel modello (28/12)
+
+- **Voto di chi segna**: nei voti veri delle giornate 1–16 chi segna prende in media 7,11 di voto puro, gli altri 5,87 (+1,2); in `evt` il gol alza il voto solo di 0,5 (la media del giocatore resta giusta, ma le giornate da gol sono un po' troppo basse e quelle senza un po' troppo alte). Da correggere e ricontrollare sulle giornate passate prima di pubblicare.
+
 ## Mercato di gennaio (27/12)
 
 - **Notizie**: le aggiorna un'attività programmata ogni mattina (`attivita_automatiche.md`, n. 4). Pubblicate con la v1.0.66; prima esecuzione il 28/12 riuscita (25 ricerche, circa 5 minuti). Legge solo i riassunti delle ricerche, perché i siti dei giornali sono bloccati dalla rete dell'ambiente. Da controllare: la prima esecuzione all'orario (29/12, 7:43), nei primi giorni che le percentuali abbiano senso, il 4 febbraio che si sia spenta da sola.
