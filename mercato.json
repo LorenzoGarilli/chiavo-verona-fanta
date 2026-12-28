@@ -1,0 +1,448 @@
+{
+ "ts": "2026-12-27",
+ "g": {
+  "Varela G.": {
+   "t": "Monza",
+   "ita": 0.25,
+   "to": "Napoli",
+   "tit": 0.45,
+   "est": 0.1,
+   "tx": "Il Monza vorrebbe venderlo a gennaio e tenerlo fino a giugno. L’Inter lo aspetterebbe, il Napoli lo vuole subito: lì davanti c’è Hojlund.",
+   "src": [
+    [
+     "DAZN",
+     "https://www.dazn.com/it-IT/news/calcio/il-monza-puo-cedere-varela-a-gennaio-e-tenerlo-fino-a-giugno/1r2xzk3c1ysa21wb5ator7w4em"
+    ],
+    [
+     "Azzurrissimo",
+     "https://azzurrissimo.it/attacco-il-napoli-prova-laffondo-su-varela-ma-occhio-allinter/"
+    ],
+    [
+     "Forza Monza",
+     "https://www.forzamonza.it/2026/12/21/monza-mercato-bloccato-mancano-15-milioni/"
+    ]
+   ]
+  },
+  "Dodò": {
+   "t": "Fiorentina",
+   "ita": 0.4,
+   "to": "Napoli, Milan o Juventus",
+   "tit": 0.55,
+   "est": 0.35,
+   "toE": "Atlético Madrid",
+   "tx": "Contratto in scadenza a giugno: la Fiorentina vuole venderlo adesso per non perderlo gratis.",
+   "src": [
+    [
+     "TuttoMercatoWeb",
+     "https://www.tuttomercatoweb.com/serie-a/fiorentina-dodo-resta-caso-scadenza-gennaio-vuole-partire-punto-2293261"
+    ],
+    [
+     "Mondo Napoli",
+     "https://www.mondonapoli.it/calciomercato/2026/12/04/napoli-dodo-fiorentina-mercato-gennaio/"
+    ]
+   ]
+  },
+  "Vitinha O.": {
+   "t": "Genoa",
+   "ita": 0.45,
+   "to": "Cagliari",
+   "tit": 0.6,
+   "est": 0.05,
+   "tx": "Il Genoa sta per prendere Lucca e il Cagliari cerca una punta: lì giocherebbe di più.",
+   "src": [
+    [
+     "Telenord",
+     "https://telenord.it/genoa-ballottaggio-lucca-dovbyk-lattacco-vitinha-mirino-113044"
+    ],
+    [
+     "TuttoCagliari",
+     "https://www.tuttocagliari.net/mercato/genoa-prepara-colpo-attacco-via-vitinha-lucca-dovbyk-191743"
+    ]
+   ]
+  },
+  "Cancellieri": {
+   "t": "Lazio",
+   "ita": 0.15,
+   "to": "Parma, Fiorentina o Torino",
+   "tit": 0.55,
+   "est": 0.1,
+   "toE": "Olympiacos",
+   "tx": "Contratto in scadenza a giugno. Ma la Lazio ha il mercato in entrata bloccato: se lo cede non lo sostituisce.",
+   "src": [
+    [
+     "LazioNews24",
+     "https://www.lazionews24.com/cancellieri-possibile-cessione-gennaio-possibile-formula/"
+    ]
+   ]
+  },
+  "Konè M.": {
+   "t": "Roma",
+   "est": 0.1,
+   "toE": "Premier League o PSG",
+   "tx": "Il Chelsea si è tirato indietro e la Roma non vuole venderlo adesso: più facile in estate.",
+   "src": [
+    [
+     "Voce Giallorossa",
+     "https://www.vocegiallorossa.it/calciomercato/calciomercato-roma-kone-gennaio-chelsea-real-madrid-70-milioni-288557"
+    ],
+    [
+     "Forzaroma",
+     "https://www.forzaroma.info/calciomercato-as-roma/mercato-roma-dallinghilterra-il-chelsea-esclude-offerte-per-kone-e-gittens-va-verso-la-permanenza/"
+    ]
+   ]
+  },
+  "Koopmeiners": {
+   "t": "Juventus",
+   "est": 0.1,
+   "tx": "In autunno era in vendita, poi Spalletti l’ha recuperato e la Juventus ora punta su di lui.",
+   "src": [
+    [
+     "TuttoJuve",
+     "https://www.tuttojuve.com/calciomercato/juve-acquisto-centrocampo-gennaio-bianconeri-puntano-koopmeiners-804273"
+    ],
+    [
+     "Virgilio",
+     "https://www.virgilio.it/sport/juventus-spalletti-ha-rigenerato-koopmeiners-e-aspetta-scamacca-bomber-pigro-che-ha-tutto-983389"
+    ]
+   ]
+  },
+  "Cambiaso": {
+   "t": "Juventus",
+   "est": 0.1,
+   "toE": "Barcellona o Manchester United",
+   "tx": "Se ne parlava in autunno, nessuna offerta ufficiale. A dicembre niente di nuovo.",
+   "src": [
+    [
+     "TuttoJuve",
+     "https://www.tuttojuve.com/calciomercato/juventus-barcellona-torna-cambiaso-offerta-25-scambio-balde-posizione-bianconeri-800251"
+    ]
+   ]
+  },
+  "Adams C.": {
+   "t": "Torino",
+   "est": 0.07,
+   "ita": 0.03,
+   "tit": 0.6,
+   "tx": "Contratto in scadenza a giugno: il Torino lavora al rinnovo.",
+   "src": [
+    [
+     "Calcionews24",
+     "https://www.calcionews24.com/torino-che-adams-punta-rientro-tema-rinnovo-mercato/"
+    ]
+   ]
+  },
+  "Malen": {
+   "t": "Roma",
+   "est": 0.05,
+   "toE": "Manchester United",
+   "tx": "Lo United lo segue, ma la Roma lo ritiene incedibile e prepara il rinnovo.",
+   "src": [
+    [
+     "TuttoMercatoWeb",
+     "https://www.tuttomercatoweb.com/serie-a/roma-prepara-rinnovo-malen-pagato-rosa-sfondo-united-2306656"
+    ],
+    [
+     "Siamo la Roma",
+     "https://www.siamolaroma.it/2026/12/22/malen-idea-del-manchester-united-ma-la-roma-fa-muro-e-spinge-per-il-rinnovo-il-punto/"
+    ]
+   ]
+  },
+  "Caprile": {
+   "t": "Cagliari",
+   "est": 0.05,
+   "toE": "Premier League",
+   "tx": "Piace all’estero, ma a gennaio il Cagliari difficilmente lo lascia partire.",
+   "src": [
+    [
+     "CagliariNews24",
+     "https://www.cagliarinews24.com/lai-caprile-cessione-gennaio-analisi/"
+    ]
+   ]
+  },
+  "Santos A.": {
+   "t": "Napoli",
+   "est": 0.03,
+   "tx": "Il Napoli ha detto no a 30 milioni: a gennaio non si muove.",
+   "src": [
+    [
+     "Il Napolista",
+     "https://www.ilnapolista.it/2026/11/alisson-santos-incedibile-napoli-30-milioni-gennaio/"
+    ]
+   ]
+  },
+  "Paz N.": {
+   "t": "Como",
+   "est": 0.02,
+   "tx": "Il Real può riprenderlo solo in estate: a gennaio resta al Como.",
+   "src": [
+    [
+     "SOS Fanta",
+     "https://www.sosfanta.com/squadra/como/fabrizio-romano-nico-paz-voci-realmadrid-tutta-la-verita-gennaio-come-funziona-recompra-cifre-dettagli-mercato-como-fantacalcio/"
+    ]
+   ]
+  },
+  "Zalewski": {
+   "t": "Atalanta",
+   "ita": 0.15,
+   "to": "Milan o Napoli",
+   "tit": 0.45,
+   "est": 0.05,
+   "tx": "Con Sarri non è sempre titolare e Milan e Napoli lo seguono, ma l’Atalanta chiede 35-40 milioni.",
+   "src": [
+    [
+     "Pianeta Milan",
+     "https://www.pianetamilan.it/calciomercato/news-calciomercato/calciomercato-milan-sfida-al-napoli-per-zalewski-atalanta/"
+    ],
+    [
+     "TuttoAtalanta",
+     "https://www.tuttoatalanta.com/primo-piano/esclusiva-ta-zalewski-margini-sarri-gennaio-porta-uscita-138638"
+    ]
+   ]
+  },
+  "Lucca": {
+   "t": "Napoli",
+   "ita": 0.85,
+   "to": "Genoa",
+   "tit": 0.7,
+   "tx": "Prestito fino a giugno a un passo: al Genoa De Rossi lo vuole titolare.",
+   "src": [
+    [
+     "TuttoMercatoWeb",
+     "https://www.tuttomercatoweb.com/serie-a/napoli-lucca-genoa-apertura-finestra-invernale-esposito-sostituzione-2307262"
+    ]
+   ]
+  },
+  "Esposito Se.": {
+   "t": "Sassuolo",
+   "ita": 0.4,
+   "to": "Napoli",
+   "tit": 0.25,
+   "tx": "Il Napoli lo vuole al posto di Lucca: farebbe la riserva di Hojlund.",
+   "src": [
+    [
+     "TuttoMercatoWeb",
+     "https://www.tuttomercatoweb.com/serie-a/napoli-lucca-genoa-apertura-finestra-invernale-esposito-sostituzione-2307262"
+    ]
+   ]
+  },
+  "Rrahmani": {
+   "t": "Napoli",
+   "ita": 0.3,
+   "to": "Inter",
+   "tit": 0.6,
+   "est": 0.15,
+   "tx": "In uscita dal Napoli, l’Inter ci pensa per la difesa.",
+   "src": [
+    [
+     "Spazio Napoli",
+     "https://www.spazionapoli.it/2026/12/21/calciomercato-napoli-gennaio-2027-da-rrahmani-a-neres-il-piano-di-manna/"
+    ],
+    [
+     "Spazio Inter",
+     "https://www.spaziointer.it/2026/12/22/calciomercato-inter-gennaio-2027-da-rrahmani-a-luis-henrique-il-piano-di-chivu/"
+    ]
+   ]
+  },
+  "De Bruyne": {
+   "t": "Napoli",
+   "est": 0.2,
+   "toE": "PSV",
+   "tx": "Può partire: il PSV ha offerto poco e il Napoli per ora ha detto no.",
+   "src": [
+    [
+     "Spazio Napoli",
+     "https://www.spazionapoli.it/2026/12/12/calciomercato-napoli-gennaio-2027/"
+    ]
+   ]
+  },
+  "Neres": {
+   "t": "Napoli",
+   "est": 0.5,
+   "toE": "Palmeiras",
+   "tx": "Il Napoli ascolta offerte, il Palmeiras è interessato.",
+   "src": [
+    [
+     "Spazio Napoli",
+     "https://www.spazionapoli.it/2026/12/21/calciomercato-napoli-gennaio-2027-da-rrahmani-a-neres-il-piano-di-manna/"
+    ]
+   ]
+  },
+  "Lang": {
+   "t": "Napoli",
+   "est": 0.15,
+   "ita": 0.05,
+   "tit": 0.6,
+   "tx": "Il Napoli prenderebbe un altro esterno solo se parte lui.",
+   "src": [
+    [
+     "Napolissimo",
+     "https://napolissimo.it/napoli-esterni-allegri"
+    ]
+   ]
+  },
+  "Thorstvedt": {
+   "t": "Sassuolo",
+   "ita": 0.25,
+   "to": "Napoli",
+   "tit": 0.4,
+   "tx": "È sulla lista del Napoli per il centrocampo.",
+   "src": [
+    [
+     "Spazio Napoli",
+     "https://www.spazionapoli.it/2026/12/21/calciomercato-napoli-gennaio-2027-da-rrahmani-a-neres-il-piano-di-manna/"
+    ]
+   ]
+  },
+  "Tiago Gabriel": {
+   "t": "Lecce",
+   "ita": 0.35,
+   "to": "Milan",
+   "tit": 0.5,
+   "tx": "Primo nome del Milan per la difesa: 20 milioni offerti, il Lecce ne chiede 30.",
+   "src": [
+    [
+     "Stadiosport",
+     "https://www.stadiosport.it/calciomercato-gennaio-2027-le-trattative-calde-andre-al-napoli-varela-allinter-yildiz-e-il-milan-a-caccia-di-un-bomber-371106/"
+    ]
+   ]
+  },
+  "Scamacca": {
+   "t": "Atalanta",
+   "ita": 0.2,
+   "to": "Juventus",
+   "tit": 0.5,
+   "tx": "Piace a Spalletti, ma l’Atalanta vuole venderlo subito e la Juventus lo vorrebbe in prestito.",
+   "src": [
+    [
+     "TuttoMercatoWeb",
+     "https://www.tuttomercatoweb.com/serie-a/scamacca-atalanta-calciomercato-juve-como-milan-sarri-bergamo-serie-a-2307193"
+    ]
+   ]
+  },
+  "Dovbyk": {
+   "t": "Bologna",
+   "ita": 0.35,
+   "to": "Genoa o Cagliari",
+   "tit": 0.6,
+   "est": 0.1,
+   "tx": "Ai margini, il Bologna gli cerca una squadra.",
+   "src": [
+    [
+     "TuttoMercatoWeb",
+     "https://www.tuttomercatoweb.com/serie-a/bologna-mercato-puzzle-raimondo-dovbyk-mosse-centrocampo-2307134"
+    ]
+   ]
+  },
+  "Stones": {
+   "t": "Inter",
+   "est": 0.3,
+   "toE": "Premier League",
+   "tx": "Possibile uscita dall’Inter, che cerca un altro difensore.",
+   "src": [
+    [
+     "Spazio Inter",
+     "https://www.spaziointer.it/2026/12/22/calciomercato-inter-gennaio-2027-da-rrahmani-a-luis-henrique-il-piano-di-chivu/"
+    ]
+   ]
+  },
+  "Cacciamani": {
+   "t": "Torino",
+   "ita": 0.15,
+   "to": "Napoli",
+   "tit": 0.3,
+   "tx": "È tra i nomi seguiti dal Napoli.",
+   "src": [
+    [
+     "Stadiosport",
+     "https://www.stadiosport.it/calciomercato-napoli-gennaio-2027-de-bruyne-cacciamani-varela-370550/"
+    ]
+   ]
+  }
+ },
+ "in": [
+  {
+   "n": "Paulos Abraham",
+   "r": "A",
+   "da": "Hammarby",
+   "a": "Frosinone",
+   "s": "fatta",
+   "tx": "Visite mediche fatte, manca l’annuncio. Si gioca il posto con Raimondo e Ghedjemis.",
+   "src": [
+    "Di Marzio",
+    "https://www.gianlucadimarzio.com/news-calcio/frosinone-abraham-visite-mediche-video-501071"
+   ]
+  },
+  {
+   "n": "André",
+   "r": "C",
+   "da": "Corinthians",
+   "a": "Napoli",
+   "s": "vicina",
+   "tx": "Accordo vicino per circa 10 milioni. Ha 20 anni e nel Napoli la concorrenza è tanta.",
+   "src": [
+    "Mondo Napoli",
+    "https://www.mondonapoli.it/calciomercato/2026/12/27/andre-napoli-corinthians-intesa-10-milioni/"
+   ]
+  },
+  {
+   "n": "Sorloth",
+   "r": "A",
+   "da": "Atlético Madrid",
+   "a": "Juventus",
+   "s": "voce",
+   "tx": "Il primo nome per l’attacco della Juventus. Se arriva è il colpo da guardare.",
+   "src": [
+    "Juve News",
+    "https://www.juvenews.eu/calciomercato/juve-quattro-nomi-per-il-centravanti-di-gennaio/"
+   ]
+  },
+  {
+   "n": "Endrick",
+   "r": "A",
+   "da": "Real Madrid",
+   "a": "Milan",
+   "s": "voce",
+   "tx": "Il Milan lo vuole, il Real per ora non lo lascia.",
+   "src": [
+    "Affaritaliani",
+    "https://www.affaritaliani.it/sport/milan-cardinale-apre-la-cassaforte-70-milioni-per-il-bomber-e-altri-30-per-rifare-la-squadra-a-gennaio.html"
+   ]
+  },
+  {
+   "n": "Camello",
+   "r": "A",
+   "da": "Rayo Vallecano",
+   "a": "Como",
+   "s": "voce",
+   "tx": "Il Como cerca un vice Douvikas: in lista anche Zirkzee.",
+   "src": [
+    "TuttoMercatoWeb",
+    "https://www.tuttomercatoweb.com/serie-a/como-zirkzee-camello-attacco-piace-ivanovic-arrivare-estate-2306916"
+   ]
+  },
+  {
+   "n": "Dorgu",
+   "r": "D/C",
+   "da": "Manchester United",
+   "a": "Roma o Juventus",
+   "s": "voce",
+   "tx": "Lo United per ora non lo dà in prestito. Il ruolo lo decide fantacalcio.it.",
+   "src": [
+    "Sky Sport",
+    "https://sport.sky.it/calciomercato/2026/12/24/juventus-calciomercato-gennaio-news"
+   ]
+  },
+  {
+   "n": "Simakan",
+   "r": "D",
+   "da": "dall’estero",
+   "a": "Inter",
+   "s": "voce",
+   "tx": "Uno dei nomi per la difesa dell’Inter, con Le Normand.",
+   "src": [
+    "Corriere dello Sport",
+    "https://www.corrieredellosport.it/news/calcio/calcio-mercato/inter/2026/12/27-153531560/le_mosse_del_mercato_inter_per_il_2027_da_simakan_e_le_normand_a_calhanoglu"
+   ]
+  }
+ ]
+}
