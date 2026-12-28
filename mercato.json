@@ -1,55 +1,63 @@
 {
- "ts": "2026-12-27",
+ "ts": "2026-12-28T14:56:48+01:00",
  "g": {
   "Varela G.": {
    "t": "Monza",
-   "ita": 0.25,
+   "ita": 0.2,
    "to": "Napoli",
    "tit": 0.45,
    "est": 0.1,
-   "tx": "Il Monza vorrebbe venderlo a gennaio e tenerlo fino a giugno. L’Inter lo aspetterebbe, il Napoli lo vuole subito: lì davanti c’è Hojlund.",
+   "tx": "Il Monza preferisce l’Inter, che pagherebbe subito e lo lascerebbe lì fino a giugno. Il Napoli però lo vuole già a gennaio e prepara un’offerta.",
    "src": [
+    [
+     "Il Napolista",
+     "https://www.ilnapolista.it/2026/12/varela-il-monza-preferisce-lofferta-dellinter-sorpasso-al-napoli/"
+    ],
+    [
+     "CalcioNapoli24",
+     "https://www.calcionapoli24.it/calcio_mercato/affare-varela-il-monza-potrebbe-accettare-25-30mln-e-prestito-fino-a-giugno-n707957.html"
+    ],
     [
      "DAZN",
      "https://www.dazn.com/it-IT/news/calcio/il-monza-puo-cedere-varela-a-gennaio-e-tenerlo-fino-a-giugno/1r2xzk3c1ysa21wb5ator7w4em"
-    ],
-    [
-     "Azzurrissimo",
-     "https://azzurrissimo.it/attacco-il-napoli-prova-laffondo-su-varela-ma-occhio-allinter/"
-    ],
-    [
-     "Forza Monza",
-     "https://www.forzamonza.it/2026/12/21/monza-mercato-bloccato-mancano-15-milioni/"
     ]
    ]
   },
   "Dodò": {
    "t": "Fiorentina",
-   "ita": 0.4,
+   "ita": 0.25,
    "to": "Napoli, Milan o Juventus",
    "tit": 0.55,
-   "est": 0.35,
-   "toE": "Atlético Madrid",
-   "tx": "Contratto in scadenza a giugno: la Fiorentina vuole venderlo adesso per non perderlo gratis.",
+   "est": 0.2,
+   "toE": "Fenerbahçe",
+   "tx": "In scadenza a giugno, ma non ci sono offerte ufficiali e lui vorrebbe finire la stagione a Firenze. Il Fenerbahçe lo segue, il rinnovo non è escluso.",
    "src": [
     [
-     "TuttoMercatoWeb",
-     "https://www.tuttomercatoweb.com/serie-a/fiorentina-dodo-resta-caso-scadenza-gennaio-vuole-partire-punto-2293261"
+     "Firenze Viola",
+     "https://firenzeviola.it/primo-piano/dodo-offerte-fiorentina-decidera-rinnovargli-contratto-491875"
     ],
     [
-     "Mondo Napoli",
-     "https://www.mondonapoli.it/calciomercato/2026/12/04/napoli-dodo-fiorentina-mercato-gennaio/"
+     "Firenze Viola",
+     "https://firenzeviola.it/rassegna-stampa/fagioli-dodo-bilico-viola-cercano-centrocampisti-torreira-preferito-491886"
+    ],
+    [
+     "Labaro Viola",
+     "https://www.labaroviola.com/dalla-turchia-il-fenerbahce-prepara-unofferta-alla-fiorentina-per-dodo-a-gennaio"
     ]
    ]
   },
   "Vitinha O.": {
    "t": "Genoa",
-   "ita": 0.45,
+   "ita": 0.5,
    "to": "Cagliari",
    "tit": 0.6,
    "est": 0.05,
-   "tx": "Il Genoa sta per prendere Lucca e il Cagliari cerca una punta: lì giocherebbe di più.",
+   "tx": "Il Cagliari l’ha quasi prenotato, ma il Genoa rinvia il via libera: prima vuole il nuovo attaccante, Lucca in testa.",
    "src": [
+    [
+     "TuttoCagliari",
+     "https://www.tuttocagliari.net/rassegna-stampa/genoa-lucca-resta-pole-position-pellegri-ritorna-pista-vitinha-cagliari-possibili-sviluppi-191874"
+    ],
     [
      "Telenord",
      "https://telenord.it/genoa-ballottaggio-lucca-dovbyk-lattacco-vitinha-mirino-113044"
@@ -201,57 +209,66 @@
   },
   "Lucca": {
    "t": "Napoli",
-   "ita": 0.85,
+   "ita": 0.7,
    "to": "Genoa",
    "tit": 0.7,
-   "tx": "Prestito fino a giugno a un passo: al Genoa De Rossi lo vuole titolare.",
+   "tx": "Il Genoa resta la prima scelta, in prestito fino a giugno, ma va ancora trovato l’accordo con il Napoli sullo stipendio.",
    "src": [
     [
-     "TuttoMercatoWeb",
-     "https://www.tuttomercatoweb.com/serie-a/napoli-lucca-genoa-apertura-finestra-invernale-esposito-sostituzione-2307262"
+     "Napoli Magazine (Sky)",
+     "https://www.napolimagazine.com/in-evidenza/articolo/sky-napoli-per-lucca-al-genoa-si-cerca-l-accordo-sullo-stipendio-per-lang-possibile-addio-a-titolo-28-12-2026"
+    ],
+    [
+     "TuttoCagliari",
+     "https://www.tuttocagliari.net/mercato/lucca-vuole-restare-serie-a-genoa-pole-cagliari-frenato-costi-191957"
     ]
    ]
   },
   "Esposito Se.": {
    "t": "Sassuolo",
-   "ita": 0.4,
+   "ita": 0.15,
    "to": "Napoli",
    "tit": 0.25,
-   "tx": "Il Napoli lo vuole al posto di Lucca: farebbe la riserva di Hojlund.",
+   "tx": "Il Napoli lo segue, ma secondo Sky il Sassuolo non vuole venderlo a gennaio.",
    "src": [
     [
-     "TuttoMercatoWeb",
-     "https://www.tuttomercatoweb.com/serie-a/napoli-lucca-genoa-apertura-finestra-invernale-esposito-sostituzione-2307262"
+     "Sky Sport",
+     "https://sport.sky.it/calciomercato/2026/12/24/calciomercato-sassuolo-thorstvedt-esposito-napoli"
     ]
    ]
   },
   "Rrahmani": {
    "t": "Napoli",
-   "ita": 0.3,
+   "ita": 0.05,
    "to": "Inter",
    "tit": 0.6,
-   "est": 0.15,
-   "tx": "In uscita dal Napoli, l’Inter ci pensa per la difesa.",
+   "est": 0.55,
+   "tx": "Ha già un’intesa con il Besiktas. Manca quella tra i club: i turchi offrono meno dei 7-8 milioni chiesti dal Napoli.",
    "src": [
     [
-     "Spazio Napoli",
-     "https://www.spazionapoli.it/2026/12/21/calciomercato-napoli-gennaio-2027-da-rrahmani-a-neres-il-piano-di-manna/"
+     "TuttoMercatoWeb",
+     "https://www.tuttomercatoweb.com/serie-a/napoli-politano-besiktas-punto-affare-rrahmani-accordo-2307347"
     ],
     [
-     "Spazio Inter",
-     "https://www.spaziointer.it/2026/12/22/calciomercato-inter-gennaio-2027-da-rrahmani-a-luis-henrique-il-piano-di-chivu/"
+     "CalcioNapoli24",
+     "https://www.calcionapoli24.it/calcio_mercato/ultim-ora-rrahmani-besiktas-prima-offerta-ufficiale-al-napoli-le-cifre-e-n708181.html"
     ]
-   ]
+   ],
+   "toE": "Besiktas"
   },
   "De Bruyne": {
    "t": "Napoli",
-   "est": 0.2,
+   "est": 0.55,
    "toE": "PSV",
-   "tx": "Può partire: il PSV ha offerto poco e il Napoli per ora ha detto no.",
+   "tx": "Ha già l’accordo con il PSV. I due club stanno trattando: il Napoli chiede 7 milioni.",
    "src": [
     [
-     "Spazio Napoli",
-     "https://www.spazionapoli.it/2026/12/12/calciomercato-napoli-gennaio-2027/"
+     "Di Marzio",
+     "https://www.gianlucadimarzio.com/news-calcio/calciomercato-napoli-de-bruyne-rrahmani-lucca-situazione-501221"
+    ],
+    [
+     "Mondo Napoli",
+     "https://www.mondonapoli.it/calciomercato/2026/12/27/de-bruyne-psv-rilancio-decisivo-napoli/"
     ]
    ]
   },
@@ -269,27 +286,36 @@
   },
   "Lang": {
    "t": "Napoli",
-   "est": 0.15,
+   "est": 0.25,
    "ita": 0.05,
    "tit": 0.6,
-   "tx": "Il Napoli prenderebbe un altro esterno solo se parte lui.",
+   "tx": "L’Ajax lo vorrebbe in prestito, il Napoli lo lascia andare solo a titolo definitivo.",
    "src": [
     [
-     "Napolissimo",
-     "https://napolissimo.it/napoli-esterni-allegri"
+     "CalcioNapoli24",
+     "https://www.calcionapoli24.it/rassegna_stampa/tuttosport-l-ajax-vuole-lang-in-prestito-il-genoa-si-far-carico-n708082.html"
+    ],
+    [
+     "Napoli Magazine (Sky)",
+     "https://www.napolimagazine.com/in-evidenza/articolo/sky-napoli-per-lucca-al-genoa-si-cerca-l-accordo-sullo-stipendio-per-lang-possibile-addio-a-titolo-28-12-2026"
     ]
-   ]
+   ],
+   "toE": "Ajax"
   },
   "Thorstvedt": {
    "t": "Sassuolo",
-   "ita": 0.25,
+   "ita": 0.1,
    "to": "Napoli",
    "tit": 0.4,
-   "tx": "È sulla lista del Napoli per il centrocampo.",
+   "tx": "Il Sassuolo non lo cede a gennaio: il Napoli può prenderlo a giugno, quando gli scade il contratto.",
    "src": [
     [
-     "Spazio Napoli",
-     "https://www.spazionapoli.it/2026/12/21/calciomercato-napoli-gennaio-2027-da-rrahmani-a-neres-il-piano-di-manna/"
+     "Sky Sport",
+     "https://sport.sky.it/calciomercato/2026/12/24/calciomercato-sassuolo-thorstvedt-esposito-napoli"
+    ],
+    [
+     "Mondo Napoli",
+     "https://www.mondonapoli.it/calciomercato/2026/12/24/thorstvedt-sassuolo-gennaio-napoli-giugno/"
     ]
    ]
   },
@@ -321,12 +347,16 @@
   },
   "Dovbyk": {
    "t": "Bologna",
-   "ita": 0.35,
-   "to": "Genoa o Cagliari",
+   "ita": 0.4,
+   "to": "Parma, Genoa o Cagliari",
    "tit": 0.6,
    "est": 0.1,
-   "tx": "Ai margini, il Bologna gli cerca una squadra.",
+   "tx": "Può lasciare il Bologna: il Parma pensa a un prestito, ma non c’è ancora un accordo. Il cartellino è della Roma.",
    "src": [
+    [
+     "TuttoCagliari (Di Marzio)",
+     "https://www.tuttocagliari.net/mercato/marzio-il-parma-pensa-dovbyk-attacco-ucraino-lasciare-bologna-gennaio-191852"
+    ],
     [
      "TuttoMercatoWeb",
      "https://www.tuttomercatoweb.com/serie-a/bologna-mercato-puzzle-raimondo-dovbyk-mosse-centrocampo-2307134"
@@ -357,6 +387,41 @@
      "https://www.stadiosport.it/calciomercato-napoli-gennaio-2027-de-bruyne-cacciamani-varela-370550/"
     ]
    ]
+  },
+  "Kevin Carlos": {
+   "t": "Cagliari",
+   "ita": 0.1,
+   "to": "Torino",
+   "tit": 0.25,
+   "est": 0.3,
+   "toE": "Nizza",
+   "tx": "Zero gol e sempre dalla panchina: il Cagliari valuta di chiudere prima il prestito e rimandarlo al Nizza. Il Torino ci pensa.",
+   "src": [
+    [
+     "TuttoCagliari",
+     "https://www.tuttocagliari.net/mercato/cagliari-kevin-carlos-addio-cagliari-occasione-torino-191851"
+    ],
+    [
+     "Cagliari Calcio News",
+     "https://www.cagliaricalcio-news.it/calciomercato/mercato-cagliari/kevin-carlos-al-bivio-cagliari-verso-laddio-a-gennaio/"
+    ]
+   ]
+  },
+  "Politano": {
+   "t": "Napoli",
+   "est": 0.35,
+   "toE": "Besiktas",
+   "tx": "Il Besiktas lo vuole insieme a Rrahmani e lui direbbe sì. Il Napoli aspetta l’offerta.",
+   "src": [
+    [
+     "Il Napolista",
+     "https://www.ilnapolista.it/2026/12/il-napoli-aspetta-le-offerte-del-besiktas-per-rrahmani-e-politano-lesterno-accetta-contratto-da-4-milioni/"
+    ],
+    [
+     "TuttoMercatoWeb",
+     "https://www.tuttomercatoweb.com/serie-a/napoli-politano-besiktas-punto-affare-rrahmani-accordo-2307347"
+    ]
+   ]
   }
  },
  "in": [
@@ -378,10 +443,10 @@
    "da": "Corinthians",
    "a": "Napoli",
    "s": "vicina",
-   "tx": "Accordo vicino per circa 10 milioni. Ha 20 anni e nel Napoli la concorrenza è tanta.",
+   "tx": "Visite mediche attese prima di Capodanno, annuncio difficile prima di Parma-Napoli del 3 gennaio. Ha 20 anni e nel Napoli la concorrenza è tanta.",
    "src": [
-    "Mondo Napoli",
-    "https://www.mondonapoli.it/calciomercato/2026/12/27/andre-napoli-corinthians-intesa-10-milioni/"
+    "Sportitalia",
+    "https://www.sportitalia.it/2026/12/28/calciomercato-live-trattative-serie-a/"
    ]
   },
   {
