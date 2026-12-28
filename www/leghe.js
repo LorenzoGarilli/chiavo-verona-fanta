@@ -13,7 +13,7 @@ const LEGHE = (() => { const L = lgRaw('leghe', []); return Array.isArray(L) ? L
 /* la lega aperta: null = la nostra. Se i suoi dati sono incompleti si torna alla nostra invece di bloccare l'app */
 const LEGA = (() => { const l = LEGHE.find(x => x.id == lgRaw('lega_on', 'base')), r = l && lgRaw(l.id + ':ro_up', null); return r && r.RO && r.RO[l.my] ? l : null })();
 /* chiavi uguali per tutte le leghe: impostazioni dell'app, non della lega */
-const LK = k => !LEGA || /^(leghe|lega_on|tab|det|stile|web_dl|web_st|web_err|notif_on)$|^ver_/.test(k) ? k : LEGA.id + ':' + k;
+const LK = k => !LEGA || /^(leghe|lega_on|tab|det|stile|web_dl|web_st|web_err|notif_on|mkt|merc|merc_chk|merc_new)$|^ver_/.test(k) ? k : LEGA.id + ':' + k;
 const legaNz = s => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
 
 /* ---------- avvio: sostituisce squadra, rose e calendario (chiamata da index.html subito prima di applyDati) ---------- */

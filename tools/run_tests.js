@@ -8,6 +8,7 @@ const main = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).
 const pre = ['version.js', 'leghe.js', 'aggiorna.js', 'extra.js', 'mercato.js', 'ds.js', 'pagella.js', 'storico.js', 'calendario.js', 'ocr.js', 'controlla.js'].map(f => fs.readFileSync(path.join(www, f), 'utf8')).join('\n;\n');
 const LU = JSON.parse(fs.readFileSync(path.join(__dirname, 'formazioni_g12.json'), 'utf8'));
 let fail = 0;
+global.document = { addEventListener() {}, createElement: () => ({}), head: { appendChild() {} } }; /* per i require diretti */
 
 // 1. funzioni pure di aggiorna.js
 {
@@ -169,6 +170,13 @@ if (!/"card":true/.test(globalThis.__lastLog || '')) { }
     return{on:mkOn(),chiuso:mkClosed(),s:o.s&&[o.s.pr,o.s.pi,o.s.pe].map(x=>+x.toFixed(2)),due:!!(o.s&&o.s.due),di:o.s&&o.di,de:o.s&&o.de,a:o.x.a,a0:o.x.a0,st:v.st,pv:v.pv,xi:ME.xi.includes(v),fuori:D.plan.map(m=>m.y.n),b:D.piano.filter(r=>/^SE VARELA/.test(r[0])).length,sez:vDS().includes('MERCATO DI GENNAIO'),lega:season(0).find(o=>o.t==MY).win}})()`;
   const t0 = D('2026-12-29T12:00:00+01:00'), M = (label, now, mem) => run('mercato: ' + label, { now, mem: mem || {}, extra: V });
   for (const n of Object.keys(eval('(()=>{const module={};' + fs.readFileSync(path.join(www, 'mercato.js'), 'utf8').split('/* ---------- stato')[0] + ';return MERC})()').g)) assert.ok(main.includes('"' + n + '"'), 'mercato.js: ' + n + ' non è tra i giocatori');
+  /* file scaricato ogni giorno: si accettano solo voci fatte bene, le altre si scartano; un file non credibile non cambia niente */
+  { const K = require(path.join(www, 'mercato.js')), T = ['Monza', 'Napoli', 'Fiorentina', 'Genoa', 'Lazio', 'Roma', 'Juventus', 'Torino', 'Cagliari', 'Como', 'Atalanta', 'Sassuolo', 'Lecce', 'Bologna', 'Inter'], base = () => JSON.parse(JSON.stringify({ ts: '2026-12-28T07:00:00+01:00', g: K.MERC.g, in: K.MERC.in }));
+    const ok = K.mercClean(base(), T, t0, []), n0 = Object.keys(K.MERC.g).length; assert.strictEqual(Object.keys(ok.g).length, n0); assert.strictEqual(ok.in.length, K.MERC.in.length);
+    const x = base(), bad = []; x.g['Lucca'].src = [['x', "https://a.it/');alert(1)//"]]; x.g['Neres'].tx = '<img src=x>'; x.g['Lang'].est = 1.4; x.g['Stones'].t = 'Real Madrid'; x.in[0].src = ['x', 'javascript:1']; const c = K.mercClean(x, T, t0, bad); assert.strictEqual(Object.keys(c.g).length, n0 - 4); assert.strictEqual(bad.length, 5);
+    for (const y of [null, {}, { ...base(), g: {} }, { ...base(), ts: 'boh' }, { ...base(), ts: '2027-05-01' }]) assert.strictEqual(K.mercClean(y, T, t0), null);
+    const z = base(); z.g['Varela G.'].est = .2; z.g['Dodò'].ok = 'est'; const d = K.mercDiff(K.MERC.g, z.g); assert.deepStrictEqual(Object.keys(d).sort(), ['Dodò', 'Varela G.']); assert.strictEqual(d['Dodò'][2], 'est');
+    const f = base(); f.g['Varela G.'] = { ...f.g['Varela G.'], ok: 'est' }; const q = M('notizie scaricate', t0, { merc: JSON.stringify(f), merc_new: JSON.stringify({ ts: t0, v: K.mercDiff(K.MERC.g, f.g) }) }); if (q) assert.deepStrictEqual([q.st, q.xi, q.s], ['assente', false, [0, 0, 1]]) }
   const a = M('stime', t0); if (a) { assert.ok(a.on && a.sez && !a.chiuso && a.b == 3); assert.ok(a.s[0] < 1 && Math.abs(a.s[0] + a.s[1] + a.s[2] - 1) < .011); assert.ok(a.di < -.3 && a.de < a.di, 'perderlo del tutto costa più che vederlo giocare meno'); assert.ok(a.a < a.a0) }
   const b = M('via dalla Serie A', t0, { mkt: '{"Varela G.":{"s":"est"}}' }); if (b) { assert.deepStrictEqual([b.s, b.st, b.pv, b.xi, b.a, b.b], [[0, 0, 1], 'assente', 0, false, 0, 0]); assert.ok(b.fuori.includes('Varela G.') && b.de < -.3); if (a) assert.ok(b.lega < a.lega - .02, 'senza Varela la lega è più difficile') }
   const c = M('altra italiana da titolare', t0, { mkt: '{"Varela G.":{"s":"ita","tit":0.85}}' }); if (c) { assert.deepStrictEqual([c.s, c.xi], [[0, 1, 0], true]); assert.ok(Math.abs(c.di) < .6) }

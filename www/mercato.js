@@ -1,6 +1,7 @@
 /* mercato.js — il mercato di gennaio dentro il Direttore sportivo (dal 28/12/2026).
    Dice chi della tua rosa rischia di cambiare squadra o di lasciare la Serie A, quanto ti costerebbe, cosa comprare nei due casi
-   e chi arriva. Le percentuali sono STIME scritte a mano leggendo le notizie: MERC si aggiorna a mano (vedi CLAUDE.md) e lo dice.
+   e chi arriva. Le percentuali sono STIME fatte da Claude leggendo le notizie: MERC è la copia di partenza, poi si aggiorna da sola ogni giorno
+   (vedi «notizie aggiornate da sole» più sotto e CLAUDE.md).
 
    MERC.g['nome di fantacalcio.it'] = {
      t   squadra di oggi (se fantacalcio.it lo dà in un'altra squadra di Serie A, è già passato)
@@ -74,6 +75,53 @@ const MERC = {
     { n: 'Dorgu', r: 'D/C', da: 'Manchester United', a: 'Roma o Juventus', s: 'voce', tx: 'Lo United per ora non lo dà in prestito. Il ruolo lo decide fantacalcio.it.', src: ['Sky Sport', 'https://sport.sky.it/calciomercato/2026/12/24/juventus-calciomercato-gennaio-news'] },
     { n: 'Simakan', r: 'D', da: 'dall’estero', a: 'Inter', s: 'voce', tx: 'Uno dei nomi per la difesa dell’Inter, con Le Normand.', src: ['Corriere dello Sport', 'https://www.corrieredellosport.it/news/calcio/calcio-mercato/inter/2026/12/27-153531560/le_mosse_del_mercato_inter_per_il_2027_da_simakan_e_le_normand_a_calhanoglu'] }]
 };
+
+/* ---------- notizie aggiornate da sole ----------
+   Un'attività automatica di Claude cerca le notizie ogni giorno e scrive mercato.json nel ramo «dati-mercato» del repository (solo quel file:
+   l'app non viene toccata). I telefoni lo leggono all'apertura, al massimo ogni 3 ore. MERC qui sopra è la copia di partenza: vale la più recente.
+   Il file lo scrive un'attività senza nessuno che controlla, quindi qui si accettano solo dati fatti bene: le voci sbagliate si scartano. */
+const MERC_BR = 'dati-mercato', MK_URL = /^https:\/\/[^\s'"<>\\`]{4,400}$/;
+function mercClean(d, teams, now, bad) {
+  const no = m => { if (bad) bad.push(m); return null }, tx = (s, n) => typeof s == 'string' && s.trim() && s.length <= n && !/[<>]/.test(s), pr = v => typeof v == 'number' && v >= 0 && v <= 1;
+  const srcOk = z => Array.isArray(z) && tx(z[0], 50) && MK_URL.test(z[1]);
+  if (!d || typeof d != 'object' || !d.g || typeof d.g != 'object') return no('manca l’elenco dei giocatori (g)');
+  const t = Date.parse(d.ts); if (!(t > Date.parse('2026-12-20')) || t > now + 36 * 3600e3) return no('data (ts) non valida: ' + d.ts);
+  const g = {}; Object.keys(d.g).slice(0, 150).forEach(n => { const x = d.g[n] || {}, e = m => no(n + ': ' + m), ita = x.ita || 0, est = x.est || 0;
+    if (!tx(n, 40)) return e('nome non valido'); if (!teams.includes(x.t)) return e('squadra «' + x.t + '» non trovata');
+    if (x.ok != null && !['ita', 'est', 'resta'].includes(x.ok)) return e('ok può essere solo ita, est o resta');
+    if (!pr(ita) || !pr(est) || ita + est > 1.001) return e('probabilità non valide'); if (x.tit != null && !(pr(x.tit) && x.tit >= .05 && x.tit <= .95)) return e('tit deve stare tra 0,05 e 0,95');
+    if (ita && x.tit == null) return e('con ita serve tit'); if (x.to != null && !tx(x.to, 60) || x.toE != null && !tx(x.toE, 60)) return e('destinazione non valida');
+    if (!tx(x.tx, 260)) return e('frase (tx) mancante o più lunga di 260 caratteri'); const src = (Array.isArray(x.src) ? x.src : []).filter(srcOk).slice(0, 3); if (!src.length) return e('manca una fonte valida');
+    const y = { t: x.t, tx: x.tx, src }; ['ok', 'to', 'toE', 'tit'].forEach(k => { if (x[k] != null) y[k] = x[k] }); if (ita) y.ita = ita; if (est) y.est = est; g[n] = y });
+  if (Object.keys(g).length < 8) return no('meno di 8 giocatori validi: file non credibile');
+  const arr = (Array.isArray(d.in) ? d.in : []).slice(0, 20).filter(x => x && tx(x.n, 40) && ['P', 'D', 'C', 'A', 'D/C'].includes(x.r) && tx(x.da, 50) && tx(x.a, 50) && ['fatta', 'vicina', 'voce'].includes(x.s) && tx(x.tx, 260) && srcOk(x.src) || no('arrivo non valido: ' + (x && x.n)))
+    .map(({ n, r, da, a, s, tx, src }) => ({ n, r, da, a, s, tx, src }));
+  return { ts: d.ts, g, in: arr } }
+/* cosa è cambiato davvero (almeno 5 punti di probabilità di restare, o un trasferimento ufficiale) */
+function mercDiff(A, B) { const r = x => x ? x.ok ? x.ok == 'resta' ? 1 : 0 : 1 - (x.ita || 0) - (x.est || 0) : 1, out = {};
+  new Set(Object.keys(A).concat(Object.keys(B))).forEach(n => { const a = A[n], b = B[n], ok = b && b.ok && b.ok != (a && a.ok) ? b.ok : ''; if (ok || Math.abs(r(a) - r(b)) >= .0499) out[n] = [r(a), r(b), ok] }); return out }
+function mercUse(d) { MERC.ts = d.ts; MERC.g = d.g; MERC.in = d.in || [] }
+/* copia già scaricata su questo telefono (uguale per tutte le leghe) */
+if (typeof xget == 'function') { const m = xget('merc', null); if (m && m.g && m.in && Date.parse(m.ts) > Date.parse(MERC.ts)) mercUse(m) }
+let MK_ING = false;
+async function mercPull(force) {
+  if (MK_ING || !mkOn() || navigator.onLine === false || (!force && Date.now() - xget('merc_chk', 0) < 3 * 3600e3)) return false; MK_ING = true;
+  try {
+    const r = await fetch(`https://raw.githubusercontent.com/${window.APP_REPO}/${MERC_BR}/mercato.json`, { cache: 'no-store' }); xset('merc_chk', Date.now()); if (!r.ok) return false;
+    const d = mercClean(await r.json(), Object.keys(XS), Date.now()); if (!d || Date.parse(d.ts) <= Date.parse(MERC.ts)) return false;
+    const was = P.map(p => mkGone(p.n)), df = mercDiff(MERC.g, d.g); mercUse(d); xset('merc', d); if (Object.keys(df).length) xset('merc_new', { ts: Date.now(), v: df });
+    mkSync(was); const sheet = document.querySelector('#sheet.on'), nw = mkNew(); if (tab == 'm' && !sheet) draw();
+    else if (nw && Object.keys(df).length) xtoast('Mercato: ' + nw.replace(/<[^>]+>/g, ''), 'Vedi', () => { closeSheet(); tab = 'm'; draw(); scrollTo(0, 0) }, 9000);
+    return true } catch (e) { return false } finally { MK_ING = false } }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) mercPull() });
+/* dopo un cambio di stato (notizia o scelta tua) chi ha lasciato la Serie A esce subito anche dalla formazione, e torna se era un errore */
+function mkSync(was) { let ch = 0;
+  P.forEach((p, i) => { const g = mkGone(p.n); if (g == was[i]) return; ch = 1; if (OVR[p.n] && !g) { p.st = OVR[p.n]; p.pct = null; p.pv = AVL[p.st] } else autoSt(p); adjXP(p); p.xfp = p.xp * p.pv });
+  MK_P = null; DSR = null; SEAS = null; if (ch) { MODK = ''; BALK = ''; WINK = ''; sim = null; recalc() } return ch }
+/* novità sui tuoi giocatori degli ultimi 3 giorni, in una riga */
+function mkNew() { const N = xget('merc_new', null); if (!N || !N.v || Date.now() - N.ts > 3 * 864e5) return '';
+  return P.filter(p => p.o == MY).map(p => { const lg = mkLg(p.n), d = N.v[lg ? lg[0] : p.n]; if (!d) return ''; const nm = `<b>${xesc(sn(p.n))}</b> `;
+    return nm + (d[2] ? d[2] == 'est' ? 'lascia la Serie A (ufficiale)' : d[2] == 'ita' ? 'cambia squadra (ufficiale)' : 'resta (ufficiale)' : `resta ${mkPc(d[1])} (prima ${mkPc(d[0])})`) }).filter(Boolean).slice(0, 4).join(' · ') }
 
 /* ---------- stato di un giocatore ---------- */
 const mkT = k => new Date(MERC[k]).getTime();
@@ -155,13 +203,13 @@ function mkCard(R, fa) {
   const L = mkMine(R), risk = mkRisk(R, L);
   /* in evidenza chi può muoversi davvero (almeno 1 volta su 5) o pesa molto; chi quasi sicuramente resta in una riga di etichette */
   const top = risk.filter(o => o.s.sure || o.q >= .2 || o.ev <= -.15 || (o.s.due && o.ev <= -.05)), low = risk.filter(o => !top.includes(o)), none = L.filter(o => !risk.includes(o));
-  const c = mkT('close'), now = Date.now(), days = Math.max(1, Math.ceil((c - now) / 864e5)), old = now - mkT('ts') > 7 * 864e5 && !mkClosed();
+  const c = mkT('close'), now = Date.now(), days = Math.max(1, Math.ceil((c - now) / 864e5)), old = now - mkT('ts') > 4 * 864e5 && !mkClosed(), nw = mkNew();
   const head = mkClosed() ? (mkT('ts') < c ? 'Mercato chiuso. Tocca chi era a rischio e segna com’è finita: il piano d’asta si aggiorna.' : 'Mercato chiuso: qui trovi com’è finita.')
     : now < mkT('open') ? `Apre ${mkDay(mkT('open'))}, chiude lunedì 1 febbraio alle 20. Se potete, fate l’asta dopo.` : `Chiude lunedì 1 febbraio alle 20: ${days == 1 ? 'manca un giorno' : 'mancano ' + days + ' giorni'}. Se potete, fate l’asta dopo.`;
   const chips = xs => xs.map(o => `<button class="mkc" onclick="mkOpen(${o.x.p.i})">${xesc(sn(o.x.n))}${o.s && !o.s.sure && !o.s.due && o.s.pr < .995 ? ` <span class="mut">${mkPc(o.s.pr)}</span>` : ''}</button>`).join('');
   /* stelle prima: ordine per quanto perderesti se andassero via */
   low.sort((a, b) => a.de - b.de); none.sort((a, b) => 'PDCA'.indexOf(a.x.r) - 'PDCA'.indexOf(b.x.r) || b.x.v - a.x.v);
-  const mine = `<div class="card2 lst mkcard"><p class="mkl">${head}</p>${top.map(mkRow).join('') || `<p class="mut" style="margin:4px 8px 10px">${LEGA ? 'Nessuna voce sui tuoi giocatori tra le notizie raccolte. Per questa lega non li ho cercati uno per uno: se sai qualcosa, tocca il nome e segnalo.' : 'Nessuna voce importante sui tuoi giocatori.'}</p>`}
+  const mine = `<div class="card2 lst mkcard"><p class="mkl">${head}</p>${nw ? `<p class="mkl mknw">Novità: ${nw}.</p>` : ''}${top.map(mkRow).join('') || `<p class="mut" style="margin:4px 8px 10px">${LEGA ? 'Nessuna voce sui tuoi giocatori tra le notizie raccolte. Per questa lega non li ho cercati uno per uno: se sai qualcosa, tocca il nome e segnalo.' : 'Nessuna voce importante sui tuoi giocatori.'}</p>`}
     ${low.length ? `<div class="mklow"><p class="mkl mut">${mkClosed() ? 'Quasi sicuramente sono rimasti: controlla' : 'Se ne parla, ma quasi sicuramente restano'}</p><div class="mkcs">${chips(low)}</div></div>` : ''}
     ${none.length ? `<details class="dsmore"><summary>${LEGA ? 'Segna una novità' : risk.length ? 'Nessuna voce sugli altri ' + none.length : 'I tuoi ' + none.length}</summary><div class="mkcs">${chips(none)}</div></details>` : ''}
     <p class="hint" style="margin:8px">Percentuali stimate leggendo le notizie del ${mkDay(mkT('ts'))}${old ? ' (possono essere vecchie)' : ''}: non sono dati ufficiali. I numeri con + e − sono i punti a giornata della tua rosa, rispetto a se resta.</p></div>`;
@@ -230,7 +278,7 @@ function mkOpen(i) {
     if (b && b.g > de + .05) sost = `Se lo perdi, il miglior svincolato è <b>${xesc(b.c.n)}</b> (${xesc(b.c.t)}): ${b.g < -.05 ? `la perdita scende a ${f(Math.abs(b.g), 1)}` : 'non perdi niente'}.` }
   const T = [['', 'Non so'], ['resta', 'Resta'], ['ita', 'Altra italiana'], ['est', 'Estero']], Q = [[.85, 'titolare'], [.5, 'a metà'], [.2, 'riserva']], tit = ov.tit != null ? ov.tit : d.tit != null ? d.tit : null;
   $('#sh').innerHTML = `<button class="x" onclick="closeSheet()" aria-label="Chiudi">×</button><h2 style="margin-bottom:2px">${xesc(p.n)}</h2><div class="mut">Mercato di gennaio · ${xesc((s && s.now) || p.t || 'squadra non trovata')}</div>
-    ${d.tx ? `<p style="margin:12px 0 4px">${xesc(d.tx)}</p><p class="mut" style="margin:0 0 12px;font-size:13px">Notizie del ${mkDay(mkT('ts'))}: ${d.src.map(z => mkLink(z, 'mks')).join(' · ')}</p>` : `<p class="mut" style="margin:12px 0">${mine && !LEGA ? 'Nessuna voce di mercato trovata su di lui.' : 'Su di lui non ho cercato notizie.'}</p>`}
+    ${d.tx ? `<p style="margin:12px 0 4px">${xesc(d.tx)}</p><p class="mut" style="margin:0 0 12px;font-size:13px">Controllato il ${mkDay(mkT('ts'))}. Fonti: ${d.src.map(z => mkLink(z, 'mks')).join(' · ')}</p>` : `<p class="mut" style="margin:12px 0">${mine && !LEGA ? 'Nessuna voce di mercato trovata su di lui.' : 'Su di lui non ho cercato notizie.'}</p>`}
     <div class="mk3s">${row('r', 'Resta', s ? s.pr : 1, 'come ora')}${row('i', 'Altra squadra di Serie A', s ? s.pi : 0, mkSg(di), [d.to ? xesc(d.to) : '', `ipotesi: titolare ${mkPc(mkIta(x, tit).T)} delle partite`].filter(Boolean).join(' · '))}${row('e', 'Lascia la Serie A', s ? s.pe : 0, mkSg(de), d.toE ? xesc(d.toE) : '')}</div>
     <p class="hint" style="margin:8px 2px 0">${est ? 'Percentuali stimate dalle notizie. ' : ''}A destra i punti a giornata ${mine ? 'della tua rosa' : 'per ' + xesc(p.o)} rispetto a se resta (stima).${sost ? ' ' + sost : ''}</p>
     <h3 style="margin:18px 0 8px">Cosa sai tu</h3><div class="seg mkq">${T.map(([k, l]) => `<button class="${(ov.s || '') == k ? 'on' : ''}" aria-pressed="${(ov.s || '') == k}" onclick="mkSet(${i},'${k}')">${l}</button>`).join('')}</div>
@@ -238,16 +286,14 @@ function mkOpen(i) {
     <p class="hint" style="margin:8px 2px 0">${ov.s ? 'Uso questo al posto della stima, nel DS e nell’Excel.' + (ov.s == 'est' ? ' Non lo metto più in formazione.' : '') : 'Quando è ufficiale segnalo qui: i consigli si aggiornano subito.'}</p>`;
   $('#sheet').classList.add('on') }
 function mkSet(i, s, tit) {
-  const n = P[i].n, o = Object.assign({}, mkOv()), was = mkGone(n); if (s) o[n] = tit != null ? { s, tit } : { s }; else delete o[n];
-  LS.set('mkt', o); MK_OV = null; MK_P = null; DSR = null; MK_SC = null; SEAS = null;
-  /* via dalla Serie A: esce subito anche dalla formazione (e torna se ti eri sbagliato) */
-  if (was != mkGone(n)) { const p = P[i]; if (OVR[n] && !mkGone(n)) { p.st = OVR[n]; p.pct = null; p.pv = AVL[p.st] } else autoSt(p); adjXP(p); p.xfp = p.xp * p.pv; MODK = ''; BALK = ''; WINK = ''; sim = null; recalc() }
+  const n = P[i].n, o = Object.assign({}, mkOv()), was = P.map(p => mkGone(p.n)); if (s) o[n] = tit != null ? { s, tit } : { s }; else delete o[n];
+  LS.set('mkt', o); MK_OV = null; MK_SC = null; mkSync(was);
   draw(); mkOpen(i) }
 
 (function () {
   const s = document.createElement('style');
   s.textContent = `
-.mkl{margin:8px 8px 6px;font-size:14px;line-height:1.4}.mkcard .lvseg{margin:10px 8px 4px}
+.mknw{background:var(--bg);border-radius:12px;padding:10px 12px}.mkl{margin:8px 8px 6px;font-size:14px;line-height:1.4}.mkcard .lvseg{margin:10px 8px 4px}
 .mkr{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:12px 8px;font:inherit;color:inherit;cursor:pointer}
 .mkh{display:flex;align-items:center;gap:6px}.mkh>.mut{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mkp{color:var(--mut);font-size:13px}.mkp b{color:var(--ink);font-size:15px}.mkh .pill{flex:none}
 .mkbar{display:flex;gap:2px;height:6px;border-radius:3px;overflow:hidden;margin:9px 0 8px}.mkbar i{min-width:0;border-radius:1px}
@@ -260,4 +306,4 @@ i.r{background:var(--ok)}i.i{background:var(--warn2,#F08C00)}i.e{background:var(
 .mkln{display:flex;align-items:center;gap:8px;width:100%;background:var(--bg);border:0;border-radius:14px;padding:11px 12px;margin:4px 0 10px;font:inherit;font-size:14px;color:inherit;cursor:pointer}.mkln span{flex:1;text-align:left}`;
   document.head.appendChild(s) })();
 
-if (typeof module != 'undefined') module.exports = { MERC };
+if (typeof module != 'undefined') module.exports = { MERC, mercClean, mercDiff };

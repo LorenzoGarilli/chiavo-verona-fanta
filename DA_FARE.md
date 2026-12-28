@@ -13,7 +13,7 @@ Ultimo aggiornamento: 27 dicembre 2026.
 
 ## Mercato di gennaio (27/12)
 
-- **Notizie da aggiornare a mano** in `www/mercato.js` (`MERC`), almeno una volta a settimana fino al 1° febbraio e il giorno dopo la chiusura: come si fa è in `CLAUDE.md`.
+- **Notizie**: le aggiorna un'attività programmata ogni mattina (`attivita_automatiche.md`, n. 4). Da controllare nei primi giorni che le percentuali abbiano senso; il 3 febbraio che si sia spenta da sola.
 - Gli arrivi dall'estero non hanno un voto atteso: finché non giocano in Serie A non ci sono dati per stimarlo.
 - Dopo la chiusura: controllare che fantacalcio.it dia la squadra nuova a chi si è mosso.
 

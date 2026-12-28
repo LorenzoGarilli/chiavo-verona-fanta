@@ -278,7 +278,7 @@ function updExtra() { return newVerBanner() }
 
 /* ---------- 2. avvio ---------- */
 async function appReady() {
-  scheduleReminders(); lineupAlert();
+  scheduleReminders(); lineupAlert(); if (typeof mercPull == 'function') setTimeout(() => mercPull(), 2500);
   if (window.WEBAPP) { webPull(); return }
   checkVersion(false).then(async rel => { if (!rel || !vnewer(rel.tag, window.APP_VERSION)) return;
     if (await liveUpdate(rel)) { if (!xget('ver_seen_' + rel.tag, false)) { xset('ver_seen_' + rel.tag, true); xtoast(`Versione ${rel.tag} scaricata: sarà attiva alla prossima apertura`, 'Attiva ora', liveNow, 10000) } return }
