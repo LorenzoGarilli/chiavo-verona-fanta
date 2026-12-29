@@ -94,7 +94,7 @@ global.document = { addEventListener() {}, createElement: () => ({}), head: { ap
 // 2. viste dell'app
 // T_ONLY=<regex>: solo alcuni scenari, per lanciarli in parallelo (senza: tutti)
 const ONLY = process.env.T_ONLY ? new RegExp(process.env.T_ONLY) : null;
-function run(label, { now, mem = {}, extra = '0' }) {
+function run(label, { now, mem = {}, extra = '0', src = main, soloDati = false }) {
   if (ONLY && !ONLY.test(label)) return;
   const RealNow = Date.now; if (now) Date.now = () => now;
   const store = {}; const el = k => store[k] || (store[k] = { _h: '', set innerHTML(v) { this._h = v }, get innerHTML() { return this._h }, set textContent(v) { this._t = v }, classList: { add() {}, remove() {} }, querySelector: () => ({ focus() {}, onclick: null }), setAttribute() {}, appendChild() {}, remove() {}, addEventListener() {} });
@@ -105,7 +105,9 @@ function run(label, { now, mem = {}, extra = '0' }) {
   /* si chiama «testo» e non «chk»: index.html ha già una sua chk(), che qui la nascondeva e il controllo non girava mai */
   const errs = []; const testo = (n, s) => { if (typeof s != 'string') { errs.push(n + ': not string'); return } const m = s.match(/[\s\S]{0,60}(undefined|NaN|Infinity|\[object Object\]|null<|>null)[\s\S]{0,20}/); if (m) errs.push(n + ': ' + m[0]) };
   try {
-    eval(pre + '\n;\n' + main + `;recalc();pgSave();
+    /* soloDati: niente schermate (le provano gli altri scenari), solo i valori chiesti in extra */
+    if (soloDati) eval(pre + '\n;\n' + src + `;recalc();globalThis.__x=(${extra});`); else
+    eval(pre + '\n;\n' + src + `;recalc();pgSave();
     testo('oggi',vOggi());testo('merc',vMerc());testo('ds',vDS());testo('class',vClass());testo('cal',vCal());for(const d of ['p','r','t','l','g']){det=d;testo('det-'+d,vDet())}
     if(Date.now()<DEADLINE)testo('match',vMatch());
     P.forEach(p=>{openP(p.i);testo('openP '+p.n,store['#sh']._h)});openUpd();testo('upd',store['#sh']._h);editLU('op');testo('editLU',store['#sh']._h);editLU('me');testo('editLUme',store['#sh']._h);
@@ -128,6 +130,28 @@ run('prima + formazione mia', { now: D('2026-12-10T12:00:00+01:00'), mem: { xi_g
 run('dati aggiornati (G13)', { now: D('2026-12-16T12:00:00+01:00'), mem: { dati_app: JSON.stringify({ ts: D('2026-12-16T11:00:00+01:00'),
   g: { CURG: 13, DLS: '2026-12-19T14:55:00+01:00', ENDS: '2026-12-21T22:45:00+01:00', NEXTDLS: '2026-12-26T14:55:00+01:00', SF: [['Genoa', 'Udinese', '2026-12-19T15:00:00+01:00'], ['Inter', 'Lazio', '2026-12-20T20:45:00+01:00']] },
   PCT: { g: 13, v: { Caprile: 90, Malen: 85 } }, INJN: { Ostigard: 'infortunato' }, CALR: [{ g: 12, h: 'Chiavo Verona', a: 'Paris Saint Madottain', hs: 74, as: 69.5, res: '2-1' }] }) } });
+/* DATI VECCHI (29/12): quello che è scritto nel file è fermo a quando è stato scritto. Con i dati scaricati non deve più contare. */
+{ const now = D('2026-12-29T12:00:00+01:00'), names = [...main.match(/const RO=(\{.*?\]\]\})/s)[1].matchAll(/\["([^"]+)", \d+, "[PDCA]"\]/g)].map(m => m[1]);
+  const v = {}; names.forEach((n, i) => { if (i % 3) v[n] = 40 + (i * 7) % 60 }); /* un terzo senza %: lì si vedrebbero gli stati del file */
+  const g = { CURG: 14, DLS: '2027-01-02T12:25:00+01:00', ENDS: '2027-01-03T22:45:00+01:00', NEXTDLS: '2027-01-05T18:25:00+01:00', SF: [['Cagliari', 'Genoa', '2027-01-02T12:30:00+01:00'], ['Inter', 'Sassuolo', '2027-01-03T18:00:00+01:00']] };
+  const dati = (o = {}) => ({ dati_app: JSON.stringify({ ts: now - 36e5, g, PCT: { g: 14, v }, INJN: { Locatelli: 'infortunato' }, NOTE: { Juventus: 'indisponibili Locatelli' }, INJ: [], ...o }) });
+  /* 1. incroci di ogni giornata = quelli del calendario, anche per quella dopo la giornata in corso */
+  const x = run('vecchi: incroci delle prossime giornate', { now, soloDati: true, mem: dati(), extra: '[14,15,16].map(g=>calSA(g).Inter.opp)' });
+  if (x) assert.deepStrictEqual(x, ['Sassuolo', 'Lazio', 'Juventus']);
+  const y = run('vecchi: giornata nuova senza partite', { now, soloDati: true, mem: dati({ g: { ...g, SF: [] } }), extra: '[calSA(14).Inter.opp,FX.Milan.opp]' });
+  if (y) assert.deepStrictEqual(y, ['Sassuolo', 'Monza']);
+  /* 2. sporco apposta i dati di giornata scritti nel file: il risultato deve restare identico */
+  const F = `({p:P.map(p=>[p.n,p.st,p.pv,+p.xp.toFixed(6),+dsAv(p).toFixed(6)]),ds:dsCand().slice(0,60).map(f=>[f.n,+f.a.toFixed(6),+f.b.toFixed(6)]),l:[...LONG].sort(),inc:[14,15,16,17].map(g=>calSA(g))})`;
+  const sporco = main.replace('\napplyLega();', `\nfor(const n in INFO)INFO[n][1]='infortunato';for(const n in LMAP){INJN[n]='squalificato';PCT[n]=3;LONG.push(n)}LG.forEach(p=>{NOTE[p[1]]=(NOTE[p[1]]||'indisponibili ')+p[0]+', '});SF.forEach(m=>{const t=m[0];m[0]=m[1];m[1]=t});SF.pop();INJ.push({n:'Malen',o:MY,t:'x',lv:'lungo',p:'rottura',ret:'maggio',src:''});VOTES.Malen={v:4,fv:4};\napplyLega();`);
+  assert.notStrictEqual(sporco, main);
+  const a = run('vecchi: dati del file', { now, soloDati: true, mem: dati(), extra: F }), b = run('vecchi: dati del file sporcati', { now, soloDati: true, mem: dati(), extra: F, src: sporco });
+  if (a && b) { assert.ok(a.p.length > 200 && a.ds.length > 10); assert.deepStrictEqual(b, a) }
+  /* 3. date di rientro a cavallo dell'anno; disponibilità a mano valida solo per la sua giornata */
+  const m = dati(); m.ovr = '{"Malen":"infortunato"}'; m.ovr_g = '13'; const m2 = dati(); m2.ovr = '{"Malen":"infortunato"}'; m2.ovr_g = '14';
+  const Z = `(()=>{const J=Date.parse('2027-01-08T12:00:00+01:00'),X=Date.now(),w=(t,n)=>{const r=dsRet(t,n);return r==null?null:new Date(r+36e5*3).toISOString().slice(0,10)},lv=t=>injRow('a','b','c','D','infortunato',t,'').lv;
+    return{d:[w('operato il 5 dicembre',J),w('operato il 5 dicembre, rientro a febbraio',J),w('operato l’8 settembre, rientro marzo',X),w('rientro 5 gennaio',X),w('rientro ottobre 2027',X)],lv:[lv('lesione, rientro 5 gennaio'),lv('rientro a maggio'),lv('frattura')],st:P.find(p=>p.n=='Malen').st}})()`;
+  const q = run('vecchi: disponibilità della giornata prima', { now, soloDati: true, mem: m, extra: Z }), r = run('vecchi: disponibilità di questa giornata', { now, soloDati: true, mem: m2, extra: Z });
+  if (q) { assert.deepStrictEqual(q.d, [null, '2027-02-15', '2027-03-15', '2027-01-05', '2027-10-15']); assert.deepStrictEqual(q.lv, ['lieve', 'lungo', 'lungo']); assert.notStrictEqual(q.st, 'infortunato'); assert.strictEqual(r.st, 'infortunato') } }
 // pagella: previsione salvata prima della chiusura, poi confronto a giornata finita (stesso telefono)
 const PM = { lux_g12: JSON.stringify(LU) };
 run('pagella: prima', { now: D('2026-12-10T12:00:00+01:00'), mem: PM });

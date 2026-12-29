@@ -23,11 +23,13 @@ const dsLeft = () => Math.max(1, Math.max(...CAL.map(m => m.g)) - CURG + 1);
 const DS_MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
 /* data di rientro più lontana citata nelle notizie (es. "rientro più probabile il 20 dicembre", "torna a gennaio") */
 function dsRet(txt, now) {
-  if (!txt) return null; const t = txt.toLowerCase(), d0 = new Date(now), y = d0.getFullYear(), m0 = d0.getMonth(); let best = null;
+  if (!txt) return null; const t = txt.toLowerCase(), d0 = new Date(now), y0 = d0.getFullYear() - (d0.getMonth() < 6 ? 1 : 0); let best = null;
   /* date già passate (es. "operato il 2 novembre") non dicono quando rientra: si ignorano */
-  const put = (d, m) => { const dt = new Date(y + (m < m0 - 1 ? 1 : 0), m, d).getTime(); if (dt > now - 864e5 && (best == null || dt > best)) best = dt };
-  for (const x of t.matchAll(/(\d{1,2})\s+(gen|feb|mar|apr|mag|giu|lug|ago|set|ott|nov|dic)[a-z]*/g)) put(+x[1], DS_MESI.findIndex(n => n.startsWith(x[2])));
-  if (best == null) for (const x of t.matchAll(/(inizio|metà|meta|fine)?\s*(gennaio|febbraio|marzo|aprile|maggio|giugno|settembre|ottobre|novembre|dicembre)/g)) put(x[1] == 'inizio' ? 5 : x[1] == 'fine' ? 28 : 15, DS_MESI.indexOf(x[2]));
+  /* l'anno è quello della stagione (luglio-dicembre il primo, gennaio-giugno il secondo) se non è scritto: prima a gennaio
+     «operato il 5 dicembre» diventava dicembre dell'anno dopo, cioè fuori tutta la stagione */
+  const put = (d, m, y) => { const dt = new Date(+y || y0 + (m < 6 ? 1 : 0), m, d).getTime(); if (dt > now - 864e5 && (best == null || dt > best)) best = dt };
+  for (const x of t.matchAll(/(\d{1,2})\s+(gen|feb|mar|apr|mag|giu|lug|ago|set|ott|nov|dic)[a-z]*(?:\s+(20\d\d))?/g)) put(+x[1], DS_MESI.findIndex(n => n.startsWith(x[2])), x[3]);
+  if (best == null) for (const x of t.matchAll(/(inizio|metà|meta|fine)?\s*(gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)(?:\s+(20\d\d))?/g)) put(x[1] == 'inizio' ? 5 : x[1] == 'fine' ? 28 : 15, DS_MESI.indexOf(x[2]), x[3]);
   if (best == null) { const x = t.match(/(\d+)\s*(settiman|mes)/); if (x) best = now + (+x[1]) * (x[2] == 'mes' ? 30 : 7) * 864e5 }
   return best }
 /* soglie di classifica pensate per 10 squadre (3ª, 6ª, 7ª), in proporzione se la lega ne ha un altro numero */

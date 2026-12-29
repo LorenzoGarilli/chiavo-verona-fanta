@@ -1,6 +1,6 @@
 /* calendario.js — le prossime partite di lega con la difficoltà.
    Difficoltà = probabilità di vittoria/sconfitta stimate con la stessa forza squadre della classifica prevista (lgPar),
-   più gli incroci di Serie A (orari per la giornata in corso e la successiva, il resto dal calendario SAC).
+   più gli incroci di Serie A (orari per la giornata in corso, il resto dal calendario SAC).
    Per la giornata in corso, prima della chiusura, usa il pronostico della scheda Partita (sim).
    Tutto è una stima: lo dice anche la scheda. */
 
@@ -15,7 +15,7 @@ const calLv = d => CAL_LV.find(l => d >= l.min);
 let CALC = null;
 
 /* calendario completo di Serie A 2026-27 (giornate 1-38, fantacalcio.it /serie-a/calendario, letto il 21/12/2026): solo gli incroci, senza orari.
-   Gli orari della giornata in corso e della successiva restano in SF/NEXTSF. */
+   Gli orari ci sono solo per la giornata in corso (SF). */
 const SAC = [null,
 "Inter-Monza|Udinese-Como|Genoa-Napoli|Parma-Cagliari|Frosinone-Juventus|Venezia-Lecce|Atalanta-Sassuolo|Torino-Milan|Bologna-Lazio|Roma-Fiorentina",
 "Milan-Venezia|Fiorentina-Frosinone|Monza-Udinese|Sassuolo-Torino|Juventus-Parma|Napoli-Como|Cagliari-Inter|Lazio-Genoa|Lecce-Roma|Atalanta-Bologna",
@@ -56,10 +56,10 @@ const SAC = [null,
 "Atalanta-Lecce|Fiorentina-Monza|Frosinone-Cagliari|Genoa-Bologna|Inter-Lazio|Parma-Juventus|Roma-Como|Torino-Napoli|Udinese-Sassuolo|Venezia-Milan",
 "Bologna-Parma|Cagliari-Roma|Como-Genoa|Juventus-Frosinone|Lazio-Fiorentina|Lecce-Venezia|Milan-Udinese|Monza-Torino|Napoli-Atalanta|Sassuolo-Inter"];
 
-/* partite di Serie A di una giornata di lega: giornata in corso (SF, con orari), la successiva (NEXTSF se è davvero un'altra giornata),
-   altrimenti il calendario completo (SAC, giornata di Serie A = CAL.sa) */
+/* partite di Serie A di una giornata di lega: quella in corso da SF (con orari), le altre dal calendario
+   completo (SAC, giornata di Serie A = CAL.sa) */
 function calSA(g) {
-  let L = g == CURG ? SF : g == CURG + 1 && typeof NEXTSF != 'undefined' && NEXTSF && NEXTSF.length && (!SF.length || NEXTSF[0][0] != SF[0][0] || NEXTSF[0][1] != SF[0][1]) ? NEXTSF : null;
+  let L = g == CURG ? SF : null;
   if (!L || !L.length) { const sa = (CAL.find(m => m.g == g) || {}).sa, r = sa && SAC[sa]; if (r) L = r.split('|').map(x => x.split('-')) }
   if (!L || !L.length) return null; const m = {}; L.forEach(([h, a, ko]) => { m[h] = { opp: a, home: true, ko }; m[a] = { opp: h, home: false, ko } }); return m }
 
