@@ -1,25 +1,25 @@
 {
- "ts": "2026-12-28T14:56:48+01:00",
+ "ts": "2026-12-29T07:44:59+01:00",
  "g": {
   "Varela G.": {
    "t": "Monza",
-   "ita": 0.2,
+   "ita": 0.25,
    "to": "Napoli",
    "tit": 0.45,
    "est": 0.1,
-   "tx": "Il Monza preferisce l’Inter, che pagherebbe subito e lo lascerebbe lì fino a giugno. Il Napoli però lo vuole già a gennaio e prepara un’offerta.",
+   "tx": "Nuovi contatti tra il Napoli, che lo vuole a gennaio, e i suoi agenti. Inter e Juventus lo prenderebbero lasciandolo al Monza fino a giugno, come vuole il Monza.",
    "src": [
+    [
+     "Mondo Napoli",
+     "https://www.mondonapoli.it/calciomercato/2026/12/28/varela-napoli-contatti-agenti-romano/"
+    ],
+    [
+     "Mondo Napoli",
+     "https://www.mondonapoli.it/calciomercato/2026/12/28/varela-monza-napoli-inter-juventus-clausola/"
+    ],
     [
      "Il Napolista",
      "https://www.ilnapolista.it/2026/12/varela-il-monza-preferisce-lofferta-dellinter-sorpasso-al-napoli/"
-    ],
-    [
-     "CalcioNapoli24",
-     "https://www.calcionapoli24.it/calcio_mercato/affare-varela-il-monza-potrebbe-accettare-25-30mln-e-prestito-fino-a-giugno-n707957.html"
-    ],
-    [
-     "DAZN",
-     "https://www.dazn.com/it-IT/news/calcio/il-monza-puo-cedere-varela-a-gennaio-e-tenerlo-fino-a-giugno/1r2xzk3c1ysa21wb5ator7w4em"
     ]
    ]
   },
@@ -48,23 +48,23 @@
   },
   "Vitinha O.": {
    "t": "Genoa",
-   "ita": 0.5,
+   "ita": 0.55,
    "to": "Cagliari",
    "tit": 0.6,
    "est": 0.05,
-   "tx": "Il Cagliari l’ha quasi prenotato, ma il Genoa rinvia il via libera: prima vuole il nuovo attaccante, Lucca in testa.",
+   "tx": "Contatti avanzati per un prestito con obbligo di riscatto al Cagliari, in vantaggio sul Parma. Il Genoa però aspetta il nuovo attaccante.",
    "src": [
+    [
+     "CagliariNews24",
+     "https://www.cagliarinews24.com/cagliari-vitinha-contatti-genoa-avviati-situazione/"
+    ],
+    [
+     "Napoli Magazine",
+     "https://www.napolimagazine.com/calcio/articolo/mercato-genoa-pellegri-l-alternativa-a-lucca-cagliari-in-vantaggio-sul-parma-per-vitinha-28-12-2026"
+    ],
     [
      "TuttoCagliari",
      "https://www.tuttocagliari.net/rassegna-stampa/genoa-lucca-resta-pole-position-pellegri-ritorna-pista-vitinha-cagliari-possibili-sviluppi-191874"
-    ],
-    [
-     "Telenord",
-     "https://telenord.it/genoa-ballottaggio-lucca-dovbyk-lattacco-vitinha-mirino-113044"
-    ],
-    [
-     "TuttoCagliari",
-     "https://www.tuttocagliari.net/mercato/genoa-prepara-colpo-attacco-via-vitinha-lucca-dovbyk-191743"
     ]
    ]
   },
@@ -75,8 +75,12 @@
    "tit": 0.55,
    "est": 0.1,
    "toE": "Olympiacos",
-   "tx": "Contratto in scadenza a giugno. Ma la Lazio ha il mercato in entrata bloccato: se lo cede non lo sostituisce.",
+   "tx": "Contratto in scadenza a giugno: può partire, ma tra i giocatori in scadenza è l’unico che può sperare nel rinnovo.",
    "src": [
+    [
+     "Corriere dello Sport",
+     "https://www.corrieredellosport.it/news/calcio/calcio-mercato/lazio/2026/12/27-153533346/cessioni_lazio_sono_in_bilico_anche_lazzarri_e_pellegrini"
+    ],
     [
      "LazioNews24",
      "https://www.lazionews24.com/cancellieri-possibile-cessione-gennaio-possibile-formula/"
@@ -85,10 +89,14 @@
   },
   "Konè M.": {
    "t": "Roma",
-   "est": 0.1,
+   "est": 0.05,
    "toE": "Premier League o PSG",
-   "tx": "Il Chelsea si è tirato indietro e la Roma non vuole venderlo adesso: più facile in estate.",
+   "tx": "Va verso la permanenza: Chelsea e Real Madrid ci pensano per giugno.",
    "src": [
+    [
+     "Voce Giallorossa",
+     "https://www.vocegiallorossa.it/la-voce-della-sera/calciomercato-roma-kone-permanenza-gennaio-pisilli-partire-malen-domina-2026-34-gol-dybala-soule-due-288564"
+    ],
     [
      "Voce Giallorossa",
      "https://www.vocegiallorossa.it/calciomercato/calciomercato-roma-kone-gennaio-chelsea-real-madrid-70-milioni-288557"
@@ -274,13 +282,17 @@
   },
   "Neres": {
    "t": "Napoli",
-   "est": 0.5,
+   "est": 0.55,
    "toE": "Palmeiras",
-   "tx": "Il Napoli ascolta offerte, il Palmeiras è interessato.",
+   "tx": "Il Palmeiras ha offerto 12 milioni, quanto chiede il Napoli. Lui però ha ancora dubbi sul ritorno in Brasile.",
    "src": [
     [
-     "Spazio Napoli",
-     "https://www.spazionapoli.it/2026/12/21/calciomercato-napoli-gennaio-2027-da-rrahmani-a-neres-il-piano-di-manna/"
+     "Di Marzio",
+     "https://www.gianlucadimarzio.com/calciomercato/neres-palmeiras-calciomercato-news-oggi-501227"
+    ],
+    [
+     "Correio Braziliense",
+     "https://1news.correiobraziliense.com.br/noticia/917216/esportes/palmeiras-oferece-r-70-milhoes-mas-atacante-ainda-tem-duvida-28122026"
     ]
    ]
   },
@@ -347,12 +359,16 @@
   },
   "Dovbyk": {
    "t": "Bologna",
-   "ita": 0.4,
+   "ita": 0.25,
    "to": "Parma, Genoa o Cagliari",
    "tit": 0.6,
-   "est": 0.1,
-   "tx": "Può lasciare il Bologna: il Parma pensa a un prestito, ma non c’è ancora un accordo. Il cartellino è della Roma.",
+   "est": 0.35,
+   "tx": "Il Valencia ha fatto un’offerta alla Roma, che ne ha il cartellino: prestito con diritto di riscatto. Lo segue anche il Parma.",
    "src": [
+    [
+     "Sky Sport",
+     "https://sport.sky.it/calciomercato/2026/12/28/dovbyk-valencia-calciomercato-news"
+    ],
     [
      "TuttoCagliari (Di Marzio)",
      "https://www.tuttocagliari.net/mercato/marzio-il-parma-pensa-dovbyk-attacco-ucraino-lasciare-bologna-gennaio-191852"
@@ -361,17 +377,18 @@
      "TuttoMercatoWeb",
      "https://www.tuttomercatoweb.com/serie-a/bologna-mercato-puzzle-raimondo-dovbyk-mosse-centrocampo-2307134"
     ]
-   ]
+   ],
+   "toE": "Valencia"
   },
   "Stones": {
    "t": "Inter",
    "est": 0.3,
-   "toE": "Premier League",
-   "tx": "Possibile uscita dall’Inter, che cerca un altro difensore.",
+   "toE": "Everton",
+   "tx": "L’Everton lo vorrebbe. L’Inter lo lascia andare solo a titolo definitivo e se trova un sostituto.",
    "src": [
     [
-     "Spazio Inter",
-     "https://www.spaziointer.it/2026/12/22/calciomercato-inter-gennaio-2027-da-rrahmani-a-luis-henrique-il-piano-di-chivu/"
+     "Sport Mediaset",
+     "https://www.sportmediaset.mediaset.it/mercato/inter/calciomercato-inter-john-stones-everton-gennaio-cessione_120612666-202602k.shtml"
     ]
    ]
   },
@@ -422,6 +439,21 @@
      "https://www.tuttomercatoweb.com/serie-a/napoli-politano-besiktas-punto-affare-rrahmani-accordo-2307347"
     ]
    ]
+  },
+  "Pisilli": {
+   "t": "Roma",
+   "est": 0.1,
+   "tx": "La Roma valuta di venderlo per finanziare il mercato, ma solo per una cifra alta: per ora nessuna offerta concreta.",
+   "src": [
+    [
+     "Il Romanista",
+     "https://www.ilromanista.it/2026/12/27/roma-valuta-cessione-pisilli-finanziare-mercato-invernale/"
+    ],
+    [
+     "Voce Giallorossa",
+     "https://www.vocegiallorossa.it/calciomercato/calciomercato-roma-pisilli-cessione-plusvalenza-288549"
+    ]
+   ]
   }
  },
  "in": [
@@ -455,10 +487,10 @@
    "da": "Atlético Madrid",
    "a": "Juventus",
    "s": "voce",
-   "tx": "Il primo nome per l’attacco della Juventus. Se arriva è il colpo da guardare.",
+   "tx": "Piace alla Juventus, ma non c’è accordo con l’Atlético e si è inserito il Fenerbahçe. Decisione non prima di metà gennaio.",
    "src": [
-    "Juve News",
-    "https://www.juvenews.eu/calciomercato/juve-quattro-nomi-per-il-centravanti-di-gennaio/"
+    "TuttoMercatoWeb",
+    "https://www.tuttomercatoweb.com/serie-a/juventus-contatti-sorloth-operazione-legata-ekhator-2307662"
    ]
   },
   {
