@@ -1,5 +1,5 @@
 {
- "ts": "2026-12-29T07:44:59+01:00",
+ "ts": "2026-12-30T07:45:23+01:00",
  "g": {
   "Varela G.": {
    "t": "Monza",
@@ -7,19 +7,19 @@
    "to": "Napoli",
    "tit": 0.45,
    "est": 0.1,
-   "tx": "Nuovi contatti tra il Napoli, che lo vuole a gennaio, e i suoi agenti. Inter e Juventus lo prenderebbero lasciandolo al Monza fino a giugno, come vuole il Monza.",
+   "tx": "Lo vogliono Inter, Napoli e Juventus, nessuna offerta ufficiale. Inter e Juventus lo lascerebbero al Monza fino a giugno, il Napoli lo vuole subito. Lui ai tifosi ha detto: «Resto al Monza».",
    "src": [
+    [
+     "CalcioNapoli24",
+     "https://www.calcionapoli24.it/calcio_mercato/varela-spegne-le-voci-di-mercato-resto-al-monza-n708301.html"
+    ],
+    [
+     "TuttoMercatoWeb",
+     "https://tuttomercatoweb.com/serie-a/juventus-c-e-varela-monza-calciomercato-2308198"
+    ],
     [
      "Mondo Napoli",
      "https://www.mondonapoli.it/calciomercato/2026/12/28/varela-napoli-contatti-agenti-romano/"
-    ],
-    [
-     "Mondo Napoli",
-     "https://www.mondonapoli.it/calciomercato/2026/12/28/varela-monza-napoli-inter-juventus-clausola/"
-    ],
-    [
-     "Il Napolista",
-     "https://www.ilnapolista.it/2026/12/varela-il-monza-preferisce-lofferta-dellinter-sorpasso-al-napoli/"
     ]
    ]
   },
@@ -48,42 +48,46 @@
   },
   "Vitinha O.": {
    "t": "Genoa",
-   "ita": 0.55,
+   "ita": 0.75,
    "to": "Cagliari",
    "tit": 0.6,
-   "est": 0.05,
-   "tx": "Contatti avanzati per un prestito con obbligo di riscatto al Cagliari, in vantaggio sul Parma. Il Genoa però aspetta il nuovo attaccante.",
+   "est": 0.02,
+   "tx": "Principio d’accordo con il Cagliari per un prestito con riscatto. Le firme sono attese dopo Cagliari-Genoa del 2 gennaio.",
    "src": [
+    [
+     "Corriere dello Sport",
+     "https://www.corrieredellosport.it/news/calcio/calcio-mercato/cagliari/2026/12/29-153570523/vitinha_al_cagliari_la_trattativa_con_de_rossi_e_quella_sfida_con_il_genoa"
+    ],
+    [
+     "CagliariNews24",
+     "https://www.cagliarinews24.com/cagliari-vitinha-cifre-contratto-formula-genoa-novita/"
+    ],
     [
      "CagliariNews24",
      "https://www.cagliarinews24.com/cagliari-vitinha-contatti-genoa-avviati-situazione/"
-    ],
-    [
-     "Napoli Magazine",
-     "https://www.napolimagazine.com/calcio/articolo/mercato-genoa-pellegri-l-alternativa-a-lucca-cagliari-in-vantaggio-sul-parma-per-vitinha-28-12-2026"
-    ],
-    [
-     "TuttoCagliari",
-     "https://www.tuttocagliari.net/rassegna-stampa/genoa-lucca-resta-pole-position-pellegri-ritorna-pista-vitinha-cagliari-possibili-sviluppi-191874"
     ]
    ]
   },
   "Cancellieri": {
    "t": "Lazio",
-   "ita": 0.15,
+   "ita": 0.12,
    "to": "Parma, Fiorentina o Torino",
    "tit": 0.55,
-   "est": 0.1,
+   "est": 0.08,
    "toE": "Olympiacos",
-   "tx": "Contratto in scadenza a giugno: può partire, ma tra i giocatori in scadenza è l’unico che può sperare nel rinnovo.",
+   "tx": "Contratto in scadenza a giugno. Gattuso si fida di lui e dovrebbe restare, ma la Lazio ha già pensato a Man se dovesse partire.",
    "src": [
+    [
+     "Solo la Lazio",
+     "https://www.sololalazio.it/2026/12/29/calciomercato-lazio-lotito-big-cataldi/"
+    ],
+    [
+     "Solo la Lazio",
+     "https://www.sololalazio.it/2026/12/29/lazio-man-se-parte-cancellieri-i-dettagli/"
+    ],
     [
      "Corriere dello Sport",
      "https://www.corrieredellosport.it/news/calcio/calcio-mercato/lazio/2026/12/27-153533346/cessioni_lazio_sono_in_bilico_anche_lazzarri_e_pellegrini"
-    ],
-    [
-     "LazioNews24",
-     "https://www.lazionews24.com/cancellieri-possibile-cessione-gennaio-possibile-formula/"
     ]
    ]
   },
@@ -139,8 +143,12 @@
    "est": 0.07,
    "ita": 0.03,
    "tit": 0.6,
-   "tx": "Contratto in scadenza a giugno: il Torino lavora al rinnovo.",
+   "tx": "Contratto in scadenza a giugno: il Torino offre circa 2 milioni più bonus per il rinnovo e lui ha aperto a restare.",
    "src": [
+    [
+     "Tuttosport",
+     "https://www.tuttosport.com/news/calcio/serie-a/torino/2026/12/28-153554173/ch_adams_chi_trova_un_amico_trova_un_rinnovo_"
+    ],
     [
      "Calcionews24",
      "https://www.calcionews24.com/torino-che-adams-punta-rientro-tema-rinnovo-mercato/"
@@ -217,18 +225,22 @@
   },
   "Lucca": {
    "t": "Napoli",
-   "ita": 0.7,
+   "ita": 0.85,
    "to": "Genoa",
    "tit": 0.7,
-   "tx": "Il Genoa resta la prima scelta, in prestito fino a giugno, ma va ancora trovato l’accordo con il Napoli sullo stipendio.",
+   "tx": "Accordo tra Genoa e Napoli per il prestito: manca solo la firma, attesa a ore.",
    "src": [
+    [
+     "Corriere dello Sport",
+     "https://www.corrieredellosport.it/news/calcio/calcio-mercato/2026/12/29-153572667/lucca_al_genoa_ci_siamo_arriva_in_prestito_firma_a_un_passo_vitinha_verso_il_cagliari"
+    ],
+    [
+     "CalcioNapoli24",
+     "https://www.calcionapoli24.it/calcio_mercato/ultim-ora-lucca-genoa-accordo-col-napoli-programmato-lo-scambio-di-documenti-n708284.html"
+    ],
     [
      "Napoli Magazine (Sky)",
      "https://www.napolimagazine.com/in-evidenza/articolo/sky-napoli-per-lucca-al-genoa-si-cerca-l-accordo-sullo-stipendio-per-lang-possibile-addio-a-titolo-28-12-2026"
-    ],
-    [
-     "TuttoCagliari",
-     "https://www.tuttocagliari.net/mercato/lucca-vuole-restare-serie-a-genoa-pole-cagliari-frenato-costi-191957"
     ]
    ]
   },
@@ -250,9 +262,13 @@
    "ita": 0.05,
    "to": "Inter",
    "tit": 0.6,
-   "est": 0.55,
-   "tx": "Ha già un’intesa con il Besiktas. Manca quella tra i club: i turchi offrono meno dei 7-8 milioni chiesti dal Napoli.",
+   "est": 0.5,
+   "tx": "Ha già un’intesa con il Besiktas, ma i club sono lontani: la prima offerta, 3 milioni, è stata respinta. Il Napoli ne chiede almeno 5.",
    "src": [
+    [
+     "CalcioNapoli24 (CdM)",
+     "https://www.calcionapoli24.it/rassegna_stampa/cdm-respinta-la-prima-offerta-del-besiktas-per-rrahmani-genoa-non-n708243.html"
+    ],
     [
      "TuttoMercatoWeb",
      "https://www.tuttomercatoweb.com/serie-a/napoli-politano-besiktas-punto-affare-rrahmani-accordo-2307347"
@@ -266,17 +282,21 @@
   },
   "De Bruyne": {
    "t": "Napoli",
-   "est": 0.55,
+   "est": 0.6,
    "toE": "PSV",
-   "tx": "Ha già l’accordo con il PSV. I due club stanno trattando: il Napoli chiede 7 milioni.",
+   "tx": "Ha già l’accordo con il PSV, che ha alzato l’offerta a 5 milioni più 2 di bonus. Tra i due club manca poco.",
    "src": [
+    [
+     "Il Napolista",
+     "https://www.ilnapolista.it/2026/12/accordo-de-bruyne-psv-oggi-nuovo-contatto-napoli/"
+    ],
+    [
+     "Di Marzio",
+     "https://www.gianlucadimarzio.com/calciomercato/de-bruyne-psv-napoli-calciomercato-news-501229"
+    ],
     [
      "Di Marzio",
      "https://www.gianlucadimarzio.com/news-calcio/calciomercato-napoli-de-bruyne-rrahmani-lucca-situazione-501221"
-    ],
-    [
-     "Mondo Napoli",
-     "https://www.mondonapoli.it/calciomercato/2026/12/27/de-bruyne-psv-rilancio-decisivo-napoli/"
     ]
    ]
   },
@@ -298,18 +318,22 @@
   },
   "Lang": {
    "t": "Napoli",
-   "est": 0.25,
+   "est": 0.15,
    "ita": 0.05,
    "tit": 0.6,
-   "tx": "L’Ajax lo vorrebbe in prestito, il Napoli lo lascia andare solo a titolo definitivo.",
+   "tx": "Il Napoli ha rifiutato il prestito chiesto dall’Ajax: lo lascia andare solo per una cessione vera, che per gli olandesi costa troppo.",
    "src": [
+    [
+     "TuttoNapoli",
+     "https://www.tuttonapoli.net/in-primo-piano/lang-napoli-rifiuta-offerta-ajax-resta-motivo-666062"
+    ],
+    [
+     "CalcioNapoli24",
+     "https://www.calcionapoli24.it/rassegna_stampa/lang-ajax-corsport-olandesi-spaventati-da-cifre-e-condizioni-chieste-dal-napoli-n708228.html"
+    ],
     [
      "CalcioNapoli24",
      "https://www.calcionapoli24.it/rassegna_stampa/tuttosport-l-ajax-vuole-lang-in-prestito-il-genoa-si-far-carico-n708082.html"
-    ],
-    [
-     "Napoli Magazine (Sky)",
-     "https://www.napolimagazine.com/in-evidenza/articolo/sky-napoli-per-lucca-al-genoa-si-cerca-l-accordo-sullo-stipendio-per-lang-possibile-addio-a-titolo-28-12-2026"
     ]
    ],
    "toE": "Ajax"
@@ -333,11 +357,19 @@
   },
   "Tiago Gabriel": {
    "t": "Lecce",
-   "ita": 0.35,
+   "ita": 0.25,
    "to": "Milan",
    "tit": 0.5,
-   "tx": "Primo nome del Milan per la difesa: 20 milioni offerti, il Lecce ne chiede 30.",
+   "tx": "Piace al Milan per sostituire Gila, ma ora il preferito sembra Ganiou del Lens. Il Milan offrirebbe 20 milioni, il Lecce ne chiede 30.",
    "src": [
+    [
+     "Pianeta Milan",
+     "https://pianetamilan.it/calciomercato/news-calciomercato/calciomercato-milan-ganiou-in-pole-per-la-difesa-prezzo-parole-e-alternative"
+    ],
+    [
+     "Pianeta Milan",
+     "https://www.pianetamilan.it/calciomercato/news-calciomercato/calciomercato-milan-pronta-offerta-da-20-milioni-al-lecce-per-tiago-gabriel/"
+    ],
     [
      "Stadiosport",
      "https://www.stadiosport.it/calciomercato-gennaio-2027-le-trattative-calde-andre-al-napoli-varela-allinter-yildiz-e-il-milan-a-caccia-di-un-bomber-371106/"
@@ -410,26 +442,34 @@
    "ita": 0.1,
    "to": "Torino",
    "tit": 0.25,
-   "est": 0.3,
+   "est": 0.4,
    "toE": "Nizza",
-   "tx": "Zero gol e sempre dalla panchina: il Cagliari valuta di chiudere prima il prestito e rimandarlo al Nizza. Il Torino ci pensa.",
+   "tx": "Mai titolare e ancora a zero gol: il Cagliari lavora con il Nizza per trovare una soluzione. Il Torino ci pensa.",
    "src": [
+    [
+     "Di Marzio",
+     "https://www.gianlucadimarzio.com/calciomercato/calciomercato-cagliari-cessioni-elenco-giocatori-29-dicembre-2026-501264"
+    ],
+    [
+     "Sky Sport",
+     "https://sport.sky.it/calciomercato/2026/12/29/calciomercato-news-trattative-oggi-29-dicembre"
+    ],
     [
      "TuttoCagliari",
      "https://www.tuttocagliari.net/mercato/cagliari-kevin-carlos-addio-cagliari-occasione-torino-191851"
-    ],
-    [
-     "Cagliari Calcio News",
-     "https://www.cagliaricalcio-news.it/calciomercato/mercato-cagliari/kevin-carlos-al-bivio-cagliari-verso-laddio-a-gennaio/"
     ]
    ]
   },
   "Politano": {
    "t": "Napoli",
-   "est": 0.35,
+   "est": 0.25,
    "toE": "Besiktas",
-   "tx": "Il Besiktas lo vuole insieme a Rrahmani e lui direbbe sì. Il Napoli aspetta l’offerta.",
+   "tx": "Il Besiktas lo segue, ma secondo Sky la proposta non lo convince e il Napoli non ha ancora un’offerta.",
    "src": [
+    [
+     "CalcioNapoli24 (Sky)",
+     "https://www.calcionapoli24.it/calcio_mercato/sky-svela-il-besiktas-non-convince-politano-le-novit-in-casa-napoli-n708308.html"
+    ],
     [
      "Il Napolista",
      "https://www.ilnapolista.it/2026/12/il-napoli-aspetta-le-offerte-del-besiktas-per-rrahmani-e-politano-lesterno-accetta-contratto-da-4-milioni/"
@@ -454,6 +494,57 @@
      "https://www.vocegiallorossa.it/calciomercato/calciomercato-roma-pisilli-cessione-plusvalenza-288549"
     ]
    ]
+  },
+  "Yildiz": {
+   "t": "Juventus",
+   "est": 0.12,
+   "toE": "PSG",
+   "tx": "Il PSG ci pensa, ma per Sky non ci sono offerte né contatti tra i club e la Juventus lo valuta almeno 120 milioni.",
+   "src": [
+    [
+     "Sky Sport",
+     "https://sport.sky.it/calciomercato/2026/12/28/juve-yildiz-psg-calciomercato-news"
+    ],
+    [
+     "Corriere dello Sport",
+     "https://www.corrieredellosport.it/news/calcio/calcio-mercato/juventus/2026/12/28-153557021/oggi_pu_arrivare_la_prima_offerta_del_psg_per_yildiz_tutti_i_dettagli"
+    ]
+   ]
+  },
+  "Raimondo": {
+   "t": "Frosinone",
+   "ita": 0.15,
+   "to": "Bologna",
+   "tit": 0.5,
+   "tx": "Il Bologna vorrebbe riprenderlo subito dal prestito, il Frosinone vuole tenerlo fino a giugno. La scelta finale spetta a lui.",
+   "src": [
+    [
+     "Tutto Bologna Web",
+     "https://www.tuttobolognaweb.it/mercato/gazzetta-palladino-vuole-raimondo-decide-il-giocatore/"
+    ],
+    [
+     "Tutto Bologna Web",
+     "https://www.tuttobolognaweb.it/mercato/cor-sport-il-frosinone-vuole-tenersi-raimondo/"
+    ]
+   ]
+  },
+  "Mina": {
+   "t": "Cagliari",
+   "ita": 0.15,
+   "to": "Inter",
+   "tit": 0.2,
+   "est": 0.2,
+   "tx": "È fuori dal progetto del Cagliari e può partire a gennaio. È stato proposto all’Inter, ma non c’è ancora un accordo con nessuno.",
+   "src": [
+    [
+     "Di Marzio",
+     "https://www.gianlucadimarzio.com/calciomercato/calciomercato-cagliari-cessioni-elenco-giocatori-29-dicembre-2026-501264"
+    ],
+    [
+     "TuttoMercatoWeb",
+     "https://tuttomercatoweb.com/serie-a/cagliari-scarica-mina-entourage-propone-inter-nerazzurri-riflettono-2308151"
+    ]
+   ]
   }
  },
  "in": [
@@ -463,10 +554,10 @@
    "da": "Hammarby",
    "a": "Frosinone",
    "s": "fatta",
-   "tx": "Visite mediche fatte, manca l’annuncio. Si gioca il posto con Raimondo e Ghedjemis.",
+   "tx": "Ufficiale: contratto di cinque anni. In Svezia ha segnato 18 gol in 30 partite. Può fare la punta o l’esterno.",
    "src": [
-    "Di Marzio",
-    "https://www.gianlucadimarzio.com/news-calcio/frosinone-abraham-visite-mediche-video-501071"
+    "Fantacalcio.it",
+    "https://www.fantacalcio.it/calciomercato/29_12_2026/ufficiale-frosinone-abraham-e-un-giocatore-giallazzurro-ruolo-quotazione-e-fvm-502591"
    ]
   },
   {
@@ -475,10 +566,10 @@
    "da": "Corinthians",
    "a": "Napoli",
    "s": "vicina",
-   "tx": "Visite mediche attese prima di Capodanno, annuncio difficile prima di Parma-Napoli del 3 gennaio. Ha 20 anni e nel Napoli la concorrenza è tanta.",
+   "tx": "Il Corinthians ha dato il via libera: visite mediche tra il 30 e il 31 dicembre, poi l’annuncio. Ha 20 anni e nel Napoli la concorrenza è tanta.",
    "src": [
-    "Sportitalia",
-    "https://www.sportitalia.it/2026/12/28/calciomercato-live-trattative-serie-a/"
+    "Di Marzio",
+    "https://www.gianlucadimarzio.com/calciomercato/andre-napoli-corinthians-calciomercato-news-oggi-501278"
    ]
   },
   {
@@ -499,10 +590,10 @@
    "da": "Real Madrid",
    "a": "Milan",
    "s": "voce",
-   "tx": "Il Milan lo vuole, il Real per ora non lo lascia.",
+   "tx": "Il Milan ha offerto molto per comprarlo, ma il Real Madrid per ora non vuole venderlo.",
    "src": [
-    "Affaritaliani",
-    "https://www.affaritaliani.it/sport/milan-cardinale-apre-la-cassaforte-70-milioni-per-il-bomber-e-altri-30-per-rifare-la-squadra-a-gennaio.html"
+    "Sport in TV Oggi",
+    "https://www.sportintvoggi.it/calcio/endrick-milan-branchini-offerte-real-madrid/29/12/2026/"
    ]
   },
   {
