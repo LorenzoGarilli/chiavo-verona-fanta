@@ -56,6 +56,7 @@ Regola: niente doppioni dell'app Leghe (live, parziali, notifiche).
 
 ## Fatte di recente
 
+- 29/12: revisione dei dati fermi nel file (incroci, infortuni, presenze, date di rientro, scelte a mano) con un test che li sporca apposta.
 - 27/12: mercato di gennaio nel DS (rischi, cosa comprare nei tre casi, arrivi, foglio Excel) e stato «assente» per chi non è più nelle probabili della sua squadra.
 - 27/12: scartato il confronto fisso «consiglio contro scelta» (con pochi ballottaggi a giornata non dice niente di affidabile).
 - 23/12: revisione totale (ruoli di Leghe, giocatori mancanti, modificatore nei punti del live, infortuni lunghi, apertura 3 volte più veloce) e grafica uniforme.

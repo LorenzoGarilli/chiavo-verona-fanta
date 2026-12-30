@@ -25,7 +25,7 @@ function applyLega() {
   /* LMAP serve anche a sapere chi è svincolato: via i giocatori delle nostre rose che qui non ha nessuno */
   for (const n in LMAP) if (!names.has(n)) delete LMAP[n];
   CAL.length = 0; LEGA.CAL.forEach(m => CAL.push(Object.assign({}, m)));
-  MY = LEGA.my; TEAMS = Object.keys(RO); HIST.length = 0; INJ.length = 0;
+  MY = LEGA.my; TEAMS = Object.keys(RO); INJ.length = 0;
   CURG = G.CURG; DLS = G.DLS; ENDS = G.ENDS; NEXTDLS = G.NEXTDLS; legaSF(G) }
 /* solo le mie partite: con squadre dispari ogni tanto si riposa, e quella giornata è come se la lega la saltasse */
 const legaMie = () => LEGA.CAL.filter(m => m.h == LEGA.my || m.a == LEGA.my);

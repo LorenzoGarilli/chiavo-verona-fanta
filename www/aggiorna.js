@@ -265,6 +265,8 @@ function matchXgs(lgRows, teamName, rows) {
   return out }
 /* in index.html, dopo l'unione di LGX: xG, assist veri e xA di xGstats al posto dei vecchi xG del file */
 function applyXGS(L, X) { const D = datiGet(); if (!D || !D.XGS || !D.XGS.v) return; const A = D.XA || {};
+  /* con i dati di xGstats completi via quelli del file (9/12): per chi non si abbina restavano xG vecchi contro gol aggiornati */
+  if (Object.keys(D.XGS.v).length >= 200) for (const k in X) delete X[k];
   L.forEach((r, i) => { const v = D.XGS.v[nz(r[0]) + '|' + nz(r[1])]; if (!v || r[2] == 'P') return; const a = A[v[3]];
     X[i] = [v[0], v[1] == null ? 0 : v[1], a ? a[0] : null, v[2], v[3]] }) }
 /* credito richiesto da xGstats: scritta con link alla loro pagina */
@@ -272,35 +274,40 @@ function xgsLink(path, txt) { const u = XGS + (path || '/leagues/serie-a'); retu
 
 var RIG = {}, RIGTS = 0;
 function repl(o, n) { for (const k in o) delete o[k]; Object.assign(o, n) }
-/* lo stato scritto nel file (INFO) è vecchio: se i dati nuovi non danno più un giocatore
-   fuori o in dubbio, quello stato non vale più (prima Santos restava «infortunato») */
+/* lo stato scritto nel file (INFO) è fermo al 9/12: con i dati scaricati non vale più niente, neanche «titolare» o «riserva»
+   (prima si toglievano solo infortunati e in dubbio; gli altri restavano fermi e pesavano nel DS). Senza notizie contano le presenze */
 function staleInfo(inj) {
   if (typeof INFO == 'undefined' || !inj) return 0; let k = 0;
   Object.keys(INFO).forEach(n => { const x = INFO[n];
-    if (x && /infortunato|dubbio|squalificato/.test(x[1] || '') && !inj[n]) { x[1] = 'sconosciuto'; k++ } });
+    if (x && x[1] != 'sconosciuto') { x[1] = 'sconosciuto'; k++ } });
   return k }
 /* scheda di un infortunato (usata anche da leghe.js) */
 const INJ_RW = { P: 'portiere', D: 'difensore', C: 'centrocampista', A: 'attaccante' };
+/* infortunio lungo = rientro tra più di 3 settimane; senza una data decide il tipo di infortunio.
+   Prima bastava la parola «gennaio» nella notizia, anche per chi torna tra 5 giorni */
+function injLungo(nt) { const now = Date.now(), r = typeof dsRet == 'function' ? dsRet(nt, now) : null;
+  return r != null ? r - now > 21 * 864e5 : /crociat|frattur|operat|rottura|lesione|stagione/i.test(nt || '') }
 function injRow(n, o, t, r, st, note, when) { const nt = note || (st == 'squalificato' ? 'squalificato' : '');
-  return { n, o, t: t + ' · ' + INJ_RW[r], lv: st == 'dubbio' ? 'lieve' : /crociat|frattur|operat|gennaio|febbraio|marzo|aprile|lesione/i.test(nt) ? 'lungo' : 'lieve',
+  return { n, o, t: t + ' · ' + INJ_RW[r], lv: st == 'dubbio' ? 'lieve' : injLungo(nt) ? 'lungo' : 'lieve',
     p: nt ? nt.charAt(0).toUpperCase() + nt.slice(1) : '', ret: st == 'dubbio' ? 'In dubbio per questa giornata' : ((nt.match(/(rientro|ipotesi rientro|out)[^;]*/i) || [''])[0]), src: 'Fantacalcio.it (' + when + ')' } }
 /* testo degli infortuni di tutta la Serie A (nome → «lesione…, rientro da…») */
 let INJA = {};
 function applyDati() {
   G0 = CURG; const D = datiGet(); if (!D) return;
   try {
-    if (D.g && D.g.CURG >= CURG) { CURG = D.g.CURG; DLS = D.g.DLS; ENDS = D.g.ENDS; NEXTDLS = D.g.NEXTDLS; if (D.g.SF && D.g.SF.length) { SF.length = 0; D.g.SF.forEach(x => SF.push(x)) } }
+    if (D.g && D.g.CURG >= CURG) { CURG = D.g.CURG; DLS = D.g.DLS; ENDS = D.g.ENDS; NEXTDLS = D.g.NEXTDLS; if (D.g.SF && D.g.SF.length) { SF.length = 0; D.g.SF.forEach(x => SF.push(x)) }
+      /* giornata nuova senza le partite: gli incroci del calendario (senza orari), mai quelli della giornata vecchia */
+      else if (CURG != G0) { const sa = (CAL.find(m => m.g == CURG) || {}).sa; SF.length = 0; if (typeof SAC != 'undefined' && SAC[sa]) SAC[sa].split('|').forEach(x => SF.push([...x.split('-'), null])) } }
     if (CURG != G0) repl(VOTES, {});
     if (D.PCT && D.PCT.g == CURG) { repl(PCT, D.PCT.v); PSTR = D.PCT.s ? new Set(D.PCT.s) : null; POFF = D.PCT.o ? new Set(D.PCT.o) : null }
     else if (CURG != G0) repl(PCT, {});
     if (D.INJN) { repl(INJN, D.INJN); staleInfo(D.INJN) }
-    if (D.NOTE) Object.assign(NOTE, D.NOTE);
+    if (D.NOTE) repl(NOTE, D.NOTE);
     if (D.INJ) { INJ.length = 0; D.INJ.forEach(x => INJ.push(x)) }
     if (D.INJA) INJA = D.INJA;
-    /* infortuni lunghi: tolgo chi è tornato, aggiungo i nuovi */
-    if (D.INJN && typeof LONG != 'undefined') {
-      for (let i = LONG.length - 1; i >= 0; i--) if (D.INJN[LONG[i]] != 'infortunato') LONG.splice(i, 1);
-      (D.INJ || []).forEach(x => { if (x.lv == 'lungo' && !LONG.includes(x.n)) LONG.push(x.n) }) }
+    /* infortuni lunghi: rifatti ogni volta dalle notizie, per tutte le squadre (prima restavano quelli del file e, dei nuovi, solo i tuoi e dell'avversario) */
+    if (D.INJN && typeof LONG != 'undefined') { LONG.length = 0; const T = {}; (D.INJ || []).forEach(x => T[x.n] = (x.ret || '') + ' ' + (x.p || ''));
+      for (const n in D.INJN) if (D.INJN[n] == 'infortunato' && injLungo(INJA[n] || T[n])) LONG.push(n) }
     if (D.MV && D.MV.p && typeof RO != 'undefined') { const RL = {}; for (const t in RO) RO[t].forEach(x => RL[x[0]] = x[2]); MVP = D.MV.p; MVR = mvStats(MVP, n => RL[n]); MVR.g = (D.MV.done || []).length }
     if (D.DUPD) DUPD = D.DUPD;
     if (D.VOTES && D.VOTES.g == CURG) { repl(VOTES, D.VOTES.v); fixSV(VOTES); csBonus(VOTES); VUPD = D.VUPD || VUPD }
