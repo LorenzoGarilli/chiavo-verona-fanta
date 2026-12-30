@@ -490,9 +490,22 @@ function best(o,cus,NN){NN=NN||N;const d=P.filter(p=>p.o==o).sort((a,b)=>b.xfp-a
   if(!bst)bst={st:forced,rest:benchOrd(pool.filter(p=>!forced.includes(p))),e:roleEV(forced,[])};
   xi=xi.concat(bst.st.slice().sort((a,b)=>b.xfp-a.xfp));bn=bn.concat(bst.rest);ev[r]=bst.e}
  return{d,xi,bench:cutB(bn),ev}}
-function recalc(){const[a,b,c]=FORM[mod];N={P:1,D:a,C:b,A:c};ME=best(MY,CUS);REC=best(MY,null);OP=best(opn,null,opN());applyLU();sim=null}
-/* modulo dell'avversario: il suo più forte, indipendente dal tuo (finché non carichi la sua formazione) */
-let OPMK='',OPN=null;function opN(){if(OPMK==opn&&OPN)return OPN;const d=P.filter(p=>p.o==opn).sort((a,b)=>b.xfp-a.xfp);let bk=null,bv=-1;for(const k in FORM){const[a,b,c]=FORM[k],NN={P:1,D:a,C:b,A:c};let s=a>=4?1.5:0;for(const r in NN)s+=d.filter(p=>p.r==r).slice(0,NN[r]).reduce((t,p)=>t+p.xfp,0);if(s>bv){bv=s;bk=NN}}OPMK=opn;return OPN=bk}
+function recalc(){const[a,b,c]=FORM[mod];N={P:1,D:a,C:b,A:c};ME=best(MY,CUS);REC=best(MY,null);OP=likely(opn);applyLU();sim=null}
+/* Formazione dell'avversario finché non carichi la sua: non quella che renderebbe di più, ma quella che un allenatore metterebbe.
+   Fino al 29/12 era best(): titolari gente al 30% (Liberali, Pavard) perché tanto entra la riserva; nessuno fa così.
+   Ora ognuno vale quello che si vede a occhio: fantamedia (3 partite fittizie alla media del ruolo) + costo d'asta nel ruolo (OPK), e chi
+   nelle probabili è sotto il 60% scende in proporzione. Provata sulle formazioni vere: Pazzerelli G13 da 7 a 10 giusti su 11.
+   Modulo: quello con gli 11 migliori, +1,2 con 4 o 5 difensori (modificatore), −1 con una punta sola, +1,5 all'ultimo che gli hai visto usare. */
+const OPK=1,MODH=typeof LEGA!='undefined'&&LEGA?{}:{'A.F.C. Richmond':'4-3-3','Paris Saint Madottain':'3-5-2','Pazzerelli':'4-3-3'};
+/* moduli delle formazioni avversarie che hai inserito nelle giornate passate */
+for(const m of CAL.filter(m=>m.g<=CURG&&(m.h==MY||m.a==MY)).sort((a,b)=>a.g-b.g)){const L=LS.get('lux_g'+m.g,null),x=L&&L.op&&L.op.xi;if(!x||x.length!=11)continue;const t=m.h==MY?m.a:m.h,ro={};(RO[t]||[]).forEach(q=>ro[q[0]]=q[2]);
+ const k=['D','C','A'].map(r=>x.filter(n=>ro[n]==r).length).join('-');if(FORM[k])MODH[t]=k}
+let OPC=null;function opVal(p){if(!OPC){OPC={};for(const r of['P','D','C','A'])OPC[r]=P.filter(q=>q.o&&q.r==r).map(q=>+q.cost||1)}
+ const c=OPC[p.r],q=c.length?c.filter(v=>v<=(+p.cost||1)).length/c.length:.5,M=p.r=='P'?AVR.P+AGC:AVR[p.r],n=p.lg&&p.lg[7]!=null?p.lg[3]||0:0,f=n?(n*FMR(p.lg)+3*M)/(n+3):M-.6;
+ return(f+OPK*(q-.5))*Math.min(1,p.pv/.6)}
+function likely(o){const d=P.filter(p=>p.o==o).sort((a,b)=>b.xfp-a.xfp),V=new Map(d.map(p=>[p,opVal(p)])),R={};for(const r of['P','D','C','A'])R[r]=d.filter(p=>p.r==r).sort((a,b)=>V.get(b)-V.get(a));
+ let bk=null,bv=-1;for(const k in FORM){const[a,b,c]=FORM[k],NN={P:1,D:a,C:b,A:c};let s=(a>=4?1.2:0)-(c<2?1:0)+(MODH[o]==k?1.5:0);for(const r in NN)s+=R[r].slice(0,NN[r]).reduce((t,p)=>t+V.get(p),0);if(s>bv){bv=s;bk=NN}}
+ const xi=[],bn=[];for(const r in R){xi.push(...R[r].slice(0,bk[r]));bn.push(...R[r].slice(bk[r]))}return{d,xi,bench:cutB(bn),ev:{}}}
 const SD={P:1.5,D:1.2,C:1.5,A:2.2},MODS=RULES.mods||[[6,1],[6.25,2],[6.5,3],[6.75,4],[7,5]],gs=r=>Math.sqrt(-2*Math.log(1-r()))*Math.cos(2*Math.PI*r());
 const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let q=Math.imul(s^s>>>15,1|s);q=q+Math.imul(q^q>>>7,61|q)^q;return((q^q>>>14)>>>0)/4294967296};
 const corr=(a,b)=>{const n=a.length;let ma=0,mb=0;for(let i=0;i<n;i++){ma+=a[i];mb+=b[i]}ma/=n;mb/=n;let c=0,va=0,vb=0;for(let i=0;i<n;i++){c+=(a[i]-ma)*(b[i]-mb);va+=(a[i]-ma)**2;vb+=(b[i]-mb)**2}return c/Math.sqrt(va*vb||1)};
