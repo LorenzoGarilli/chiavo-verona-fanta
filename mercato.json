@@ -1,27 +1,28 @@
 {
- "ts": "2026-12-31T07:44:55+01:00",
+ "ts": "2026-12-31T11:49:49+01:00",
  "g": {
   "Varela G.": {
    "t": "Monza",
-   "ita": 0.25,
+   "ita": 0.2,
    "to": "Napoli",
    "tit": 0.45,
-   "est": 0.1,
-   "tx": "Juventus e Napoli lo vorrebbero subito, l’Inter pensa a giugno. Nessuna offerta ufficiale, il Monza lo valuta almeno 40 milioni e lui ai tifosi ha detto: «Resto al Monza».",
+   "est": 0.25,
+   "tx": "Per il quotidiano spagnolo AS il Tottenham ha aperto i contatti con il Monza e prepara un’offerta, non ancora presentata. Lo vogliono anche Juventus, Napoli e Inter. Il Monza chiede tra 30 e 50 milioni, secondo le fonti.",
    "src": [
+    [
+     "FcInterNews (AS)",
+     "https://www.fcinternews.it/news/as-varela-tottenham-avviato-primi-contatti-offerta-arrivo-1026629"
+    ],
+    [
+     "TEAMtalk",
+     "https://www.teamtalk.com/tottenham-hotspur/spurs-transfer-news-double-attacking-swoop-gustavo-varela-andreas-schjelderup"
+    ],
     [
      "Calciomercato.com",
      "https://www.calciomercato.com/notizie/varela-monza-incontro-con-l-agente-il-punto-sul-futuro-i-contatti-con-juve-inter-e-napoli/blt98983f715e8be105"
-    ],
-    [
-     "FC Inter 1908",
-     "https://www.fcinter1908.it/calciomercato/mercato-inter/moretto-inter-varela-juve-napoli/"
-    ],
-    [
-     "CalcioNapoli24",
-     "https://www.calcionapoli24.it/calcio_mercato/varela-spegne-le-voci-di-mercato-resto-al-monza-n708301.html"
     ]
-   ]
+   ],
+   "toE": "Tottenham"
   },
   "Dodò": {
    "t": "Fiorentina",
