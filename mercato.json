@@ -1,5 +1,5 @@
 {
- "ts": "2026-12-30T07:45:23+01:00",
+ "ts": "2026-12-31T07:44:55+01:00",
  "g": {
   "Varela G.": {
    "t": "Monza",
@@ -7,19 +7,19 @@
    "to": "Napoli",
    "tit": 0.45,
    "est": 0.1,
-   "tx": "Lo vogliono Inter, Napoli e Juventus, nessuna offerta ufficiale. Inter e Juventus lo lascerebbero al Monza fino a giugno, il Napoli lo vuole subito. Lui ai tifosi ha detto: «Resto al Monza».",
+   "tx": "Juventus e Napoli lo vorrebbero subito, l’Inter pensa a giugno. Nessuna offerta ufficiale, il Monza lo valuta almeno 40 milioni e lui ai tifosi ha detto: «Resto al Monza».",
    "src": [
+    [
+     "Calciomercato.com",
+     "https://www.calciomercato.com/notizie/varela-monza-incontro-con-l-agente-il-punto-sul-futuro-i-contatti-con-juve-inter-e-napoli/blt98983f715e8be105"
+    ],
+    [
+     "FC Inter 1908",
+     "https://www.fcinter1908.it/calciomercato/mercato-inter/moretto-inter-varela-juve-napoli/"
+    ],
     [
      "CalcioNapoli24",
      "https://www.calcionapoli24.it/calcio_mercato/varela-spegne-le-voci-di-mercato-resto-al-monza-n708301.html"
-    ],
-    [
-     "TuttoMercatoWeb",
-     "https://tuttomercatoweb.com/serie-a/juventus-c-e-varela-monza-calciomercato-2308198"
-    ],
-    [
-     "Mondo Napoli",
-     "https://www.mondonapoli.it/calciomercato/2026/12/28/varela-napoli-contatti-agenti-romano/"
     ]
    ]
   },
@@ -52,8 +52,12 @@
    "to": "Cagliari",
    "tit": 0.6,
    "est": 0.02,
-   "tx": "Principio d’accordo con il Cagliari per un prestito con riscatto. Le firme sono attese dopo Cagliari-Genoa del 2 gennaio.",
+   "tx": "Ha detto sì al Cagliari, contratto fino al 2031. Resta da definire la formula con il Genoa: firme attese dopo Cagliari-Genoa del 2 gennaio.",
    "src": [
+    [
+     "TuttoCagliari (Schira)",
+     "https://www.tuttocagliari.net/mercato/schira-mina-proposto-inter-rottura-totale-vitinha-si-cagliari-contratto-2031-massolin-resta-192069"
+    ],
     [
      "Corriere dello Sport",
      "https://www.corrieredellosport.it/news/calcio/calcio-mercato/cagliari/2026/12/29-153570523/vitinha_al_cagliari_la_trattativa_con_de_rossi_e_quella_sfida_con_il_genoa"
@@ -61,10 +65,6 @@
     [
      "CagliariNews24",
      "https://www.cagliarinews24.com/cagliari-vitinha-cifre-contratto-formula-genoa-novita/"
-    ],
-    [
-     "CagliariNews24",
-     "https://www.cagliarinews24.com/cagliari-vitinha-contatti-genoa-avviati-situazione/"
     ]
    ]
   },
@@ -225,24 +225,25 @@
   },
   "Lucca": {
    "t": "Napoli",
-   "ita": 0.85,
+   "ita": 1,
    "to": "Genoa",
    "tit": 0.7,
-   "tx": "Accordo tra Genoa e Napoli per il prestito: manca solo la firma, attesa a ore.",
+   "tx": "Ufficiale: è del Genoa in prestito, con diritto di riscatto e controriscatto del Napoli.",
    "src": [
+    [
+     "Il Napolista",
+     "https://www.ilnapolista.it/2026/12/lucca-e-un-giocatore-del-genoa-lannuncio-ufficiale-del-napoli/"
+    ],
+    [
+     "Genoa Oggi",
+     "https://www.genoaoggi.it/calciomercato/mercato-genoa/genoa-ufficiale-larrivo-di-lorenzo-lucca-arriva-dal-napoli-in-prestito-con-riscatto/"
+    ],
     [
      "Corriere dello Sport",
      "https://www.corrieredellosport.it/news/calcio/calcio-mercato/2026/12/29-153572667/lucca_al_genoa_ci_siamo_arriva_in_prestito_firma_a_un_passo_vitinha_verso_il_cagliari"
-    ],
-    [
-     "CalcioNapoli24",
-     "https://www.calcionapoli24.it/calcio_mercato/ultim-ora-lucca-genoa-accordo-col-napoli-programmato-lo-scambio-di-documenti-n708284.html"
-    ],
-    [
-     "Napoli Magazine (Sky)",
-     "https://www.napolimagazine.com/in-evidenza/articolo/sky-napoli-per-lucca-al-genoa-si-cerca-l-accordo-sullo-stipendio-per-lang-possibile-addio-a-titolo-28-12-2026"
     ]
-   ]
+   ],
+   "ok": "ita"
   },
   "Esposito Se.": {
    "t": "Sassuolo",
@@ -321,8 +322,12 @@
    "est": 0.15,
    "ita": 0.05,
    "tit": 0.6,
-   "tx": "Il Napoli ha rifiutato il prestito chiesto dall’Ajax: lo lascia andare solo per una cessione vera, che per gli olandesi costa troppo.",
+   "tx": "Il Napoli non lo dà in prestito, né all’Ajax né alla Roma: lo lascia andare solo per una cessione vera, tra 25 e 30 milioni.",
    "src": [
+    [
+     "Siamo la Roma",
+     "https://www.siamolaroma.it/2026/12/29/lang-si-allontana-dalla-roma-il-napoli-non-apre-al-prestito/"
+    ],
     [
      "TuttoNapoli",
      "https://www.tuttonapoli.net/in-primo-piano/lang-napoli-rifiuta-offerta-ajax-resta-motivo-666062"
@@ -330,10 +335,6 @@
     [
      "CalcioNapoli24",
      "https://www.calcionapoli24.it/rassegna_stampa/lang-ajax-corsport-olandesi-spaventati-da-cifre-e-condizioni-chieste-dal-napoli-n708228.html"
-    ],
-    [
-     "CalcioNapoli24",
-     "https://www.calcionapoli24.it/rassegna_stampa/tuttosport-l-ajax-vuole-lang-in-prestito-il-genoa-si-far-carico-n708082.html"
     ]
    ],
    "toE": "Ajax"
@@ -360,8 +361,12 @@
    "ita": 0.25,
    "to": "Milan",
    "tit": 0.5,
-   "tx": "Piace al Milan per sostituire Gila, ma ora il preferito sembra Ganiou del Lens. Il Milan offrirebbe 20 milioni, il Lecce ne chiede 30.",
+   "tx": "Piace al Milan per sostituire Gila, come Ganiou del Lens. Il Milan offrirebbe 20 milioni, il Lecce ne chiede almeno 25: nessun accordo.",
    "src": [
+    [
+     "MilanNews24",
+     "https://www.milannews24.com/calciomercato-milan-difensore-gila-ganiou-tiago-gabriel-ultime/"
+    ],
     [
      "Pianeta Milan",
      "https://pianetamilan.it/calciomercato/news-calciomercato/calciomercato-milan-ganiou-in-pole-per-la-difesa-prezzo-parole-e-alternative"
@@ -369,10 +374,6 @@
     [
      "Pianeta Milan",
      "https://www.pianetamilan.it/calciomercato/news-calciomercato/calciomercato-milan-pronta-offerta-da-20-milioni-al-lecce-per-tiago-gabriel/"
-    ],
-    [
-     "Stadiosport",
-     "https://www.stadiosport.it/calciomercato-gennaio-2027-le-trattative-calde-andre-al-napoli-varela-allinter-yildiz-e-il-milan-a-caccia-di-un-bomber-371106/"
     ]
    ]
   },
@@ -391,12 +392,16 @@
   },
   "Dovbyk": {
    "t": "Bologna",
-   "ita": 0.25,
+   "ita": 0.1,
    "to": "Parma, Genoa o Cagliari",
    "tit": 0.6,
-   "est": 0.35,
-   "tx": "Il Valencia ha fatto un’offerta alla Roma, che ne ha il cartellino: prestito con diritto di riscatto. Lo segue anche il Parma.",
+   "est": 0.6,
+   "tx": "Ha l’accordo con il Valencia e spinge per andare: manca il sì della Roma, che ne ha il cartellino.",
    "src": [
+    [
+     "TuttoMercatoWeb",
+     "https://www.tuttomercatoweb.com/serie-a/dovbyk-scelto-valencia-accordo-totale-ucraino-spinge-addio-manca-ok-roma-2308028"
+    ],
     [
      "Sky Sport",
      "https://sport.sky.it/calciomercato/2026/12/28/dovbyk-valencia-calciomercato-news"
@@ -404,10 +409,6 @@
     [
      "TuttoCagliari (Di Marzio)",
      "https://www.tuttocagliari.net/mercato/marzio-il-parma-pensa-dovbyk-attacco-ucraino-lasciare-bologna-gennaio-191852"
-    ],
-    [
-     "TuttoMercatoWeb",
-     "https://www.tuttomercatoweb.com/serie-a/bologna-mercato-puzzle-raimondo-dovbyk-mosse-centrocampo-2307134"
     ]
    ],
    "toE": "Valencia"
@@ -439,24 +440,24 @@
   },
   "Kevin Carlos": {
    "t": "Cagliari",
-   "ita": 0.1,
+   "ita": 0.05,
    "to": "Torino",
    "tit": 0.25,
-   "est": 0.4,
+   "est": 0.6,
    "toE": "Nizza",
-   "tx": "Mai titolare e ancora a zero gol: il Cagliari lavora con il Nizza per trovare una soluzione. Il Torino ci pensa.",
+   "tx": "Dalla Francia danno per probabile il ritorno al Nizza già a gennaio, chiudendo prima il prestito. Finora ha giocato 149 minuti. Manca l’annuncio.",
    "src": [
+    [
+     "TuttoMercatoWeb",
+     "https://tuttomercatoweb.com/serie-a/kevin-carlos-impalpabile-cagliari-francia-sicuri-gennaio-tornera-nizza-2308437"
+    ],
+    [
+     "ANSA",
+     "https://www.ansa.it/sardegna/notizie/2026/12/29/calcio-rivoluzione-cagliari-subito-via-mina-nzola-e-kevin-carlos_a3d76a0a-cd48-45ec-a161-dfebf7cde7c0.html"
+    ],
     [
      "Di Marzio",
      "https://www.gianlucadimarzio.com/calciomercato/calciomercato-cagliari-cessioni-elenco-giocatori-29-dicembre-2026-501264"
-    ],
-    [
-     "Sky Sport",
-     "https://sport.sky.it/calciomercato/2026/12/29/calciomercato-news-trattative-oggi-29-dicembre"
-    ],
-    [
-     "TuttoCagliari",
-     "https://www.tuttocagliari.net/mercato/cagliari-kevin-carlos-addio-cagliari-occasione-torino-191851"
     ]
    ]
   },
@@ -499,8 +500,12 @@
    "t": "Juventus",
    "est": 0.12,
    "toE": "PSG",
-   "tx": "Il PSG ci pensa, ma per Sky non ci sono offerte né contatti tra i club e la Juventus lo valuta almeno 120 milioni.",
+   "tx": "Il PSG ha parlato con la madre ma, secondo Sky, non ha ancora fatto offerte. La Juventus non vuole venderlo: si parla di almeno 100 milioni.",
    "src": [
+    [
+     "Sky Sport",
+     "https://sport.sky.it/calciomercato/2026/12/30/yildiz-juventus-psg-calciomercato-news"
+    ],
     [
      "Sky Sport",
      "https://sport.sky.it/calciomercato/2026/12/28/juve-yildiz-psg-calciomercato-news"
@@ -513,11 +518,15 @@
   },
   "Raimondo": {
    "t": "Frosinone",
-   "ita": 0.15,
+   "ita": 0.25,
    "to": "Bologna",
    "tit": 0.5,
-   "tx": "Il Bologna vorrebbe riprenderlo subito dal prestito, il Frosinone vuole tenerlo fino a giugno. La scelta finale spetta a lui.",
+   "tx": "È la prima scelta del Bologna se parte Dovbyk, ma il Frosinone vuole tenerlo fino a giugno. Molto dipende da lui, che lì sta bene.",
    "src": [
+    [
+     "Tutto Bologna Web",
+     "https://www.tuttobolognaweb.it/mercato/gazzetta-dovbyk-va-in-spagna-raimondo-in-pole/"
+    ],
     [
      "Tutto Bologna Web",
      "https://www.tuttobolognaweb.it/mercato/gazzetta-palladino-vuole-raimondo-decide-il-giocatore/"
@@ -530,12 +539,16 @@
   },
   "Mina": {
    "t": "Cagliari",
-   "ita": 0.15,
+   "ita": 0.1,
    "to": "Inter",
    "tit": 0.2,
-   "est": 0.2,
-   "tx": "È fuori dal progetto del Cagliari e può partire a gennaio. È stato proposto all’Inter, ma non c’è ancora un accordo con nessuno.",
+   "est": 0.25,
+   "tx": "Rottura con il Cagliari, pronto a liberarlo appena trova squadra. Proposto all’Inter, che per ora non è una pista concreta; si parla anche del Siviglia. È infortunato.",
    "src": [
+    [
+     "CagliariNews24",
+     "https://www.cagliarinews24.com/calciomercato-cagliari-mina-risoluzione-contratto-rottura-destinazioni/"
+    ],
     [
      "Di Marzio",
      "https://www.gianlucadimarzio.com/calciomercato/calciomercato-cagliari-cessioni-elenco-giocatori-29-dicembre-2026-501264"
@@ -566,10 +579,10 @@
    "da": "Corinthians",
    "a": "Napoli",
    "s": "vicina",
-   "tx": "Il Corinthians ha dato il via libera: visite mediche tra il 30 e il 31 dicembre, poi l’annuncio. Ha 20 anni e nel Napoli la concorrenza è tanta.",
+   "tx": "Visite mediche fatte il 30 dicembre a Roma, firma attesa il 31: contratto di cinque anni. Nel Napoli la concorrenza è tanta.",
    "src": [
-    "Di Marzio",
-    "https://www.gianlucadimarzio.com/calciomercato/andre-napoli-corinthians-calciomercato-news-oggi-501278"
+    "AreaNapoli",
+    "https://www.areanapoli.it/calciomercato/andre-napoli-cifre-e-dettagli-del-contratto-due-opzioni-di-estensione-unilaterale_644971.html"
    ]
   },
   {
