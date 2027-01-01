@@ -2,13 +2,14 @@ name: Web app (iPhone)
 
 # Pubblica l'app su GitHub Pages e prepara dati.json eseguendo "Aggiorna" sul server
 # (il browser dell'iPhone non può leggere fantacalcio.it e xGstats: CORS).
-# Ogni 2 ore da venerdì a lunedì (partite e voti), ogni 6 ore negli altri giorni.
+# GitHub salta molti avvii programmati: si prova ogni 20-30 minuti e tools/web_eta.js decide se i dati sono già freschi
+# (limite: 15 minuti da poco prima della chiusura a fine giornata, 55 da venerdì a lunedì, 170 negli altri giorni).
 on:
   push:
     branches: [main]
   schedule:
-    - cron: '23 */2 * * 5,6,0,1'
-    - cron: '23 */6 * * 2,3,4'
+    - cron: '7,27,47 * * * 5,6,0,1'
+    - cron: '11,41 * * * 2,3,4'
   workflow_dispatch:
 
 permissions:
@@ -21,7 +22,20 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  controllo:
+    runs-on: ubuntu-latest
+    outputs:
+      fare: ${{ github.event_name != 'schedule' || steps.eta.outputs.fare }}
+    steps:
+      - uses: actions/checkout@v4
+        if: github.event_name == 'schedule'
+      - id: eta
+        if: github.event_name == 'schedule'
+        run: node tools/web_eta.js "https://$(echo ${{ github.repository_owner }} | tr A-Z a-z).github.io/${{ github.event.repository.name }}/dati.json"
+
   web:
+    needs: controllo
+    if: needs.controllo.outputs.fare == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

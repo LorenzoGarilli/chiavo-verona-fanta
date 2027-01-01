@@ -51,6 +51,11 @@ global.document = { addEventListener() {}, createElement: () => ({}), head: { ap
   const RC = JSON.parse(fs.readFileSync(path.join(__dirname, 'risultati_lega.json'), 'utf8')), mio = { ...RC[0], hs: 60, res: 'x' };
   const mg = A.mergeCALR(RC, [mio, { g: 99, h: 'a', a: 'b' }]); assert.strictEqual(mg.length, RC.length + 1); assert.strictEqual(mg[0].res, 'x');
   assert.deepStrictEqual(A.mergeCALR(null, null), []);
+  /* web app: quando rileggere i siti (1/1/2027: GitHub saltava gli avvii programmati) */
+  const E = require('./web_eta.js'), gE = { DLS: '2027-01-02T12:25:00+01:00', ENDS: '2027-01-03T22:45:00+01:00' }, tE = x => Date.parse(x), vE = (ora, min) => E.serve({ ts: tE(ora) - min * 60e3, g: gE }, tE(ora));
+  assert.deepStrictEqual([vE('2027-01-02T09:00:00+01:00', 40), vE('2027-01-02T09:00:00+01:00', 56)], [false, true]); /* sabato mattina */
+  assert.deepStrictEqual([vE('2027-01-02T11:35:00+01:00', 14), vE('2027-01-02T11:35:00+01:00', 16), vE('2027-01-03T17:00:00+01:00', 16)], [false, true, true]); /* ufficiali e partite */
+  assert.deepStrictEqual([vE('2027-01-05T10:00:00+01:00', 120), vE('2027-01-05T10:00:00+01:00', 171), E.serve(null, 1), E.serve({}, 1)], [false, true, true, true]);
   console.log('== funzioni di aggiornamento OK');
   const O = require(path.join(www, 'ocr.js')); let ln = 0;
   const W = t => t.split('\n').flatMap((r, y) => { ln++; return r.split(' ').filter(Boolean).map((w, x) => ({ t: w, x: x * 50, y: y * 30, line: ln })) });

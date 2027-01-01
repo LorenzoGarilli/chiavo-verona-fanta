@@ -224,7 +224,7 @@ function updPanel(R, UNMl) {
     <div class="ugrid">${row('Voti', D.VOTES && D.VOTES.g == CURG ? VUPD : Date.now() < DEADLINE ? 'dal ' + new Date(DLS).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric' }) : 'in arrivo')}${row('Formazioni', DUPD)}${row('Statistiche', typeof statTs == 'function' && statTs(D) ? fmtNow(statTs(D)) : 'file iniziale')}</div>
     <button class="ubig" onclick="reqUpd(this)"><span class="usp" aria-hidden="true"></span><span class="ubt">Aggiorna adesso</span></button>
     ${updWarn(D)}
-    <p id="updmsg" class="umsg" role="status">${window.WEBAPP || LEGA ? 'I dati li prepara il server ogni 2 ore nel fine settimana, ogni 6 negli altri giorni: arrivano da soli quando apri l’app.' : 'Si aggiorna anche da solo quando apri l’app, se i dati hanno più di 3 ore.'}</p></div>
+    <p id="updmsg" class="umsg" role="status">${window.WEBAPP || LEGA ? 'I dati li prepara un server, di solito ogni ora nei giorni di partita e ogni 3 negli altri: il pulsante scarica gli ultimi pronti. Arrivano anche da soli quando apri l’app.' : 'Si aggiorna anche da solo quando apri l’app, se i dati hanno più di 3 ore.'}</p></div>
   ${newVerBanner()}
   <div class="ulbl">Lega${LEGHE.length ? ' · ' + xesc((LEGA || LEGA_B).name) : ''}</div>
   <div class="ugrp">

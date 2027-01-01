@@ -342,8 +342,9 @@ const DATI_URL = 'https://lorenzogarilli.github.io/chiavo-verona-fanta/dati.json
 async function webDati() { const r = await fetch((window.WEBAPP ? 'dati.json' : DATI_URL) + '?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error('dati non disponibili (HTTP ' + r.status + ')');
   const R = await r.json(); if (!R || !R.ts) throw new Error('file dei dati vuoto'); return R }
 async function aggiornaWeb(say, R) { (say || (() => {}))('Scarico i dati aggiornati…'); R = R || await webDati();
-  const L = datiRaw() || {}; if (lgAltra() && L.ts > R.ts) return { warn: [] }; const C = mergeCALR(R.CALR, L.CALR); if (C.length) R.CALR = C; else delete R.CALR; datiRawSet(R);
-  return { warn: R.WARN && R.WARN.ts == R.ts ? R.WARN.v : [] } }
+  /* same: sul sito non c'è niente di più nuovo di quello che ho già (il messaggio lo dice, prima sembrava un aggiornamento riuscito) */
+  const L = datiRaw() || {}, same = L.ts >= R.ts ? R.ts : 0; if (lgAltra() && L.ts > R.ts) return { warn: [], same }; const C = mergeCALR(R.CALR, L.CALR); if (C.length) R.CALR = C; else delete R.CALR; datiRawSet(R);
+  return { warn: R.WARN && R.WARN.ts == R.ts ? R.WARN.v : [], same } }
 async function aggiornaTutto(say) {
   if (window.WEBAPP || lgAltra()) return aggiornaWeb(say);
   say = say || (() => {}); const now = Date.now(), D = datiGet() || {}, warn = [], list = teamList(), nameOf = mkNameMap(P);

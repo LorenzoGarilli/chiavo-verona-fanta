@@ -1176,12 +1176,15 @@ function head(){if(!sim)runSim();$('#gday').textContent=`Giornata ${NXT?NXT.g:''
 function draw(){head();if(typeof pgSave=='function')pgSave();$('#tabs').innerHTML=TABS.map(([k,l])=>`<button class="${k==tab?'on':''}" ${k==tab?'aria-current="page"':''} onclick="tab='${k}';LS.set('tab',tab);draw();scrollTo(0,0)">${ICO[k]||''}<span>${l}</span></button>`).join('');$('#view').innerHTML=(VIEW[tab]||vOggi)();const ca=$('#coachA');if(ca)ca.textContent=COACHA}
 async function reqUpd(b){const bt=b&&(b.querySelector('.ubt')||b);if(b){b.disabled=true;bt.textContent='Aggiorno…'}const msg=document.getElementById('updmsg');
  let r=null;if(typeof mercPull=='function')await Promise.race([mercPull(true),new Promise(k=>setTimeout(k,6000))]);try{r=await aggiornaTutto(t=>{if(msg)msg.textContent=t})}catch(e){if(msg)msg.textContent='Non riesco ad aggiornare: '+(e&&e.message||e)+'. Controlla la connessione e riprova.';if(b){b.disabled=false;bt.textContent=b.querySelector('.ubt')?'Riprova':'↻ Riprova'}return}
- LS.set('upd_req',{k:'dati',ts:Date.now(),v:VUPD,d:DUPD,warn:r&&r.warn||[]});setTimeout(()=>location.reload(),200)}
+ LS.set('upd_req',{k:'dati',ts:Date.now(),v:VUPD,d:DUPD,warn:r&&r.warn||[],same:r&&r.same||0});setTimeout(()=>location.reload(),200)}
 function toast(t){const e=document.createElement('div');e.className='toast';e.setAttribute('role','status');e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.classList.add('off'),6000);setTimeout(()=>e.remove(),6600)}
+/* «delle 17:30» se è oggi, altrimenti «del 31 dic, 20:59» */
+const quando=t=>{const d=new Date(t),h=d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});return d.toDateString()==new Date().toDateString()?'delle '+h:'del '+d.toLocaleDateString('it-IT',{day:'numeric',month:'short'})+', '+h};
 function doneUpd(){const q=LS.get('upd_req',null);if(!q)return;LS.set('upd_req',null);if(Date.now()-q.ts>120000)return;
  if(q.k=='rose')toast(`✓ Rose aggiornate: ${q.n} squadre caricate, consigli ricalcolati.`);
  else if(q.k=='reset')toast('✓ Fatto: sei tornato alle rose iniziali.');
  else if(q.k=='ris')toast('✓ Risultati salvati: classifica e probabilità ricalcolate.');
+ else if(q.same)toast(`Nessun dato nuovo: gli ultimi sono ${quando(q.same)}. Riprova tra un po’.`);
  else if(q.warn&&q.warn.length)toast(`Aggiornamento parziale: ${q.warn.join('; ')}.`);
  else{const DD=typeof datiGet=='function'&&datiGet()||{},vv=DD.VOTES&&DD.VOTES.g==CURG;toast(q.v!=VUPD||q.d!=DUPD?`✓ Aggiornamento completato. ${vv?`Voti al ${VUPD}, i`:'I'}nfortuni e formazioni al ${DUPD}.`:`✓ Aggiornamento completato: hai già i dati più recenti (${vv?`voti al ${VUPD}, `:''}infortuni al ${DUPD}).`)}}
 recalc();autoMod();legaBar();draw();doneUpd();
