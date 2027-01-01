@@ -1,5 +1,5 @@
 {
- "ts": "2026-12-31T11:50:51+01:00",
+ "ts": "2027-01-01T07:44:43+01:00",
  "g": {
   "Varela G.": {
    "t": "Monza",
@@ -7,19 +7,19 @@
    "to": "Napoli o Juventus",
    "tit": 0.45,
    "est": 0.2,
-   "tx": "Per Moretto Juventus e Napoli sono le più attive per gennaio, l’Inter pensa a giugno. Il Tottenham ha aperto i contatti (AS) ma non ha ancora presentato un’offerta. Per Romano il Monza può cederlo per 30-35 milioni.",
+   "tx": "Per Romano Juventus e Napoli hanno rivisto i suoi agenti, ma lui non spinge per partire e il Monza chiede almeno 30-35 milioni. L’Inter pensa a giugno. L’offerta del Tottenham, annunciata da AS, non è ancora arrivata.",
    "src": [
+    [
+     "TuttoJuve",
+     "https://www.tuttojuve.com/calciomercato/contatto-juventus-l-agente-varela-ultime-novita-806389"
+    ],
+    [
+     "Mondo Napoli (Romano)",
+     "https://www.mondonapoli.it/calciomercato/2026/12/28/varela-napoli-contatti-agenti-romano/"
+    ],
     [
      "FC Inter 1908 (Moretto)",
      "https://www.fcinter1908.it/calciomercato/mercato-inter/moretto-inter-varela-juve-napoli/"
-    ],
-    [
-     "Hotspur HQ (Romano)",
-     "https://hotspurhq.com/fabrizio-romano-reveals-asking-price-tottenham-striker-target-january"
-    ],
-    [
-     "FcInterNews (AS)",
-     "https://www.fcinternews.it/news/as-varela-tottenham-avviato-primi-contatti-offerta-arrivo-1026629"
     ]
    ],
    "toE": "Tottenham"
@@ -49,23 +49,23 @@
   },
   "Vitinha O.": {
    "t": "Genoa",
-   "ita": 0.75,
+   "ita": 0.8,
    "to": "Cagliari",
    "tit": 0.6,
    "est": 0.02,
-   "tx": "Ha detto sì al Cagliari, contratto fino al 2031. Resta da definire la formula con il Genoa: firme attese dopo Cagliari-Genoa del 2 gennaio.",
+   "tx": "Affare in chiusura con il Cagliari: prestito con obbligo di riscatto a 6 milioni, legato a condizioni facili. Manca l’ufficialità, attesa dopo Cagliari-Genoa del 2 gennaio.",
    "src": [
+    [
+     "Di Marzio",
+     "https://www.gianlucadimarzio.com/calciomercato/cagliari-vitinha-calciomercato-news-501339"
+    ],
+    [
+     "Sport Mediaset",
+     "https://www.sportmediaset.mediaset.it/mercato/cagliari-chiusura-in-arrivo-per-vitinha-dal-genoa-cifre-e-formula_120718147-202602k.shtml"
+    ],
     [
      "TuttoCagliari (Schira)",
      "https://www.tuttocagliari.net/mercato/schira-mina-proposto-inter-rottura-totale-vitinha-si-cagliari-contratto-2031-massolin-resta-192069"
-    ],
-    [
-     "Corriere dello Sport",
-     "https://www.corrieredellosport.it/news/calcio/calcio-mercato/cagliari/2026/12/29-153570523/vitinha_al_cagliari_la_trattativa_con_de_rossi_e_quella_sfida_con_il_genoa"
-    ],
-    [
-     "CagliariNews24",
-     "https://www.cagliarinews24.com/cagliari-vitinha-cifre-contratto-formula-genoa-novita/"
     ]
    ]
   },
@@ -130,9 +130,13 @@
   "Cambiaso": {
    "t": "Juventus",
    "est": 0.1,
-   "toE": "Barcellona o Manchester United",
-   "tx": "Se ne parlava in autunno, nessuna offerta ufficiale. A dicembre niente di nuovo.",
+   "toE": "Atlético Madrid",
+   "tx": "L’Atlético Madrid ha chiesto informazioni, ma Spalletti lo considera essenziale e la Juventus aprirebbe solo a una cessione vera, per 30-35 milioni.",
    "src": [
+    [
+     "Calciomercato.com",
+     "https://www.calciomercato.com/notizie/juventus-sondaggio-dell-atletico-madrid-per-cambiaso-cosi-puo-partire/blt0f2b9aa37f8716cf"
+    ],
     [
      "TuttoJuve",
      "https://www.tuttojuve.com/calciomercato/juventus-barcellona-torna-cambiaso-offerta-25-scambio-balde-posizione-bianconeri-800251"
@@ -158,10 +162,14 @@
   },
   "Malen": {
    "t": "Roma",
-   "est": 0.05,
+   "est": 0.03,
    "toE": "Manchester United",
-   "tx": "Lo United lo segue, ma la Roma lo ritiene incedibile e prepara il rinnovo.",
+   "tx": "La Roma prepara il rinnovo fino al 2032 con aumento di stipendio: a gennaio non si muove.",
    "src": [
+    [
+     "Fanpage",
+     "https://www.fanpage.it/sport/live/calciomercato-diretta-live-31-dicembre-ultime-news-trattative/"
+    ],
     [
      "TuttoMercatoWeb",
      "https://www.tuttomercatoweb.com/serie-a/roma-prepara-rinnovo-malen-pagato-rosa-sfondo-united-2306656"
@@ -248,11 +256,19 @@
   },
   "Esposito Se.": {
    "t": "Sassuolo",
-   "ita": 0.15,
+   "ita": 0.3,
    "to": "Napoli",
    "tit": 0.25,
-   "tx": "Il Napoli lo segue, ma secondo Sky il Sassuolo non vuole venderlo a gennaio.",
+   "tx": "Ha detto sì al Napoli, che lo vuole al posto di Lucca. Con il Sassuolo non c’è ancora accordo: si riparla da lunedì 4 gennaio.",
    "src": [
+    [
+     "CalcioNapoli24",
+     "https://www.calcionapoli24.it/calcio_mercato/c-il-s-di-sebastiano-esposito-al-napoli-quanto-chiede-il-sassuolo-n708311.html"
+    ],
+    [
+     "Mondo Napoli",
+     "https://mondonapoli.it/calciomercato/2026/12/31/napoli-esposito-sassuolo-mercato-gennaio"
+    ],
     [
      "Sky Sport",
      "https://sport.sky.it/calciomercato/2026/12/24/calciomercato-sassuolo-thorstvedt-esposito-napoli"
@@ -286,8 +302,12 @@
    "t": "Napoli",
    "est": 0.6,
    "toE": "PSV",
-   "tx": "Ha già l’accordo con il PSV, che ha alzato l’offerta a 5 milioni più 2 di bonus. Tra i due club manca poco.",
+   "tx": "Ha già l’accordo con il PSV, che offre 5 milioni più 2 di bonus, ma manca ancora quello con il Napoli. Prova a inserirsi il Paris FC.",
    "src": [
+    [
+     "Mondo Napoli",
+     "https://www.mondonapoli.it/calciomercato/2026/12/31/de-bruyne-psv-paris-fc-napoli/"
+    ],
     [
      "Il Napolista",
      "https://www.ilnapolista.it/2026/12/accordo-de-bruyne-psv-oggi-nuovo-contatto-napoli/"
@@ -295,10 +315,6 @@
     [
      "Di Marzio",
      "https://www.gianlucadimarzio.com/calciomercato/de-bruyne-psv-napoli-calciomercato-news-501229"
-    ],
-    [
-     "Di Marzio",
-     "https://www.gianlucadimarzio.com/news-calcio/calciomercato-napoli-de-bruyne-rrahmani-lucca-situazione-501221"
     ]
    ]
   },
@@ -393,23 +409,23 @@
   },
   "Dovbyk": {
    "t": "Bologna",
-   "ita": 0.1,
+   "ita": 0.02,
    "to": "Parma, Genoa o Cagliari",
    "tit": 0.6,
-   "est": 0.6,
-   "tx": "Ha l’accordo con il Valencia e spinge per andare: manca il sì della Roma, che ne ha il cartellino.",
+   "est": 0.85,
+   "tx": "Accordo verbale tra Roma e Valencia per il prestito con diritto di riscatto. Mancano visite mediche e annuncio.",
    "src": [
+    [
+     "RG (Romano)",
+     "https://rg.org/en-ca/news/soccer/artem-dovbyk-valencia-loan-roma-verbal-agreement"
+    ],
+    [
+     "TuttoMercatoWeb",
+     "https://www.tuttomercatoweb.com/serie-a/dovbyk-saluta-roma-bologna-serie-a-chiusura-valencia-dettagli-2308598"
+    ],
     [
      "TuttoMercatoWeb",
      "https://www.tuttomercatoweb.com/serie-a/dovbyk-scelto-valencia-accordo-totale-ucraino-spinge-addio-manca-ok-roma-2308028"
-    ],
-    [
-     "Sky Sport",
-     "https://sport.sky.it/calciomercato/2026/12/28/dovbyk-valencia-calciomercato-news"
-    ],
-    [
-     "TuttoCagliari (Di Marzio)",
-     "https://www.tuttocagliari.net/mercato/marzio-il-parma-pensa-dovbyk-attacco-ucraino-lasciare-bologna-gennaio-191852"
     ]
    ],
    "toE": "Valencia"
@@ -522,8 +538,12 @@
    "ita": 0.25,
    "to": "Bologna",
    "tit": 0.5,
-   "tx": "È la prima scelta del Bologna se parte Dovbyk, ma il Frosinone vuole tenerlo fino a giugno. Molto dipende da lui, che lì sta bene.",
+   "tx": "È il primo nome del Bologna per sostituire Dovbyk, ma il Frosinone per ora ha detto di no e vuole tenerlo fino a giugno.",
    "src": [
+    [
+     "Vu Nere Bologna",
+     "https://www.vunerebologna.it/bologna-fc-1909/calciomercato-bologna-nomi-attacco-centrocampo/31/12/2026/"
+    ],
     [
      "Tutto Bologna Web",
      "https://www.tuttobolognaweb.it/mercato/gazzetta-dovbyk-va-in-spagna-raimondo-in-pole/"
@@ -531,10 +551,6 @@
     [
      "Tutto Bologna Web",
      "https://www.tuttobolognaweb.it/mercato/gazzetta-palladino-vuole-raimondo-decide-il-giocatore/"
-    ],
-    [
-     "Tutto Bologna Web",
-     "https://www.tuttobolognaweb.it/mercato/cor-sport-il-frosinone-vuole-tenersi-raimondo/"
     ]
    ]
   },
@@ -579,11 +595,11 @@
    "r": "C",
    "da": "Corinthians",
    "a": "Napoli",
-   "s": "vicina",
-   "tx": "Visite mediche fatte il 30 dicembre a Roma, firma attesa il 31: contratto di cinque anni. Nel Napoli la concorrenza è tanta.",
+   "s": "fatta",
+   "tx": "Ufficiale: arriva dal Corinthians a titolo definitivo. Ha 20 anni e nel Napoli la concorrenza è tanta.",
    "src": [
-    "AreaNapoli",
-    "https://www.areanapoli.it/calciomercato/andre-napoli-cifre-e-dettagli-del-contratto-due-opzioni-di-estensione-unilaterale_644971.html"
+    "Fantacalcio.it",
+    "https://www.fantacalcio.it/calciomercato/31_12_2026/ufficiale-napoli-ecco-andre-502670"
    ]
   },
   {
@@ -596,18 +612,6 @@
    "src": [
     "TuttoMercatoWeb",
     "https://www.tuttomercatoweb.com/serie-a/juventus-contatti-sorloth-operazione-legata-ekhator-2307662"
-   ]
-  },
-  {
-   "n": "Endrick",
-   "r": "A",
-   "da": "Real Madrid",
-   "a": "Milan",
-   "s": "voce",
-   "tx": "Il Milan ha offerto molto per comprarlo, ma il Real Madrid per ora non vuole venderlo.",
-   "src": [
-    "Sport in TV Oggi",
-    "https://www.sportintvoggi.it/calcio/endrick-milan-branchini-offerte-real-madrid/29/12/2026/"
    ]
   },
   {
