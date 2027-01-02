@@ -1,5 +1,5 @@
 {
- "ts": "2027-01-01T07:44:53+01:00",
+ "ts": "2027-01-02T07:45:06+01:00",
  "g": {
   "Varela G.": {
    "t": "Monza",
@@ -49,12 +49,16 @@
   },
   "Vitinha O.": {
    "t": "Genoa",
-   "ita": 0.8,
+   "ita": 0.88,
    "to": "Cagliari",
    "tit": 0.6,
    "est": 0.02,
-   "tx": "Affare in chiusura con il Cagliari: prestito con obbligo di riscatto a 6 milioni, legato a condizioni facili. Manca l’ufficialità, attesa dopo Cagliari-Genoa del 2 gennaio.",
+   "tx": "Non convocato dal Genoa per la partita di Cagliari: subito dopo dovrebbe passare proprio al Cagliari, in prestito con obbligo di riscatto a 6 milioni. Manca l’ufficialità.",
    "src": [
+    [
+     "Genoa News 1893",
+     "https://www.genoanews1893.it/copertina/genoa-convocati-partita-domani-cagliari-29846"
+    ],
     [
      "Di Marzio",
      "https://www.gianlucadimarzio.com/calciomercato/cagliari-vitinha-calciomercato-news-501339"
@@ -62,10 +66,6 @@
     [
      "Sport Mediaset",
      "https://www.sportmediaset.mediaset.it/mercato/cagliari-chiusura-in-arrivo-per-vitinha-dal-genoa-cifre-e-formula_120718147-202602k.shtml"
-    ],
-    [
-     "TuttoCagliari (Schira)",
-     "https://www.tuttocagliari.net/mercato/schira-mina-proposto-inter-rottura-totale-vitinha-si-cagliari-contratto-2031-massolin-resta-192069"
     ]
    ]
   },
@@ -76,8 +76,12 @@
    "tit": 0.55,
    "est": 0.08,
    "toE": "Olympiacos",
-   "tx": "Contratto in scadenza a giugno. Gattuso si fida di lui e dovrebbe restare, ma la Lazio ha già pensato a Man se dovesse partire.",
+   "tx": "Contratto in scadenza a giugno: Genoa e Bologna si sono fatte avanti e la Fiorentina lo segue, ma Gattuso vuole tenerlo.",
    "src": [
+    [
+     "LazioNews24",
+     "https://www.lazionews24.com/cancellieri-ipotesi-addio-mercato-gennaio-squadre-interessate/"
+    ],
     [
      "Solo la Lazio",
      "https://www.sololalazio.it/2026/12/29/calciomercato-lazio-lotito-big-cataldi/"
@@ -85,10 +89,6 @@
     [
      "Solo la Lazio",
      "https://www.sololalazio.it/2026/12/29/lazio-man-se-parte-cancellieri-i-dettagli/"
-    ],
-    [
-     "Corriere dello Sport",
-     "https://www.corrieredellosport.it/news/calcio/calcio-mercato/lazio/2026/12/27-153533346/cessioni_lazio_sono_in_bilico_anche_lazzarri_e_pellegrini"
     ]
    ]
   },
@@ -396,11 +396,15 @@
   },
   "Scamacca": {
    "t": "Atalanta",
-   "ita": 0.2,
+   "ita": 0.1,
    "to": "Juventus",
    "tit": 0.5,
-   "tx": "Piace a Spalletti, ma l’Atalanta vuole venderlo subito e la Juventus lo vorrebbe in prestito.",
+   "tx": "L’Atalanta vuole tenerlo fino a giugno e tratterebbe solo da circa 30 milioni: la Juventus si allontana.",
    "src": [
+    [
+     "TuttoJuve",
+     "https://www.tuttojuve.com/calciomercato/scamacca-allontana-juventus-atalanta-cede-gennaio-806229"
+    ],
     [
      "TuttoMercatoWeb",
      "https://www.tuttomercatoweb.com/serie-a/scamacca-atalanta-calciomercato-juve-como-milan-sarri-bergamo-serie-a-2307193"
@@ -412,9 +416,13 @@
    "ita": 0.02,
    "to": "Parma, Genoa o Cagliari",
    "tit": 0.6,
-   "est": 0.85,
-   "tx": "Accordo verbale tra Roma e Valencia per il prestito con diritto di riscatto. Mancano visite mediche e annuncio.",
+   "est": 0.9,
+   "tx": "Accordo fatto per il Valencia, con il via libera del Bologna: visite mediche lunedì 4 gennaio, poi l’annuncio.",
    "src": [
+    [
+     "Voce Giallorossa",
+     "https://www.vocegiallorossa.it/calciomercato/calciomercato-roma-dovbyk-valencia-visite-mediche-lunedi-accordo-288763"
+    ],
     [
      "RG (Romano)",
      "https://rg.org/en-ca/news/soccer/artem-dovbyk-valencia-loan-roma-verbal-agreement"
@@ -422,10 +430,6 @@
     [
      "TuttoMercatoWeb",
      "https://www.tuttomercatoweb.com/serie-a/dovbyk-saluta-roma-bologna-serie-a-chiusura-valencia-dettagli-2308598"
-    ],
-    [
-     "TuttoMercatoWeb",
-     "https://www.tuttomercatoweb.com/serie-a/dovbyk-scelto-valencia-accordo-totale-ucraino-spinge-addio-manca-ok-roma-2308028"
     ]
    ],
    "toE": "Valencia"
@@ -434,8 +438,12 @@
    "t": "Inter",
    "est": 0.3,
    "toE": "Everton",
-   "tx": "L’Everton lo vorrebbe. L’Inter lo lascia andare solo a titolo definitivo e se trova un sostituto.",
+   "tx": "Avanti i contatti con l’Everton. L’Inter lo lascia andare solo a titolo definitivo e quando ha bloccato il sostituto: il nome è Le Normand.",
    "src": [
+    [
+     "Sport Mediaset",
+     "https://www.sportmediaset.mediaset.it/mercato/inter/calciomercato-inter-john-stones-everton-gennaio-cessione_120612666-202602k.shtml"
+    ],
     [
      "Sport Mediaset",
      "https://www.sportmediaset.mediaset.it/mercato/inter/calciomercato-inter-john-stones-everton-gennaio-cessione_120612666-202602k.shtml"
@@ -462,19 +470,19 @@
    "tit": 0.25,
    "est": 0.6,
    "toE": "Nizza",
-   "tx": "Dalla Francia danno per probabile il ritorno al Nizza già a gennaio, chiudendo prima il prestito. Finora ha giocato 149 minuti. Manca l’annuncio.",
+   "tx": "Fuori dai convocati per il Genoa: si allena a parte con Mina e Nzola. Può tornare prima del previsto al Nizza o andare in un’altra squadra. Manca l’annuncio.",
    "src": [
     [
      "TuttoMercatoWeb",
+     "https://www.tuttomercatoweb.com/serie-a/cagliari-convocati-genoa-mina-nzola-kevin-carlos-ciervo-torna-mendy-2308842"
+    ],
+    [
+     "TuttoCagliari",
+     "https://www.tuttocagliari.net/rassegna-stampa/cagliari-opzioni-kevin-carlos-sugawara-bilico-smentito-ritorno-massolin-inter-192092"
+    ],
+    [
+     "TuttoMercatoWeb",
      "https://tuttomercatoweb.com/serie-a/kevin-carlos-impalpabile-cagliari-francia-sicuri-gennaio-tornera-nizza-2308437"
-    ],
-    [
-     "ANSA",
-     "https://www.ansa.it/sardegna/notizie/2026/12/29/calcio-rivoluzione-cagliari-subito-via-mina-nzola-e-kevin-carlos_a3d76a0a-cd48-45ec-a161-dfebf7cde7c0.html"
-    ],
-    [
-     "Di Marzio",
-     "https://www.gianlucadimarzio.com/calciomercato/calciomercato-cagliari-cessioni-elenco-giocatori-29-dicembre-2026-501264"
     ]
    ]
   },
@@ -517,19 +525,19 @@
    "t": "Juventus",
    "est": 0.12,
    "toE": "PSG",
-   "tx": "Il PSG ha parlato con la madre ma, secondo Sky, non ha ancora fatto offerte. La Juventus non vuole venderlo: si parla di almeno 100 milioni.",
+   "tx": "Il PSG prepara un’offerta ma non l’ha ancora presentata, e c’è anche l’Arsenal. La Juventus chiede almeno 100 milioni, lui non fa pressioni.",
    "src": [
+    [
+     "Sport Mediaset",
+     "https://www.sportmediaset.mediaset.it/mercato/juventus/yildiz-psg-arsenal-juventus-cosa-sappiamo-davvero_120742974-202702k.shtml"
+    ],
+    [
+     "Napoli Magazine",
+     "https://www.napolimagazine.com/calcio/articolo/mercato-yildiz-psg-nessuna-offerta-la-juventus-chiede-100-milioni-01-01-2027"
+    ],
     [
      "Sky Sport",
      "https://sport.sky.it/calciomercato/2026/12/30/yildiz-juventus-psg-calciomercato-news"
-    ],
-    [
-     "Sky Sport",
-     "https://sport.sky.it/calciomercato/2026/12/28/juve-yildiz-psg-calciomercato-news"
-    ],
-    [
-     "Corriere dello Sport",
-     "https://www.corrieredellosport.it/news/calcio/calcio-mercato/juventus/2026/12/28-153557021/oggi_pu_arrivare_la_prima_offerta_del_psg_per_yildiz_tutti_i_dettagli"
     ]
    ]
   },
@@ -560,8 +568,12 @@
    "to": "Inter",
    "tit": 0.2,
    "est": 0.25,
-   "tx": "Rottura con il Cagliari, pronto a liberarlo appena trova squadra. Proposto all’Inter, che per ora non è una pista concreta; si parla anche del Siviglia. È infortunato.",
+   "tx": "Divorzio deciso con il Cagliari: resta da trovare l’accordo per chiudere il contratto, che scade nel 2028. Proposto all’Inter, piace anche in Spagna.",
    "src": [
+    [
+     "Corriere dello Sport",
+     "https://www.corrieredellosport.it/news/calcio/calcio-mercato/cagliari/2026/12/30-153584305/stagione_disastrosa_divorzio_inevitabile_il_cagliari_e_mina_si_lasciano_dopo_tre_stagioni"
+    ],
     [
      "CagliariNews24",
      "https://www.cagliarinews24.com/calciomercato-cagliari-mina-risoluzione-contratto-rottura-destinazioni/"
@@ -569,15 +581,61 @@
     [
      "Di Marzio",
      "https://www.gianlucadimarzio.com/calciomercato/calciomercato-cagliari-cessioni-elenco-giocatori-29-dicembre-2026-501264"
-    ],
+    ]
+   ]
+  },
+  "Colpani": {
+   "t": "Monza",
+   "ita": 0.4,
+   "to": "Parma",
+   "tit": 0.6,
+   "tx": "È in arrivo al Parma, dopo Zwarts e Zanotti. Manca l’ufficialità.",
+   "src": [
     [
      "TuttoMercatoWeb",
-     "https://tuttomercatoweb.com/serie-a/cagliari-scarica-mina-entourage-propone-inter-nerazzurri-riflettono-2308151"
+     "https://www.tuttomercatoweb.com/serie-a/parma-ferma-piu-zwarts-zanotti-arrivo-colpani-monza-2308849"
+    ]
+   ]
+  },
+  "Gineitis": {
+   "t": "Torino",
+   "ita": 0.15,
+   "to": "Bologna",
+   "tit": 0.5,
+   "tx": "Il Bologna ha aperto i contatti, ma il Torino non ha bisogno di vendere e chiede almeno 18 milioni.",
+   "src": [
+    [
+     "Di Marzio",
+     "https://www.gianlucadimarzio.com/calciomercato/gineitis-bologna-torino-richiesta-501335"
     ]
    ]
   }
  },
  "in": [
+  {
+   "n": "Zwarts",
+   "r": "A",
+   "da": "CSKA Sofia",
+   "a": "Parma",
+   "s": "vicina",
+   "tx": "Centravanti olandese: 10 gol in 13 partite nel campionato bulgaro. Accordo fatto, si aspetta l’annuncio.",
+   "src": [
+    "TuttoMercatoWeb",
+    "https://www.tuttomercatoweb.com/serie-a/parma-scatenato-zwarts-arriva-zanotti-accordo-lugano-3-bonus-2308824"
+   ]
+  },
+  {
+   "n": "Zanotti",
+   "r": "D",
+   "da": "Lugano",
+   "a": "Parma",
+   "s": "vicina",
+   "tx": "Esterno destro che attacca, accordo per 3 milioni più bonus. Il ruolo lo decide fantacalcio.it.",
+   "src": [
+    "TuttoMercatoWeb",
+    "https://www.tuttomercatoweb.com/serie-a/parma-scatenato-zwarts-arriva-zanotti-accordo-lugano-3-bonus-2308824"
+   ]
+  },
   {
    "n": "Paulos Abraham",
    "r": "A",
@@ -648,6 +706,18 @@
    "src": [
     "Corriere dello Sport",
     "https://www.corrieredellosport.it/news/calcio/calcio-mercato/inter/2026/12/27-153531560/le_mosse_del_mercato_inter_per_il_2027_da_simakan_e_le_normand_a_calhanoglu"
+   ]
+  },
+  {
+   "n": "Diallo",
+   "r": "A",
+   "da": "Manchester United",
+   "a": "Milan",
+   "s": "voce",
+   "tx": "Il Milan ha aperto la trattativa dopo l’infortunio di Endrick. Lo United chiede molto, le cifre cambiano da fonte a fonte.",
+   "src": [
+    "Sky Sport",
+    "https://sport.sky.it/calciomercato/2027/01/01/milan-news-calciomercato-endrick-diallo"
    ]
   }
  ]
